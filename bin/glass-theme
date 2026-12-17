@@ -350,12 +350,13 @@ def cmd_apply(vid):
     # m['dconf'] desde o install, por isso a marca é m['clock_written'].)
     if pop_cosmic_present(p) and not m.get('clock_written') and sh('dconf', 'read', CLOCK_RIGHT).strip() != 'false':
         writes.append((KEYS['clock'], "'RIGHT'"))
-        m['clock_written'] = True
     for key, val in writes:
         backup_key(m, key)
     write_manifest(p, m)  # backup gravado antes de qualquer escrita
     for key, val in writes:
         sh('dconf', 'write', key, val)
+    # marca só depois da escrita: se ela falhar, o próximo apply tenta de novo
+    m['clock_written'] = m.get('clock_written') or any(k == KEYS['clock'] for k, _ in writes)
     if m.get('flatpak_global') is not None:
         flatpak_override(p, m, v['dir'])
     m['applied'] = vid
