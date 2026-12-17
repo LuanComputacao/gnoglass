@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="glass-theme">
+  <schema id="org.gnome.shell.extensions.glass-theme" path="/org/gnome/shell/extensions/glass-theme/">
+    <key name="variant" type="s">
+      <choices>
+        <choice value="latte"/>
+        <choice value="latte-mauve"/>
+        <choice value="latte-rose"/>
+        <choice value="frappe"/>
+        <choice value="macchiato"/>
+        <choice value="mocha"/>
+        <choice value="macos-light"/>
+        <choice value="macos-dark"/>
+        <choice value="macos-graphite-light"/>
+        <choice value="macos-graphite-dark"/>
+      </choices>
+      <default>"macos-dark"</default>
+      <summary>Variante do tema</summary>
+      <description>Id da variante do Glass aplicada ao Shell e ao GTK.</description>
+    </key>
+    <key name="round-windows" type="b">
+      <default>true</default>
+      <summary>Cantos arredondados nas janelas</summary>
+    </key>
+    <key name="corner-radius" type="i">
+      <range min="0" max="24"/>
+      <default>12</default>
+      <summary>Raio dos cantos das janelas, em px</summary>
+    </key>
+    <key name="clock-right" type="b">
+      <default>true</default>
+      <summary>Relógio à direita da barra</summary>
+    </key>
+    <key name="panel-blur" type="b">
+      <default>true</default>
+      <summary>Desfoque atrás da barra</summary>
+    </key>
+  </schema>
+</schemalist>
