@@ -127,6 +127,8 @@ function _testHarness() {
     // quatro cantos de uma janela sobre as listras, sem outra por cima. Os extras só servem ao desempenho.
     const normal = () => global.get_window_actors().map(a => a.meta_window).filter(w => w.get_window_type() === Meta.WindowType.NORMAL);
     const only = label => {
+        if (Main.overview.visible) // o GNOME 44 das VMs volta à visão geral quando abrem janelas
+            Main.overview.hide();
         for (const w of normal()) {
             if (label && w === winOf(label))
                 w.unminimize();
@@ -137,6 +139,8 @@ function _testHarness() {
         w.move_resize_frame(true, 340, 100, 600, 370);
         w.activate(global.get_current_time());
     };
+    at(300, () => { if (Main.overview.visible) Main.overview.hide(); });
+    at(GLib.getenv('GGC_FPS_INFO') ? 4000 : 100, () => {}); // llvmpipe: esconder a visão geral é lento
     at(2500, () => {
         const n = normal().length;
         log(`GGC-INFO ${n} janelas normais, ${global.get_window_actors().length} atores; com máscara: ${corners().length}`);
