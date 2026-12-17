@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Paletas do Glass e derivação de cores com contraste garantido (WCAG AA)."""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+AA = 4.5
+FIELDS = ('base', 'mantle', 'crust', 'text', 'subtext', 'accent', 'onAccent')
+
+
+def load():
+    return json.loads((Path(__file__).resolve().parent.parent / 'palettes.json').read_text('utf-8'))['variants']
+
+
+def _rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def _hex(c):
+    return '#%02x%02x%02x' % tuple(round(x) for x in c)
+
+
+def _lum(h):
+    def lin(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(v) for v in _rgb(h))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(hex_a, hex_b):
+    hi, lo = sorted((_lum(hex_a), _lum(hex_b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _mix(src, dst, t):
+    return _hex(a + (b - a) * t for a, b in zip(_rgb(src), _rgb(dst)))
+
+
+def _push(color, target, fixed, step):
+    """Mistura `color` em direção a `target`, de `step` em `step`, até contrastar 4,5 com `fixed`."""
+    t = 0.0
+    while contrast(color if t == 0 else _mix(color, target, t), fixed) < AA and t < 1:
+        t = min(1.0, t + step)
+    return color if t == 0 else _mix(color, target, t)
+
+
+def derive(v):
+    d = {k: (v[k].lower() if k in FIELDS else v[k]) for k in v}
+    on, acc = d['onAccent'], d['accent']
+    if contrast(on, acc) >= AA:
+        d['selected_bg'] = acc
+    else:
+        d['selected_bg'] = _push(acc, '#000000' if _lum(on) > 0.5 else '#ffffff', on, 0.01)
+    d['dim_fg'] = _push(d['subtext'], d['text'], d['base'], 0.05)
+    return d
+
+
+def scss(v):
+    d = derive(v)
+    rows = [('base', 'base'), ('mantle', 'mantle'), ('crust', 'crust'), ('text', 'text'),
+            ('subtext', 'subtext'), ('dim_fg', 'dim_fg'), ('accent', 'accent'),
+            ('on_accent', 'onAccent'), ('selected_bg', 'selected_bg')]
+    lines = ['// Gerado por tools/palette.py a partir de palettes.json. Não edite.',
+             f"$variant: '{d['mode']}';"]
+    lines += [f'$glass_{name}: {d[key]};' for name, key in rows]
+    return '\n'.join(lines) + '\n'
+
+
+def main():
+    p = argparse.ArgumentParser(prog='palette.py')
+    sub = p.add_subparsers(dest='cmd', required=True)
+    sub.add_parser('ids')
+    g = sub.add_parser('get')
+    g.add_argument('id')
+    g.add_argument('field')
+    sub.add_parser('scss').add_argument('id')
+    sub.add_parser('json').add_argument('id')
+    a = p.parse_args()
+    variants = load()
+    if a.cmd == 'ids':
+        print('\n'.join(v['id'] for v in variants))
+        return 0
+    v = next((x for x in variants if x['id'] == a.id), None)
+    if v is None:
+        print(f'variante desconhecida: {a.id}', file=sys.stderr)
+        return 3
+    if a.cmd == 'get':
+        d = derive(v)
+        if a.field not in d:
+            print(f'campo desconhecido: {a.field}', file=sys.stderr)
+            return 1
+        print(d[a.field])
+    elif a.cmd == 'scss':
+        sys.stdout.write(scss(v))
+    else:
+        print(json.dumps(derive(v), ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

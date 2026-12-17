@@ -1,0 +1,52 @@
+import json, re, subprocess, sys, unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import palette  # noqa: E402
+
+IDS = ['latte', 'latte-mauve', 'latte-rose', 'frappe', 'macchiato', 'mocha',
+       'macos-light', 'macos-dark', 'macos-graphite-light', 'macos-graphite-dark']
+HEX = re.compile(r'^#[0-9a-f]{6}$')
+
+
+class PaletteTest(unittest.TestCase):
+    def test_ids_and_fields(self):
+        variants = palette.load()
+        self.assertEqual([v['id'] for v in variants], IDS)
+        for v in variants:
+            self.assertIn(v['mode'], ('light', 'dark'))
+            for key in ('base', 'mantle', 'crust', 'text', 'subtext', 'accent', 'onAccent'):
+                self.assertRegex(v[key].lower(), HEX, f"{v['id']}.{key}")
+
+    def test_contrast_known_values(self):
+        self.assertAlmostEqual(palette.contrast('#ffffff', '#000000'), 21.0, places=2)
+        self.assertAlmostEqual(palette.contrast('#ffffff', '#007aff'), 4.02, places=2)
+
+    def test_derived_colors_meet_aa(self):
+        for v in palette.load():
+            d = palette.derive(v)
+            self.assertGreaterEqual(palette.contrast(d['text'], d['base']), 4.5, v['id'])
+            self.assertGreaterEqual(palette.contrast(d['dim_fg'], d['base']), 4.5, v['id'])
+            self.assertGreaterEqual(palette.contrast(d['onAccent'], d['selected_bg']), 4.5, v['id'])
+            self.assertEqual(d['accent'], v['accent'].lower(), 'accent must never change')
+
+    def test_only_failing_colors_are_adjusted(self):
+        by_id = {v['id']: palette.derive(v) for v in palette.load()}
+        self.assertEqual(by_id['mocha']['selected_bg'], '#cba6f7')        # 8.07, untouched
+        self.assertNotEqual(by_id['macos-light']['selected_bg'], '#007aff')  # 4.02, darkened
+        self.assertNotEqual(by_id['latte']['dim_fg'], '#6c6f85')          # 4.37, strengthened
+        self.assertEqual(by_id['frappe']['dim_fg'], '#a5adce')            # 5.55, untouched
+
+    def test_scss_and_cli(self):
+        text = palette.scss(palette.load()[7])
+        self.assertIn("$variant: 'dark';", text)
+        for var in ('$glass_base', '$glass_selected_bg', '$glass_dim_fg', '$glass_on_accent'):
+            self.assertIn(var, text)
+        out = subprocess.run([sys.executable, str(ROOT / 'tools/palette.py'), 'json', 'macos-light'],
+                             capture_output=True, text=True, check=True).stdout
+        self.assertGreaterEqual(palette.contrast('#ffffff', json.loads(out)['selected_bg']), 4.5)
+
+
+if __name__ == '__main__':
+    unittest.main()
