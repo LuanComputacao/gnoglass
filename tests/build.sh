@@ -51,6 +51,8 @@ print(f"slider {d} {v}: {ratio:.2f}:1")
 sys.exit(0 if ratio >= 3 else 1)
 PY
   done
+  # Contraste efetivo do CSS compilado (alfa e opacity compostos): links, texto sobre o accent, texto dim.
+  python3 tests/css_contrast.py "$dir" >&2 || fail "$id: contraste do gtk.css abaixo de 4,5:1 (acima)"
   # Nenhuma imagem pode depender da cor de destaque: só SVG nos assets.
   if find "$dir" -name '*.png' | grep -q .; then fail "$id: há PNG em $dir"; fi
   # A cor da seleção derivada precisa estar no CSS.

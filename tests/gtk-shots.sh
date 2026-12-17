@@ -15,12 +15,14 @@ fi
 [ -d dist ] || { echo "rode ./build.sh antes"; exit 2; }
 # Tema isolado: XDG_DATA_HOME temporário; nada do usuário é tocado.
 TMPDATA=$(mktemp -d); trap 'rm -rf "$TMPDATA"' EXIT
+# HOME e XDG_CONFIG_HOME isolados: o ~/.config/gtk-4.0/gtk.css do host (Glass aplicado) vence o GTK_THEME.
+mkdir -p "$TMPDATA/home" "$TMPDATA/config"
 mkdir -p "$TMPDATA/themes"; ln -s "$PWD"/dist/* "$TMPDATA/themes/"
 for id in $(python3 tools/palette.py ids); do
   dir=$(python3 tools/palette.py get "$id" dir)
   for n in 3 4; do
     cmd=cmd$n
-    XDG_DATA_HOME=$TMPDATA GTK_THEME=$dir GSETTINGS_BACKEND=memory GSK_RENDERER=cairo NO_AT_BRIDGE=1 \
+    HOME=$TMPDATA/home XDG_CONFIG_HOME=$TMPDATA/config XDG_DATA_HOME=$TMPDATA GTK_THEME=$dir GSETTINGS_BACKEND=memory GSK_RENDERER=cairo NO_AT_BRIDGE=1 \
       xvfb-run -a -s "-screen 0 1400x900x24" bash -c '
         '"${!cmd}"' & pid=$!
         sleep 3

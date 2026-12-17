@@ -99,7 +99,7 @@ Nomes das pastas das outras variantes: `Glass-Latte`, `Glass-Latte-Mauve`, `Glas
 
 Regra:
 - O build **não** altera `accent`, que continua igual em ícones, bordas e foco.
-- Ele **deriva** `selected_bg` (fundo da seleção com texto `onAccent`) e `dim_fg` (texto secundário). Cada um é escurecido ou clareado em passos pequenos até chegar a **4,5:1**.
+- Ele **deriva** `selected_bg` (fundo da seleção com texto `onAccent`, usado também como `accent_bg_color` do libadwaita e como `$primary_color`), `dim_fg` (texto secundário, contra a base e o mantle) e `link` (accent como cor de texto: links e `accent_color` do libadwaita, contra a base e o mantle). Cada um é escurecido ou clareado em passos pequenos até chegar a **4,5:1**. O `accent` em si nunca muda. O texto dim do GTK usa `color: dim_fg`, nunca `opacity`.
 - Resultado: o azul do macOS fica um pouco mais escuro só no fundo da seleção, e o texto secundário do Latte, um pouco mais forte.
 - A paleta (extensão) não muda. O texto dela sobre a pílula é de 18 px.
 
@@ -206,6 +206,7 @@ Configurações (`org.gnome.shell.extensions.glass-theme`):
 | Teste | Garante | Onde |
 | :--- | :--- | :--- |
 | `tests/build.sh` | As 10 variantes compilam sem erro para GTK3, GTK4, Shell 42/44 e dock | CI (GitHub Actions) e local |
+| `tests/css_contrast.py` (chamado por `tests/build.sh`) | contraste efetivo do `gtk.css` compilado (GTK3 e GTK4, alfa e opacity compostos sobre a base e o mantle): link, texto sobre o accent (libadwaita, seleção, suggested), dim-label, subtítulos e placeholder ≥ 4,5:1 nas 10 variantes | CI e local |
 | `tests/contrast` | texto/base, `dim_fg`/base e `onAccent`/`selected_bg` ≥ 4,5:1 nas 10 variantes, lendo `dist/<dir>/colors.json` | CI e local |
 | `tests/install.sh` | Roda `install` → `apply` (todas as variantes) → `uninstall` num ambiente isolado: `dbus-run-session` com `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` e `XDG_STATE_HOME` temporários (dconf e Flatpak isolados). Compara o estado antes e depois: configurações (com a diferença entre "valor do usuário" e "padrão") e árvore de arquivos. **Precisa ser idêntico.** Também cobre `install` repetido e `uninstall` repetido | CI e local |
 | `tests/gtk-shots.sh` | `gtk3-widget-factory` e `gtk4-widget-factory` no Xvfb, uma captura por variante, para revisão visual | Local |

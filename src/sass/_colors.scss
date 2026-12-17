@@ -53,7 +53,7 @@ $light_fill_color:                  rgba($light_fg_color, 0.05);
 
 $selected_fg_color:                 $glass_on_accent;
 $selected_bg_color:                 $glass_selected_bg;
-$primary_color:                     $glass_accent;
+$primary_color:                     $glass_selected_bg; // fundo com texto branco: 4,5:1 (o accent cru fica em $glass_accent)
 
 $selected_borders_color:            darken($selected_bg_color, 10%);
 $borders_color:                     if($variant == 'light', rgba(black, 0.12), rgba(white, 0.12));
@@ -72,7 +72,7 @@ $solid_bg_color:                    if($variant == 'light', #eeeeee, #555555);
 $alt_solid_bg_color:                if($variant == 'light', #c0c0c0, #242424);
 
 // Link colors
-$link_color:                        $glass_accent;
+$link_color:                        $glass_link;
 $link_visited_color:                if($variant == 'light', lighten($text_color, 10%), darken($text_color, 15%));
 
 // Theme colors
@@ -125,29 +125,13 @@ $osd_borders_color:                 $dark_borders_color;
 $menu_bg:                           if($variant == 'light', $base_color, $bg_color);
 $menu_bd:                           if($variant == 'light', rgba(black, 0.08), rgba(white, 0.07));
 
-@if $trans == 'true' {
-  $menu_bg:                         if($variant == 'light', rgba($base_color, $opacity), rgba($bg_color, $opacity));
-}
-
 $popover_opacity:                   if($trans == 'false', 1, if($shell_version == 'new', 0.92, 0.96));
 $popover_bg_color:                  if($variant == 'light', rgba($bg_color, $popover_opacity), rgba($base_color, $popover_opacity));
 
 $submenu_bg_color:                  if($variant == 'light', rgba(white, 1), rgba(white, 0.1));
 
-@if $trans=='true' {
-  $submenu_bg_color:                if($variant == 'light', rgba(white, 0.75), rgba(white, 0.15));
-}
-
 // Panel colors (GNOME Shell, Task 5)
 $panel_bg:                          $glass_mantle;
-
-@if $trans == 'true' {
-  $panel_bg:                        if($variant == 'light', rgba(white, $panel_opacity/2 + 0.08), rgba(black, $panel_opacity));
-
-  @if $panel_font == 'black' {
-    $panel_bg:                      if($variant == 'light', rgba(white, $panel_opacity/2 + 0.08), rgba(black, $panel_opacity/2));
-  }
-}
 
 $panel_text:                        $glass_text;
 $panel_fg:                          if($trans == 'true' and $panel_font == 'white', white, $panel_text);
@@ -156,10 +140,6 @@ $panel_divider:                     if(($trans == 'false' or $panel_font == 'bla
 
 $dash_fg:                           $glass_text;
 $dash_bg:                           rgba($glass_mantle, $panel_opacity + 0.33);
-
-@if $trans == 'true' and $panel_font == 'black' {
-  $dash_bg:                         rgba($glass_mantle, $panel_opacity + 0.15);
-}
 
 // Entry colors
 $entry_bg:                          if($variant=='light', rgba(black, 0.05), rgba(white, 0.05));
