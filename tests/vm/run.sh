@@ -3,7 +3,7 @@
 # uso: tests/vm/run.sh <f44|deb43|u42> [pasta-do-repo=este repo]
 # A sessão esperada: Wayland no f44 e no deb43, X11 (Xorg) no u42; sessão de outro tipo reprova (etapa g-session).
 # env: GGC_THEMES=id1,id2 limita o harness; SESSIONS=glass roda só um harness (shell glass corners); SKIP_TESTS=1 pula as etapas a-f; SESSION_TIMEOUT=segundos (padrão 300) do teste de sessão real;
-#      MON_SCALE=2 VM_XRES=2688 VM_YRES=1512 sobe a VM Wayland com o monitor em escala 2 (monitors-2x.xml; só f44/deb43).
+#      MON_SCALE=2 VM_XRES=3840 VM_YRES=2160 sobe a VM Wayland com o monitor em escala 2 (modelo monitors-2x.xml; só f44/deb43).
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 vm_config "${1:-}"
@@ -119,10 +119,14 @@ session() { # harness (shell|glass|corners)
     grep -q 'GGC-CHECK ok' "$live" && grep -q 'GGC-DONE' "$live" && [ $gerr = 0 ] && RES[e-$h]=0
     return 0
 }
-if [ "${MON_SCALE:-1}" = 2 ]; then  # monitor 2x (a sessão restart de cada harness lê o monitors.xml)
-    [ "${VM_XRES:-}" = 2688 ] || die "MON_SCALE=2 exige VM_XRES=2688 VM_YRES=1512 (o monitors-2x.xml é desse modo)"
-    vm_ssh 'mkdir -p ~/.config; cat > ~/.config/monitors.xml' < "$HERE/monitors-2x.xml"
-    echo "monitor em escala 2 (monitors-2x.xml, modo ${VM_XRES}x${VM_YRES})" | tee -a "$RUN/logs/env.log"
+if [ "${MON_SCALE:-1}" = 2 ]; then  # monitor 2x (o restart do gdm de cada harness lê o monitors.xml)
+    [ -n "${VM_XRES:-}" ] && [ -n "${VM_YRES:-}" ] || die "MON_SCALE=2 exige VM_XRES e VM_YRES (modo físico; o logico é metade). Ex.: 3840 2160"
+    # A taxa do modo preferido vem do EDID (muda com a resolução): lê a atual do Mutter e preenche o modelo.
+    rate=$(vm_ssh 'export XDG_RUNTIME_DIR=/run/user/$(id -u); gdbus call --session --dest org.gnome.Mutter.DisplayConfig --object-path /org/gnome/Mutter/DisplayConfig --method org.gnome.Mutter.DisplayConfig.GetCurrentState' |
+        python3 -c "import re,sys; print(re.search(r\"'${VM_XRES}x${VM_YRES}@([0-9.]+)'[^{]*{'is-current'\", sys.stdin.read()).group(1))") || die "não achei a taxa do modo ${VM_XRES}x${VM_YRES}"
+    sed -e "s|<width>[0-9]*</width>|<width>$VM_XRES</width>|" -e "s|<height>[0-9]*</height>|<height>$VM_YRES</height>|" \
+        -e "s|<rate>[0-9.]*</rate>|<rate>$rate</rate>|" "$HERE/monitors-2x.xml" | vm_ssh 'mkdir -p ~/.config; cat > ~/.config/monitors.xml'
+    echo "monitor em escala 2: modo ${VM_XRES}x${VM_YRES}@$rate" | tee -a "$RUN/logs/env.log"
 fi
 SESSIONS=${SESSIONS:-shell glass corners}
 for h in $SESSIONS; do session $h; done
