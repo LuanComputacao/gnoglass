@@ -316,7 +316,9 @@ function _testHarness() {
     }
     at(100, () => {
         log(`GGC-FPS on=${fps[true]} off=${fps[false]}`);
-        check(fps[true] >= 0.8 * fps[false], `FPS com efeitos (${fps[true]}) abaixo de 80% do FPS sem (${fps[false]})`);
+        // GGC_FPS_INFO=1: só informa o número (VM com llvmpipe, sem critério de aprovação).
+        if (!GLib.getenv('GGC_FPS_INFO'))
+            check(fps[true] >= 0.8 * fps[false], `FPS com efeitos (${fps[true]}) abaixo de 80% do FPS sem (${fps[false]})`);
     });
 
     // --- I2: um Clutter.Clone de terceiros do uiGroup (a lupa) continua vendo as superfícies -----------

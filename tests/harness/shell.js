@@ -72,12 +72,16 @@ function _testHarness() {
         at(200, () => sys().menu.open());
         shot(`${id}-2-menu`);
         at(200, () => {
-            // Dá o estado de foco ao item "Lock" (do Pop) para ver o destaque.
+            // Dá o estado de foco a um item do menu do sistema para ver o destaque. 42: o item "Lock" (Pop);
+            // 43/44: o menu é o Quick Settings, sem itens de texto, então vai um toggle (.quick-toggle).
             const walk = a => a.get_children().flatMap(c => [c, ...walk(c)]);
             const all = walk(Main.uiGroup);
-            const item = all.find(a => a.has_style_class_name?.('popup-menu-item') && a.mapped &&
-                walk(a).some(c => c.text === 'Lock'));
-            check(item, 'item "Lock" não achado para testar o destaque');
+            const quick = Number(imports.misc.config.PACKAGE_VERSION.split('.')[0]) >= 43;
+            const item = quick
+                ? all.find(a => a.has_style_class_name?.('quick-toggle') && a.mapped)
+                : all.find(a => a.has_style_class_name?.('popup-menu-item') && a.mapped &&
+                    walk(a).some(c => c.text === 'Lock'));
+            check(item, quick ? 'toggle do Quick Settings não achado para testar o destaque' : 'item "Lock" não achado para testar o destaque');
             item?.add_style_pseudo_class('focus'); // setActive() perde o foco antes da captura
         });
         shot(`${id}-2b-menu-highlight`);

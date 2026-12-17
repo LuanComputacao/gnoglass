@@ -1,7 +1,7 @@
 #!/bin/bash
 # Roda TODOS os testes do glass-theme numa VM descartável (overlay novo, apagado no fim).
 # uso: tests/vm/run.sh <f44|deb43> [pasta-do-repo=este repo]
-# env: GGC_THEMES=id1,id2 limita o harness; SESSION_TIMEOUT=segundos (padrão 300) do teste de sessão real.
+# env: GGC_THEMES=id1,id2 limita o harness; SESSIONS=glass roda só um harness; SKIP_TESTS=1 pula as etapas a-f; SESSION_TIMEOUT=segundos (padrão 300) do teste de sessão real.
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 vm_config "${1:-}"
@@ -15,7 +15,7 @@ OVERLAY=$VMROOT/$VM-overlay.qcow2
 rm -f "$OVERLAY"
 "$QEMU_IMG" create -q -f qcow2 -b "$BASE" -F qcow2 "$OVERLAY" 2>/dev/null ||
     "$QEMU_IMG" create -q -f qcow2 -b "$BASE" "$OVERLAY" || die "overlay não criado"
-trap 'vm_stop; rm -f "$OVERLAY"; kill $FOLLOW 2>/dev/null' EXIT
+trap 'vm_stop; rm -f "$OVERLAY"; [ -n "$FOLLOW" ] && { pkill -P $FOLLOW; kill $FOLLOW; } 2>/dev/null' EXIT
 FOLLOW=
 
 declare -A RES
@@ -44,6 +44,7 @@ step() { # nome comando...
     vm_ssh "cd ~/glass-theme && $*" > "$RUN/logs/$n.log" 2>&1
     RES[$n]=$?
 }
+if [ -z "${SKIP_TESTS:-}" ]; then  # SKIP_TESTS=1: só as sessões reais (depuração)
 step a-build 'bash tests/build.sh'
 step b-palette "python3 -m unittest discover -s tests -p 'test_palette.py'"
 step c-cli 'bash tests/run-cli-tests.sh'
@@ -56,55 +57,70 @@ grep -q 'capturas (widget-factory)' "$RUN/logs/d-gtk-shots.log" || RES[d-gtk-sho
 # captura preta = janela fora do Xvfb: não vale
 for f in "$RUN"/gtk-shots/*.png; do [ "$(identify -format '%[fx:mean>0.01?1:0]' "$f")" = 1 ] || { RES[d-gtk-shots]=97; echo "preta: $f" >> "$RUN/logs/d-gtk-shots.log"; }; done
 [ -f "$REPO/tests/prefs.sh" ] && { step f-prefs 'bash tests/prefs.sh ~/glass-prefs/prefs'; vm_rsync vm:glass-prefs/ "$RUN/prefs/" 2>/dev/null; STEPS="$STEPS f-prefs"; }
+else
+    STEPS=''
+    vm_ssh 'cd ~/glass-theme && ./build.sh' > "$RUN/logs/a-build.log" 2>&1
+fi
 
-# 4. Sessão real: instala, aplica, anexa o harness, habilita, reinicia a sessão e captura a cada GGC-SHOT.
-vm_ssh "cd ~/glass-theme && GGC_THEMES='${GGC_THEMES:-}' bash -s" < "$HERE/session-prep.sh" > "$RUN/logs/e0-session-prep.log" 2>&1
-RES[e0-session-prep]=$?
-vm_rsync vm:ggc-work/harness.diff "$RUN/logs/" 2>/dev/null
-LIVE=$RUN/logs/shell-live.log
-if [ "${RES[e0-session-prep]}" -eq 0 ]; then
+# 4. Sessão real, uma vez por harness (shell.js e glass.js): instala, aplica, anexa o harness, habilita, reinicia
+# a sessão (gdm) e captura a cada GGC-SHOT. Capturas em shots/<harness>/, logs em logs/<harness>-*.log.
+# O journal do glass-theme: nenhum JS ERROR com glass-theme no bloco (a linha ou as 12 seguintes).
+has_glass_error() { grep -A12 'JS ERROR' "$1" | grep -q 'glass-theme'; }
+session() { # harness (shell|glass)
+    local h=$1 old new i t0 t1 live n=0 names
+    live=$RUN/logs/$h-live.log
+    mkdir -p "$RUN/shots/$h"
+    vm_ssh "cd ~/glass-theme && GGC_THEMES='${GGC_THEMES:-}' bash -s $h" < "$HERE/session-prep.sh" > "$RUN/logs/$h-prep.log" 2>&1
+    RES[e-$h]=$?
+    vm_rsync vm:ggc-work/harness.diff "$RUN/logs/$h-harness.diff" 2>/dev/null
+    [ "${RES[e-$h]}" -eq 0 ] || return
+    RES[e-$h]=1
     old=$(vm_ssh 'pgrep -u glass -x gnome-shell | head -1')
-    vm_ssh 'sudo journalctl -f -o cat --since now _COMM=gnome-shell' > "$LIVE" 2>&1 &
+    vm_ssh 'sudo journalctl -f -o cat --since now _COMM=gnome-shell' > "$live" 2>&1 &
     FOLLOW=$!
-    vm_ssh 'sudo systemctl restart --no-block gdm'
     t0=$SECONDS
-    # espera o gnome-shell novo (o log de uma extensão carregada mostra GGC-INFO)
-    for ((i = 0; i < 150; i++)); do
-        new=$(vm_ssh 'pgrep -u glass -x gnome-shell | head -1' 2>/dev/null)
-        [ -n "$new" ] && [ "$new" != "$old" ] && break
-        sleep 2
+    # stop + espera a sessão antiga sumir + start: um `restart` seco corre contra o fim da sessão e o login
+    # automático falha ("Session never registered"), caindo no greeter. Tenta até 3 vezes.
+    for attempt in 1 2 3; do
+        vm_ssh 'sudo systemctl stop gdm; for i in $(seq 30); do pgrep -u glass -x gnome-shell >/dev/null || break; sleep 1; done; sleep 3; sudo systemctl start --no-block gdm'
+        for ((i = 0; i < 30; i++)); do  # espera o gnome-shell novo do glass
+            new=$(vm_ssh 'pgrep -u glass -x gnome-shell | head -1' 2>/dev/null)
+            [ -n "$new" ] && [ "$new" != "$old" ] && break 2
+            sleep 2
+        done
+        echo "$h: tentativa $attempt sem sessão do glass" | tee -a "$RUN/logs/restart.log"
     done
-    echo "gnome-shell $old -> ${new:-?} após $((SECONDS - t0)) s" | tee "$RUN/logs/e-restart.log"
-    for ((i = 0; i < 150; i++)); do grep -q 'GGC-' "$LIVE" && break; sleep 1; done  # o relógio de SESSION_TIMEOUT só corre depois que o harness fala
-    t1=$SECONDS; n=0
+    echo "$h: gnome-shell $old -> ${new:-?} após $((SECONDS - t0)) s" | tee -a "$RUN/logs/restart.log"
+    for ((i = 0; i < 150; i++)); do grep -q 'GGC-' "$live" && break; sleep 1; done  # SESSION_TIMEOUT só corre depois que o harness fala
+    t1=$SECONDS
     while ((SECONDS - t1 < SESSION_TIMEOUT)); do
-        mapfile -t names < <(grep -o 'GGC-SHOT [A-Za-z0-9_.-]*' "$LIVE" | cut -d' ' -f2)
+        mapfile -t names < <(grep -o 'GGC-SHOT [A-Za-z0-9_.-]*' "$live" | cut -d' ' -f2)
         while [ $n -lt ${#names[@]} ]; do
-            vm_shot "$RUN/shots/${names[$n]}.png" || echo "falhou a captura de ${names[$n]}" >&2
+            vm_shot "$RUN/shots/$h/${names[$n]}.png" || echo "falhou a captura de ${names[$n]}" >&2
             n=$((n + 1))
         done
-        grep -q 'GGC-DONE' "$LIVE" && break
+        grep -q 'GGC-DONE' "$live" && break
         sleep 0.1
     done
-    grep -q 'GGC-DONE' "$LIVE" || echo "AVISO: sem GGC-DONE em ${SESSION_TIMEOUT} s" | tee -a "$LIVE"
-    kill $FOLLOW 2>/dev/null; FOLLOW=
-    vm_shot "$RUN/shots/99-final.png" || true
-    # Logs completos do shell e estado da extensão.
-    vm_ssh 'sudo journalctl -b -o short-precise --no-pager _COMM=gnome-shell' > "$RUN/logs/shell-full.log" 2>&1
-    vm_ssh 'export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; gnome-extensions info glass-theme@luancomputacao; gsettings get org.gnome.desktop.interface gtk-theme' > "$RUN/logs/ext-info.log" 2>&1
-fi
+    grep -q 'GGC-DONE' "$live" || echo "AVISO: sem GGC-DONE em ${SESSION_TIMEOUT} s" | tee -a "$live"
+    pkill -P $FOLLOW 2>/dev/null; kill $FOLLOW 2>/dev/null; FOLLOW=  # o ssh é filho do subshell: mata os dois
+    vm_shot "$RUN/shots/$h/99-final.png" || true
+    vm_ssh 'sudo journalctl -b -o short-precise --no-pager _COMM=gnome-shell' > "$RUN/logs/$h-shell-full.log" 2>&1
+    vm_ssh 'export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; gnome-extensions info glass-theme@luancomputacao; gsettings get org.gnome.desktop.interface gtk-theme' > "$RUN/logs/$h-ext-info.log" 2>&1
+    grep -q 'GGC-CHECK ok' "$live" && grep -q 'GGC-DONE' "$live" && ! has_glass_error "$live" && ! has_glass_error "$RUN/logs/$h-shell-full.log" && RES[e-$h]=0
+    return 0
+}
+SESSIONS=${SESSIONS:-shell glass}
+for h in $SESSIONS; do session $h; done
 
 # 5. Resumo.
 verdict() { [ "$1" = 0 ] && echo PASS || echo "FAIL (rc=$1)"; }
 note ""
 note "== Resumo $VM ($(date '+%F %T')), commit $(head -1 "$RUN/commit.txt")"
-for k in $STEPS; do note "$(printf '%-18s' "$k") $(verdict "${RES[$k]:-255}")"; done
-note "d-gtk-shots: $ngtk capturas em $RUN/gtk-shots"
-if [ -s "$LIVE" ]; then
-    ok=0; grep -q 'GGC-CHECK ok' "$LIVE" && grep -q 'GGC-DONE' "$LIVE" && ! grep 'JS ERROR' "$LIVE" | grep -q 'glass-theme' && ok=1
-    note "$(printf '%-18s' e-session) $([ $ok = 1 ] && echo PASS || echo FAIL)  ($(ls "$RUN"/shots | wc -l) capturas em $RUN/shots)"
-    grep -E 'JS ERROR|GGC-CHECK|GGC-INFO|ABORTADO|AVISO' "$LIVE" | cut -c1-240 | tee -a "$RUN/summary.txt"
-else
-    note "$(printf '%-18s' e-session) FAIL (sem log; prep rc=${RES[e0-session-prep]:-?}, veja logs/e0-session-prep.log)"
-fi
+for k in $STEPS $(for h in $SESSIONS; do echo e-$h; done); do note "$(printf '%-18s' "$k") $(verdict "${RES[$k]:-255}")"; done
+[ -z "${SKIP_TESTS:-}" ] && note "d-gtk-shots: $ngtk capturas em $RUN/gtk-shots"
+for h in $SESSIONS; do
+    note "-- $h: $(ls "$RUN/shots/$h" 2>/dev/null | wc -l) capturas em $RUN/shots/$h; JS ERROR no journal: $(grep -c 'JS ERROR' "$RUN/logs/$h-shell-full.log" 2>/dev/null) (de glass-theme: $(has_glass_error "$RUN/logs/$h-shell-full.log" 2>/dev/null && echo sim || echo não))"
+    grep -E 'JS ERROR|GGC-CHECK|GGC-FPS|ABORTADO|AVISO' "$RUN/logs/$h-live.log" 2>/dev/null | cut -c1-240 | sort | uniq -c | tee -a "$RUN/summary.txt"
+done
 echo "resultados em $RUN"
