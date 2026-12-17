@@ -172,6 +172,14 @@ class CliTest(unittest.TestCase):
         run('uninstall')
         self.assertEqual(snapshot(), before)
 
+    def test_install_skips_leftover_dirs_in_dist(self):
+        # um build antigo deixa pastas fora do palettes.json (ex.: Glass-Mocha de antes do R35)
+        (FAKE_DIST / 'Glass-Mocha' / 'gtk-3.0').mkdir(parents=True)
+        run('install')
+        themes = Path(ENV['HOME']) / '.themes'
+        self.assertFalse((themes / 'Glass-Mocha').exists())
+        self.assertTrue((themes / 'Glass-Latte').exists())
+
     def test_uninstall_is_repeatable(self):
         run('install'); run('uninstall')
         self.assertEqual(run('uninstall').returncode, 0)

@@ -195,10 +195,12 @@ def cmd_install():
     need_tools()
     p = paths()
     dist = Path(os.environ.get('GLASS_THEME_DIST') or REPO / 'dist')
-    themes = sorted(d for d in dist.glob('*') if d.is_dir()) if dist.is_dir() else []
+    palettes = find_palettes(p)
+    # só as pastas do palettes.json: sobras de builds antigos em dist/ (ex.: nomes de antes do R35) não entram
+    wanted = {v['dir'] for v in json.loads(palettes.read_text())['variants']}
+    themes = sorted(d for d in dist.glob('*') if d.is_dir() and d.name in wanted) if dist.is_dir() else []
     if not themes:
         raise Fail(f'{dist} não tem temas compilados; rode ./build.sh primeiro', 2)
-    palettes = find_palettes(p)
     m = read_manifest(p)
     if m is None:  # primeira instalação: backup do estado atual
         m = {'version': 1, 'applied': None,
