@@ -20,7 +20,7 @@ Latte, Latte Mauve, Latte Rose, Frappé, Macchiato, Mocha, macOS Claro, macOS Es
 
 - GNOME Shell 42, 43 ou 44.
 - Para compilar: `sudo apt install sassc`.
-- Para o comando: `dconf-cli` e `libglib2.0-bin` (o comando diz o que falta).
+- Para o comando: `python3`, `dconf-cli` e `libglib2.0-bin` (o comando diz o que falta).
 - Opcional: Flatpak.
 
 ## Instalação
@@ -72,12 +72,13 @@ Restaura configurações, arquivos movidos e o override do Flatpak, e remove só
 ```bash
 SASSC=sassc bash tests/build.sh      # compila as 10 variantes e confere contraste
 bash tests/run-cli-tests.sh           # comando em HOME, dconf e Flatpak descartáveis
+bash tests/prefs.sh                   # preferências da extensão no Xvfb
 bash tests/gtk-shots.sh [pasta]       # capturas GTK3/GTK4 no Xvfb
 bash tests/nested.sh tests/harness/shell.js   # Shell headless num monitor virtual
 bash tests/vm/run.sh f44              # VM: f44, deb43 ou u42
 ```
 
-As imagens deste README saem de `tests/gtk-shots.sh` e `tests/nested.sh`. Mais detalhes em [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md) e na [especificação](docs/specs/2026-12-17-glass-theme-design.md).
+O CI (`.github/workflows/ci.yml`) roda `tests/build.sh` e `tests/run-cli-tests.sh`; capturas e VMs são locais. As imagens deste README saem de `tests/gtk-shots.sh` e `tests/nested.sh`. Mais detalhes em [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md) e na [especificação](docs/specs/2026-12-17-glass-theme-design.md).
 
 ## Licença
 

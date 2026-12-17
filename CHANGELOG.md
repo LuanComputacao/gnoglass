@@ -19,7 +19,7 @@ Primeira versão. Fork enxuto do WhiteSur para GNOME 42 a 44.
 ### Extensão `glass-theme@luancomputacao`
 - Carrega o CSS do Shell da variante, com desfoque na barra e relógio à direita.
 - Vidro fosco nos menus, calendário, notificações, OSD, Alt+Tab e dock, com mola e seleção líquida nos menus.
-- Cantos arredondados nas janelas, com raio ajustável. Verificado em Xorg e Wayland, a 1x e 2x.
+- Cantos arredondados nas janelas, com raio ajustável. Verificados por check de pixel no Xorg a 1x e no Wayland a 1x e 2x; Xorg a 2x, escala fracionária e troca de monitor não foram medidos.
 - Preferências para variante, vidro, animações, relógio e cantos.
 - `disable()` nunca reverte o GTK.
 

@@ -29,7 +29,7 @@ Este guia diz onde está cada peça, as regras que não podem ser quebradas e po
 2. **Nome da pasta (`dir`):** começa com `Glass-`. Se `mode` é `dark`, o nome **tem de** conter `Dark`. O pop-cosmic e o pop-shell escolhem a folha escura ou clara procurando "dark" (e `adapta`, `plata`, `dracula`) no nome do tema. Uma variante clara não pode conter esses termos. Por isso as escuras do Catppuccin são `Glass-Frappe-Dark`, `Glass-Macchiato-Dark` e `Glass-Mocha-Dark`.
 3. **`extension/variants.js`** e a lista `<choices>` de `variant` em `extension/schemas/org.gnome.shell.extensions.glass-theme.gschema.xml`.
 4. **Paleta (`gnome-gui-control`):** o tema em `themes.js`, com as mesmas cores. O teste de coerência da paleta compara com este `palettes.json`.
-5. Rode `bash tests/build.sh` e `python3 -m unittest tests/test_palette.py`. Eles falham se o nome da pasta violar a regra do passo 2 ou se o contraste não fechar.
+5. Rode `bash tests/build.sh`: ele já roda `tests/test_palette.py` e confere `extension/variants.js` e o schema. Ele falha se o nome da pasta violar a regra do passo 2 ou se o contraste não fechar.
 6. Confira as capturas (seção 4) numa variante clara e numa escura.
 
 Não existe lista de variantes no README além dos ids: atualize-a também.
