@@ -1,0 +1,31 @@
+# Changelog
+
+## 0.1.0 — 2026-12-17
+
+Primeira versão. Fork enxuto do WhiteSur para GNOME 42 a 44.
+
+### Tema (GTK3, GTK4 e Shell)
+- 10 variantes geradas de `palettes.json`: Latte, Latte Mauve, Latte Rose, Frappé, Macchiato, Mocha, macOS Claro, macOS Escuro, Grafite Claro e Grafite Escuro.
+- `build.sh` compila GTK3, GTK4 e Shell 42/44 (o 43 usa o 42) com `sassc`. Nenhuma imagem depende da cor de destaque: sliders e setas são CSS, botões semáforo são SVG.
+- Contraste garantido no build: `selected_bg`, `dim_fg` e `link` são derivados até 4,5:1, e `tests/css_contrast.py` confere o CSS compilado.
+- Sobreposições para pop-cosmic, cosmic-dock e pop-shell. As pastas escuras do Catppuccin terminam em `-Dark`, porque o Pop escolhe a folha escura pelo nome do tema.
+- Transições de 150 a 250 ms nos widgets GTK, com mola no switch.
+
+### Comando `glass-theme`
+- `install`, `apply <id>`, `status` e `uninstall [--force]`, sem `sudo` e sem instalar pacotes.
+- Backup e restauração exatos de dconf, `~/.config/gtk-4.0/gtk.css`, override do Flatpak e extensões. O teste de ida e volta exige estado idêntico.
+- Trava contra execuções simultâneas e prazo para `dconf` e `gsettings`. Códigos de saída de 0 a 6.
+
+### Extensão `glass-theme@luancomputacao`
+- Carrega o CSS do Shell da variante, com desfoque na barra e relógio à direita.
+- Vidro fosco nos menus, calendário, notificações, OSD, Alt+Tab e dock, com mola e seleção líquida nos menus.
+- Cantos arredondados nas janelas, com raio ajustável. Verificado em Xorg e Wayland, a 1x e 2x.
+- Preferências para variante, vidro, animações, relógio e cantos.
+- `disable()` nunca reverte o GTK.
+
+### Integração com a paleta
+- A paleta ganhou os temas Grafite e a opção "Aplicar tema ao sistema".
+
+### Testes
+- `tests/build.sh`, `tests/run-cli-tests.sh`, `tests/gtk-shots.sh`, `tests/nested.sh` (Shell headless, sem janela na tela) e `tests/prefs.sh`.
+- `tests/vm/run.sh` roda tudo em VMs: Fedora 38 (Shell 44), Debian 12 (Shell 43) e Ubuntu 22.04 (Shell 42, Xorg).
