@@ -7,6 +7,7 @@ const ExtensionUtils = imports.misc.extensionUtils;
 const Me = ExtensionUtils.getCurrentExtension();
 const {VARIANTS} = Me.imports.variants;
 const {Effects} = Me.imports.effects;
+const {RoundedCorners} = Me.imports.roundedCorners;
 
 // Os testes apontam para dist/ e desligam o CLI; no uso normal vale ~/.themes.
 const THEMES_DIR = GLib.getenv('GLASS_THEME_THEMES_DIR') || GLib.build_filenamev([GLib.get_home_dir(), '.themes']);
@@ -29,6 +30,7 @@ class GlassThemeExtension {
         this._blur = null;
         this._effects = null;
         this._effectsStartupId = 0;
+        this._corners = null;
         this._clock = null;
         this._clockIdle = 0;
         this._startupId = 0;
@@ -49,6 +51,7 @@ class GlassThemeExtension {
             this._variantSignal,
             this._settings.connect('changed::panel-blur', () => this._syncBlur()),
             this._settings.connect('changed::clock-right', () => this._syncClock()),
+            this._settings.connect('changed::round-windows', () => this._syncCorners()),
         ];
 
         // O CLI manda: se o terminal aplicou outra variante, a extensão a adota (sem reaplicar nem
@@ -80,6 +83,7 @@ class GlassThemeExtension {
         this._effectsStartupId = 0;
         this._effects?.destroy();
         this._effects = null;
+        this._removeCorners();
         this._removeBlur();
         this._restoreClock();
         if (this._themeLoaded) {
@@ -96,6 +100,33 @@ class GlassThemeExtension {
         this._syncEffects();
         this._syncBlur();
         this._syncClock();
+        this._syncCorners();
+    }
+
+    // Construtor à prova de exceção: uma falha nos cantos não derruba o resto da extensão.
+    _syncCorners() {
+        if (!this._settings.get_boolean('round-windows')) {
+            this._removeCorners();
+            return;
+        }
+        if (this._corners)
+            return;
+        try {
+            this._corners = new RoundedCorners();
+            this._corners.enable(this._settings);
+        } catch (e) {
+            logError(e, 'glass-theme: cantos arredondados');
+            this._removeCorners();
+        }
+    }
+
+    _removeCorners() {
+        try {
+            this._corners?.disable();
+        } catch (e) {
+            logError(e, 'glass-theme: cantos arredondados');
+        }
+        this._corners = null;
     }
 
     // Os efeitos medem posições de tela: esperam o fim da animação de entrada do Shell.

@@ -1,5 +1,5 @@
 // Galeria mínima para capturas do tema (usada por tests/gtk-shots.sh quando não há widget-factory).
-// uso: gjs tests/gtk-gallery.js 3.0|4.0
+// uso: gjs tests/gtk-gallery.js 3.0|4.0 [square]   (square: sem barra de título nem decoração, janela de quinas quadradas)
 const ver = ARGV[0] || '3.0';
 imports.gi.versions.Gtk = ver;
 const { Gtk, GLib } = imports.gi;
@@ -20,7 +20,8 @@ const header = new Gtk.HeaderBar();
 if (G4) header.set_title_widget(new Gtk.Label({ label: 'Glass' }));
 else { header.set_title('Glass'); header.set_show_close_button(true); }
 header.set_decoration_layout('close,minimize,maximize:');
-win.set_titlebar(header);
+if (ARGV[1] === 'square') win.set_decorated(false);
+else win.set_titlebar(header);
 
 // Coluna de controles
 const col = vbox();

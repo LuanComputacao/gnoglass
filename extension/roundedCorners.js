@@ -1,0 +1,125 @@
+/* exported RoundedCorners */
+
+// Cantos arredondados nas janelas. Um RoundedMaskEffect (copiado da paleta, não importado) no ator da
+// superfície de cada Meta.WindowActor corta só as quatro quinas do retângulo do quadro (get_frame_rect)
+// e deixa passar tudo o que está fora dele: a sombra que o GTK desenha no próprio buffer fica intacta.
+// A sombra do Mutter (janelas sem CSD) não é filha da superfície e também não é tocada.
+
+const {GLib, GObject, Meta, Shell} = imports.gi;
+
+const WINDOW_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG];
+
+const RoundedMaskEffect = GObject.registerClass({GTypeName: 'GlassThemeWindowMask'},
+class RoundedMaskEffect extends Shell.GLSLEffect {
+    vfunc_build_pipeline() {
+        this.add_glsl_snippet(Shell.SnippetHook.FRAGMENT,
+            'uniform vec3 area;\nuniform vec4 frame;\n', // largura e altura do ator, raio; x, y, largura, altura do quadro (px)
+            'vec2 p = cogl_tex_coord_in[0].xy * area.xy - frame.xy;\n' +
+            'vec2 half_size = frame.zw * 0.5;\n' +
+            'vec2 q = abs(p - half_size) - (half_size - area.z);\n' +
+            'float d = length(max(q, 0.0)) - area.z;\n' +
+            'vec2 b = abs(p - half_size) - half_size;\n' +
+            'float inside = clamp(0.5 - max(b.x, b.y), 0.0, 1.0);\n' + // 1 dentro do quadro, 0 fora (sombra)
+            'float corner = clamp(min(q.x, q.y) + 0.5, 0.0, 1.0);\n' + // só os quadrados das quinas: as bordas retas não mudam
+            'float cut = inside * corner * (1.0 - clamp(0.5 - d, 0.0, 1.0));\n' + // 1 no que sobra da quina, fora do arco
+            // O recorte mostraria o fundo sem sombra: no lugar dele vai a sombra do GTK logo fora da quina do quadro.
+            'vec2 dir = sign(p - half_size);\n' +
+            'vec2 near = (frame.xy + half_size + dir * (half_size + 1.0)) / area.xy;\n' +
+            'cogl_color_out = mix(cogl_color_out, texture2D(cogl_sampler0, near), cut);\n',
+            false);
+    }
+
+    setShape(width, height, radius, frame) {
+        this.set_uniform_float(this.get_uniform_location('area'), 3, [width, height, radius]);
+        this.set_uniform_float(this.get_uniform_location('frame'), 4, frame);
+    }
+});
+
+var RoundedCorners = class RoundedCorners {
+    constructor() {
+        this._settings = null;
+        this._windows = new Map(); // Meta.WindowActor -> {win, surface, effect, ids}
+        this._signals = []; // [objeto, id]
+    }
+
+    enable(settings) {
+        this._settings = settings;
+        this._signals = [
+            [global.display, global.display.connect('window-created', (d, win) => this._track(win))],
+            // Rede de segurança: o ator pode ainda não ter superfície em window-created.
+            [global.window_manager, global.window_manager.connect('map', (wm, actor) => this._track(actor.meta_window))],
+            [settings, settings.connect('changed::corner-radius', () => this._updateAll())],
+        ];
+        for (const actor of global.get_window_actors())
+            this._track(actor.meta_window);
+    }
+
+    disable() {
+        for (const [obj, id] of this._signals)
+            obj.disconnect(id);
+        this._signals = [];
+        for (const actor of [...this._windows.keys()])
+            this._untrack(actor);
+        this._settings = null;
+    }
+
+    _track(win) {
+        const actor = win?.get_compositor_private();
+        if (!actor || this._windows.has(actor) || !WINDOW_TYPES.includes(win.get_window_type()))
+            return;
+        // O ator da superfície (e as subsuperfícies Wayland dele): a sombra do Mutter fica de fora.
+        const surface = actor.get_first_child();
+        if (!surface)
+            return;
+        const entry = {win, surface, effect: null, ids: []};
+        const update = () => this._update(actor);
+        for (const [obj, names] of [[win, ['size-changed', 'notify::maximized-horizontally', 'notify::maximized-vertically', 'notify::fullscreen']],
+            [surface, ['notify::size']]])
+            for (const name of names)
+                entry.ids.push([obj, obj.connect(name, update)]);
+        entry.ids.push([actor, actor.connect('destroy', () => this._untrack(actor))]);
+        this._windows.set(actor, entry);
+        this._update(actor);
+    }
+
+    _untrack(actor) {
+        const entry = this._windows.get(actor);
+        if (!entry)
+            return;
+        this._windows.delete(actor);
+        for (const [obj, id] of entry.ids)
+            obj.disconnect(id);
+        this._removeEffect(entry);
+    }
+
+    _removeEffect(entry) {
+        if (!entry.effect)
+            return;
+        entry.surface.remove_effect(entry.effect);
+        entry.effect = null;
+    }
+
+    _updateAll() {
+        for (const actor of this._windows.keys())
+            this._update(actor);
+    }
+
+    _update(actor) {
+        const entry = this._windows.get(actor);
+        const {win, surface} = entry;
+        const frame = win.get_frame_rect();
+        const buffer = win.get_buffer_rect();
+        const radius = Math.min(this._settings.get_int('corner-radius'), frame.width / 2, frame.height / 2);
+        const flat = (win.maximized_horizontally && win.maximized_vertically) || win.fullscreen || radius < 1;
+        if (flat) {
+            this._removeEffect(entry);
+            return;
+        }
+        if (!entry.effect) {
+            entry.effect = new RoundedMaskEffect({name: 'glass-corners'});
+            surface.add_effect(entry.effect);
+        }
+        const [w, h] = surface.get_size();
+        entry.effect.setShape(w, h, radius, [frame.x - buffer.x, frame.y - buffer.y, frame.width, frame.height]);
+    }
+};

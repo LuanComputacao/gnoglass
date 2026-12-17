@@ -25,12 +25,12 @@ Baixa a imagem oficial e confere o checksum, gera uma chave ssh nova (`id_glass`
 
 Cada execução usa um overlay novo (apagado no fim). Copia o repo (sem `.git`, `dist`, `build`) e roda, como `glass`:
 `tests/build.sh` (sassc real), `test_palette.py`, `tests/run-cli-tests.sh`, `tests/gtk-shots.sh` (widget-factory
-reais) e `tests/prefs.sh`. Depois, na sessão real, uma vez para `tests/harness/shell.js` e outra para
-`tests/harness/glass.js` (Task 10): `glass-theme install` + `apply macos-dark`, harness anexado à
+reais) e `tests/prefs.sh`. Depois, na sessão real, uma vez para `tests/harness/shell.js`, outra para
+`tests/harness/glass.js` (Task 10) e outra para `tests/harness/corners.js` (Task 6; a VM ganha um `xterm` para a janela X11 sem CSD): `glass-theme install` + `apply macos-dark`, harness anexado à
 extensão, `systemctl stop gdm` + espera + `start` (um `restart` seco corre contra o fim da sessão e o login automático falha) e uma captura (`screendump` via QMP) a cada
 `GGC-SHOT`. Resultado em `glass-vm/runs/<vm>-<data-hora>/` (`summary.txt`, `logs/`, `shots/shell/`, `shots/glass/`, `gtk-shots/`, `prefs/`).
 
-Variáveis: `GGC_THEMES=latte,macos-dark` limita o harness; `SESSIONS=glass` roda só um harness; `SKIP_TESTS=1` pula as
+Variáveis: `GGC_THEMES=latte,macos-dark` limita o harness; `SESSIONS=glass` roda só um harness (`shell`, `glass`, `corners`); `SKIP_TESTS=1` pula as
 etapas a-f (só as sessões); `SESSION_TIMEOUT=300` (s, conta a partir da primeira linha
 do harness).
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Roda TODOS os testes do glass-theme numa VM descartável (overlay novo, apagado no fim).
 # uso: tests/vm/run.sh <f44|deb43> [pasta-do-repo=este repo]
-# env: GGC_THEMES=id1,id2 limita o harness; SESSIONS=glass roda só um harness; SKIP_TESTS=1 pula as etapas a-f; SESSION_TIMEOUT=segundos (padrão 300) do teste de sessão real.
+# env: GGC_THEMES=id1,id2 limita o harness; SESSIONS=glass roda só um harness (shell glass corners); SKIP_TESTS=1 pula as etapas a-f; SESSION_TIMEOUT=segundos (padrão 300) do teste de sessão real.
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 vm_config "${1:-}"
@@ -62,11 +62,11 @@ else
     vm_ssh 'cd ~/glass-theme && ./build.sh' > "$RUN/logs/a-build.log" 2>&1
 fi
 
-# 4. Sessão real, uma vez por harness (shell.js e glass.js): instala, aplica, anexa o harness, habilita, reinicia
+# 4. Sessão real, uma vez por harness (shell.js, glass.js e corners.js): instala, aplica, anexa o harness, habilita, reinicia
 # a sessão (gdm) e captura a cada GGC-SHOT. Capturas em shots/<harness>/, logs em logs/<harness>-*.log.
 # Erros do glass-theme: tests/vm/glass-errors.py (roda na VM) conta, no journal do gnome-shell em execução (PID atual),
 # os JS ERROR cuja entrada inteira (mensagem + pilha) cita glass-theme. Resultado em logs/<harness>-glass-errors.log.
-session() { # harness (shell|glass)
+session() { # harness (shell|glass|corners)
     local h=$1 old new i t0 t1 live n=0 names
     live=$RUN/logs/$h-live.log
     mkdir -p "$RUN/shots/$h"
@@ -112,7 +112,7 @@ session() { # harness (shell|glass)
     grep -q 'GGC-CHECK ok' "$live" && grep -q 'GGC-DONE' "$live" && [ $gerr = 0 ] && RES[e-$h]=0
     return 0
 }
-SESSIONS=${SESSIONS:-shell glass}
+SESSIONS=${SESSIONS:-shell glass corners}
 for h in $SESSIONS; do session $h; done
 
 # 5. Resumo.

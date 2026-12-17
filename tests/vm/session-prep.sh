@@ -2,7 +2,7 @@
 # Roda DENTRO da VM, como glass, na pasta glass-theme/ copiada: instala e aplica o tema com o CLI, anexa o harness
 # na extensão instalada (como tests/nested.sh) e a habilita. O harness é ajustado só nesta cópia, para a sessão real:
 # sem o ambiente isolado do nested.sh, sem os schemas do dock do Pop, com pausa extra após cada GGC-SHOT.
-# uso: session-prep.sh [shell|glass]  (harness em tests/harness/<nome>.js; padrão shell)
+# uso: session-prep.sh [shell|glass|corners]  (harness em tests/harness/<nome>.js; padrão shell)
 # env: GGC_THEMES=id1,id2 limita as variantes.
 set -eu
 cd ~/glass-theme
@@ -19,6 +19,11 @@ rm -rf ~/.themes ~/.local/share/glass-theme ~/.local/state/glass-theme "$EXT" ~/
 bin/glass-theme install
 bin/glass-theme apply macos-dark
 bin/glass-theme status || true
+
+# O harness dos cantos usa um xterm (janela X11 sem CSD): instala na VM descartável se faltar.
+if [ "${1:-}" = corners ] && ! command -v xterm >/dev/null; then
+    { sudo dnf -y install xterm || sudo apt-get install -y xterm; } >/dev/null 2>&1 || echo "AVISO: xterm não instalado; a janela X11 vira a galeria GTK3 sem CSD"
+fi
 
 mkdir -p ~/ggc-work
 SIZE=1344x756
