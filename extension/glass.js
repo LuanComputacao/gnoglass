@@ -28,13 +28,35 @@ class RoundedMaskEffect extends Shell.GLSLEffect {
 
 // O clone do vidro copia o uiGroup, que contém a própria superfície: sem isto ele se pinta de
 // dentro de si mesmo (recursão infinita, derruba o Shell) e desfoca o próprio conteúdo. O ator com
-// este efeito some de qualquer Clutter.Clone, inclusive dos de outras superfícies de vidro.
+// este efeito some só enquanto o clone de um vidro está pintando (contador do módulo); clones de
+// terceiros do uiGroup, como a lupa do Shell, continuam vendo tudo. Contagem em `stats`, para o harness.
+let _glassPaints = 0;
+var stats = {own: 0, foreign: 0};
+
+// Efeito mais interno da camada do clone: marca o intervalo em que o conteúdo dela é pintado.
+const MarkGlassPaint = GObject.registerClass({GTypeName: 'GlassThemeMarkPaint'},
+class MarkGlassPaint extends Clutter.Effect {
+    vfunc_paint_node(node, paintContext) {
+        _glassPaints++;
+        try {
+            this.get_actor().continue_paint(paintContext);
+        } finally {
+            _glassPaints--;
+        }
+    }
+});
+
 const SkipInClone = GObject.registerClass({GTypeName: 'GlassThemeSkipInClone'},
 class SkipInClone extends Clutter.Effect {
     vfunc_paint_node(node, paintContext) {
         const actor = this.get_actor();
-        if (!actor.is_in_clone_paint())
-            actor.continue_paint(paintContext);
+        if (_glassPaints > 0) {
+            stats.own++;
+            return;
+        }
+        if (actor.is_in_clone_paint())
+            stats.foreign++;
+        actor.continue_paint(paintContext);
     }
 });
 
@@ -76,7 +98,19 @@ var GlassSurface = class GlassSurface {
         this._laterId = 0;
         this._clone = null;
         this._destroyed = false;
+        this._skipped = [];
+        this._skipEffects = [];
+        this._anchor = null;
+        this._binding = null;
+        try {
+            this._build(actor, {radius, rim, blur, tint, host, slot, follow, skip, sigma, brightness});
+        } catch (e) {
+            this.destroy(); // não deixa âncora nem efeito para trás
+            throw e;
+        }
+    }
 
+    _build(actor, {rim, blur, tint, host, slot, follow, skip, sigma, brightness}) {
         this._anchor = new Clutter.Actor({
             name: 'glass-anchor', width: 0, height: 0,
             x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.START,
@@ -93,6 +127,7 @@ var GlassSurface = class GlassSurface {
             this._glass.add_effect(new Shell.BlurEffect({
                 name: 'glass-blur', mode: Shell.BlurMode.ACTOR, sigma, brightness,
             }));
+            this._glass.add_effect(new MarkGlassPaint({name: 'glass-mark'})); // por último = mais interno
             this._layers.push(this._glass);
         }
         if (tint) {
@@ -227,7 +262,7 @@ var GlassSurface = class GlassSurface {
         this._binding = null;
         if (this._tint)
             this._actor.remove_style_class_name('glass-active');
-        this._anchor.destroy();
+        this._anchor?.destroy();
         this._onDestroy?.();
     }
 };

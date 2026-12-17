@@ -2,9 +2,11 @@
 // especular, pílula) são criadas pela extensão (extension/glass.js e effects.js); aqui entram só
 // cor e forma. Vem por último, depois de dock e pop, e usa !important onde precisa vencê-los.
 
-// 80% de base sobre o desfoque: com um fundo de pior caso (preto atrás do menu claro, branco atrás
-// do escuro) o texto ainda fica perto de 4,5:1.
-$glass_tint: transparentize($glass_base, 0.2);
+// 90% de base sobre o desfoque. Medido (Task 10, rodada 1): o texto dos itens (mix do texto com o
+// dim) passa de 4,5:1 em todas as variantes, até com preto puro atrás de menu claro e branco puro
+// atrás de menu escuro. O texto dim puro (hint) passa só em Macchiato e Mocha; nas macOS e Latte só
+// passaria com a tinta quase opaca (4,7:1 já sobre a base sem vidro), então fica abaixo (relatório).
+$glass_tint: transparentize($glass_base, 0.1);
 
 // Hover suave nos controles do Shell (St anima a mudança de pseudo-classe).
 .popup-menu-item,

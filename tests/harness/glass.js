@@ -24,6 +24,7 @@ function _testHarness() {
     const realGet = e._settings.get_string.bind(e._settings);
     e._settings.get_string = key => (key === 'variant' ? themeId : realGet(key));
 
+    let at2 = null;
     const queue = [];
     const at = (ms, fn) => queue.push([ms, fn]);
     const run = () => {
@@ -66,11 +67,47 @@ function _testHarness() {
         return testBtn.menu.addAction(l, () => {});
     });
     const testBp = () => testBtn.menu._boxPointer;
+    const redirect0 = testBp().get_offscreen_redirect();
+    const content = (host) => {
+        const [hw, hh] = host.get_size();
+        const [hx, hy] = host.get_transformed_position();
+        const c = host.get_theme_node().get_content_box(new Clutter.ActorBox({x1: 0, y1: 0, x2: hw, y2: hh}));
+        return [hx + c.x1, hy + c.y1, hx + c.x2, hy + c.y2];
+    };
     const pause = (bp, on) => {
         for (const [a, n] of [[bp, 'scale-x'], [bp, 'scale-y'], [bp, 'opacity'], [bp.bin, 'opacity']]) {
             const t = a.get_transition(n);
             if (t) on ? t.pause() : t.start();
         }
+    };
+
+    const leftovers = what => {
+        const names = [];
+        walk(Main.uiGroup, a => {
+            if (a.name?.startsWith('glass-') && !a.name.startsWith('glass-theme'))
+                names.push(a.name);
+            for (const ef of a.get_effects?.() ?? [])
+                if (ef.name?.startsWith('glass-'))
+                    names.push(`${a.constructor.name}:${ef.name}`);
+            for (const c of ['glass-active', 'glass-liquid-menu', 'glass-bp', 'glass-pill-on'])
+                if (a.has_style_class_name?.(c))
+                    names.push(`${a.constructor.name}.${c}`);
+        });
+        check(names.length === 0, `${what}: sobrou ${names.join(', ')}`);
+        const fx = Main.panel.get_effects().filter(ef => ef.name?.startsWith('glass-'));
+        check(fx.length === 0, `${what}: efeito glass-* na barra`);
+    };
+    // Os originais do Shell não mencionam `effects.`; o envoltório sempre menciona.
+    const protoFns = () => {
+        const OSD = imports.ui.osdWindow.OsdWindow.prototype, SW = imports.ui.switcherPopup.SwitcherPopup.prototype;
+        return {
+            'BoxPointer.open': BoxPointer.BoxPointer.prototype.open, 'BoxPointer.close': BoxPointer.BoxPointer.prototype.close,
+            'OsdWindow.show': OSD.show, 'OsdWindow._reset': OSD._reset, 'SwitcherPopup.show': SW.show,
+        };
+    };
+    const protosRestored = what => {
+        for (const [name, fn] of Object.entries(protoFns()))
+            check(!String(fn).includes('effects.'), `${what}: protótipo ${name} continua envolvido`);
     };
 
     // --- começo: estado inicial ---------------------------------------------------------------
@@ -96,10 +133,9 @@ function _testHarness() {
         at(1200, () => {
             const fx = e._effects._surfaces;
             check(fx.has('panel-rim'), `${id}: barra sem a borda especular`);
-            check(fx.has('panel-blur'), `${id}: barra sem o vidro desfocado`);
-            const panelEffects = Main.panel.get_effects().map(ef => ef.name);
-            log(`GGC-INFO barra: efeitos ${JSON.stringify(panelEffects)} superfícies ${[...fx.keys()].map(String).length}`);
-            check(!panelEffects.includes('glass-panel-blur'), `${id}: BACKGROUND e vidro desfocam a barra juntos`);
+            // I4: o desfoque da barra continua sendo o BACKGROUND da Task 5; o vidro só põe a borda.
+            check(!fx.has('panel-blur'), `${id}: a barra ganhou um clone desfocado permanente`);
+            check(e._blur !== null && Main.panel.get_effects().includes(e._blur), `${id}: barra sem o BACKGROUND da Task 5`);
         });
         at(100, () => {
             for (const [key, surface] of e._effects._surfaces) {
@@ -135,7 +171,26 @@ function _testHarness() {
 
         // 8. pílula em 3 itens (o menu de teste continua aberto).
         for (const idx of [1, 4, 7]) {
-            at(300, () => { items[idx].active = true; });
+            at(300, () => {
+                items[idx].active = true;
+                const tl = e._effects._menus.get(testBp())?.pill?._timeline;
+                const pill = e._effects._menus.get(testBp())?.pill?._pill;
+                if (!tl || !pill)
+                    return;
+                // I3: em todo quadro do pulo a pílula fica dentro da área de conteúdo (sem padding e borda).
+                let worst = 0, frames = 0;
+                tl.connect('new-frame', () => {
+                    const [x, y, w, h] = rect(pill);
+                    const [cx1, cy1, cx2, cy2] = content(testBp().bin.get_child());
+                    worst = Math.max(worst, cx1 - x, cy1 - y, x + w - cx2, y + h - cy2);
+                    frames++;
+                });
+                tl.connect('completed', () => {
+                    check(frames > 3, `${id}: pulo ${idx} sem quadros (${frames})`);
+                    check(worst <= 1, `${id}: a pílula passou ${worst}px da área de conteúdo no pulo ${idx}`);
+                    log(`GGC-INFO ${id} pulo ${idx}: ${frames} quadros, pior excesso ${worst}px`);
+                });
+            });
             if (idx === 7) {
                 at(130, () => {
                     const tl = e._effects._menus.get(testBp())?.pill?._timeline;
@@ -160,9 +215,16 @@ function _testHarness() {
             shot(`${id}-8-pill-${idx}`);
         }
         at(200, () => testBtn.menu.close(FULL));
+        // I1: a escala de fechamento realmente roda (o close do Shell apaga as transições anteriores).
+        at(50, () => {
+            const bp = testBp();
+            log(`GGC-CLOSE escala=${bp.scale_x.toFixed(4)}`);
+            check(bp.scale_x < 1 && bp.scale_x >= 0.98, `${id}: sem escala de fechamento (escala ${bp.scale_x})`);
+        });
         at(600, () => {
             check(!e._effects._menus.has(testBp()), `${id}: menu fechado ainda tem vidro ou pílula`);
             check(testBp().scale_x === 1 && testBp().bin.opacity === 255, `${id}: escala ou opacidade não voltaram ao fechar`);
+            check(testBp().get_offscreen_redirect() === redirect0, `${id}: offscreen_redirect do menu não voltou`);
         });
 
         // 3. menu do sistema.
@@ -252,19 +314,59 @@ function _testHarness() {
             fps[on] = Math.round(fps[on] / (fps[`${on}-us`] / 1e6));
         });
     }
-    at(100, () => log(`GGC-FPS on=${fps[true]} off=${fps[false]}`));
+    at(100, () => {
+        log(`GGC-FPS on=${fps[true]} off=${fps[false]}`);
+        check(fps[true] >= 0.8 * fps[false], `FPS com efeitos (${fps[true]}) abaixo de 80% do FPS sem (${fps[false]})`);
+    });
+
+    // --- I2: um Clutter.Clone de terceiros do uiGroup (a lupa) continua vendo as superfícies -----------
+    at(300, () => {
+        const G = imports.misc.extensionUtils.getCurrentExtension().imports.glass;
+        e._settings.set_boolean('liquid-glass', true);
+        e._settings.set_boolean('liquid-animations', true);
+        const before = {...G.stats};
+        const foreign = new Clutter.Clone({source: Main.uiGroup, width: global.stage.width, height: global.stage.height});
+        global.stage.add_child(foreign);
+        // O menu aberto dentro do clone: o vidro dele pinta o clone próprio (pula) e o de terceiros (não pula).
+        testBtn.menu.open(FULL);
+        at2 = () => {
+            const own = G.stats.own - before.own, other = G.stats.foreign - before.foreign;
+            log(`GGC-INFO clone de terceiros: pulos do vidro ${own}, pinturas de atores com efeito num clone alheio ${other}`);
+            check(own > 0, 'o vidro não pulou os atores no clone dele');
+            check(other > 0, 'o clone de terceiros (lupa) não pintou os atores com SkipInClone');
+            foreign.destroy();
+            testBtn.menu.close(FULL);
+        };
+    });
+    at(600, () => at2());
+    at(700, () => {});
 
     // --- chaves ao vivo ---------------------------------------------------------------------------
     at(200, () => {
         const fx = e._effects;
         e._settings.set_boolean('liquid-glass', false);
         check(fx._surfaces.size === 0, 'liquid-glass=false: sobraram superfícies');
-        check(e._blur !== null, 'liquid-glass=false: o BACKGROUND da barra não voltou');
+        check(e._blur !== null, 'liquid-glass=false: o BACKGROUND da barra sumiu');
         check(![...Main.layoutManager.panelBox.get_children()].some(c => c.name === 'glass-anchor'), 'liquid-glass=false: borda da barra sobrou');
         e._settings.set_boolean('liquid-glass', true);
-        check(fx._surfaces.has('panel-rim') && fx._surfaces.has('panel-blur'), 'liquid-glass=true: a barra não voltou');
-        check(e._blur === null, 'liquid-glass=true: o BACKGROUND da barra continua junto do vidro');
+        check(fx._surfaces.has('panel-rim'), 'liquid-glass=true: a borda da barra não voltou');
+        check(e._blur !== null, 'liquid-glass=true: o BACKGROUND da barra sumiu');
         e._settings.set_boolean('liquid-animations', true);
+    });
+
+    // --- disable() no meio de uma animação (menu aberto há ~100 ms, vidro e pílula ativos) -----------------
+    at(300, () => testBtn.menu.open(FULL));
+    at(100, () => {
+        check(e._effects._menus.has(testBp()), 'meio da animação: o menu não tem estado de efeitos');
+        e.disable();
+        protosRestored('disable no meio da animação');
+        leftovers('disable no meio da animação');
+        check(testBp().get_offscreen_redirect() === redirect0, 'disable no meio da animação: offscreen_redirect não voltou');
+        e.enable();
+    });
+    at(1500, () => {
+        check(e._effects !== null, 'enable depois do disable no meio da animação falhou');
+        testBtn.menu.close(FULL);
     });
 
     // --- ciclo enable -> disable -> enable -> disable --------------------------------------------------
@@ -273,30 +375,19 @@ function _testHarness() {
         stripes.destroy();
         const patches = [...e._effects._patches];
         check(patches.length >= 2, 'menos de 2 protótipos envolvidos');
-        const leftovers = what => {
-            const names = [];
-            walk(Main.uiGroup, a => {
-                if (a.name?.startsWith('glass-') && !a.name.startsWith('glass-theme'))
-                    names.push(a.name);
-                for (const c of ['glass-active', 'glass-liquid-menu', 'glass-bp', 'glass-pill-on'])
-                    if (a.has_style_class_name?.(c))
-                        names.push(`${a.constructor.name}.${c}`);
-            });
-            check(names.length === 0, `${what}: sobrou ${names.join(', ')}`);
-            const fx = Main.panel.get_effects().filter(ef => ef.name?.startsWith('glass-'));
-            check(fx.length === 0, `${what}: efeito glass-* na barra`);
-        };
         e.disable();
         for (const [obj, name, orig] of patches)
             check(obj[name] === orig, `disable #1: protótipo ${name} não foi restaurado`);
         check(e._effects === null, 'disable #1: Effects sobrou');
         leftovers('disable #1');
+        protosRestored('disable #1');
         e.enable();
         check(e._effects !== null && e._effects._surfaces.has('panel-rim'), 'enable #2: Effects ou borda da barra ausente');
         e.disable();
         for (const [obj, name, orig] of patches)
             check(obj[name] === orig, `disable #2: protótipo ${name} não foi restaurado`);
         leftovers('disable #2');
+        protosRestored('disable #2');
         log(failures.length ? `GGC-CHECK FALHOU: ${failures.length} problema(s)` : 'GGC-CHECK ok');
         log('GGC-DONE');
     });

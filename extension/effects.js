@@ -32,6 +32,7 @@ function _optional(fn) {
     try {
         return fn();
     } catch (e) {
+        logError(e, 'glass-theme'); // 43/44 podem ter outra estrutura: não derruba o menu, mas deixa rastro
         return null;
     }
 }
@@ -41,27 +42,31 @@ var Effects = class Effects {
         this._settings = settings;
         this._patches = [];
         this._menus = new Map(); // BoxPointer -> {surface, pill}
-        this._watched = new WeakSet();
+        this._watched = new Map(); // BoxPointer -> id do handler de destroy
         this._surfaces = new Map(); // ator -> GlassSurface (barra, dock, banner, OSD, Alt+Tab)
         this._signals = [];
         this._bannerIds = [];
         this._dockLater = 0;
         this._destroyed = false;
 
-        this._patchMenus();
-        this._patchOsd();
-        this._patchSwitcher();
-        this._signals.push(
-            this._settings.connect('changed::liquid-glass', () => this._syncGlass()),
-            this._settings.connect('changed::panel-blur', () => this._syncPanel()),
-            this._settings.connect('changed::liquid-animations', () => this._syncPills()));
-        this._watchBanner();
-        this._watchDock();
-        this._bannerIds.push([Main.layoutManager, Main.layoutManager.connect('monitors-changed', () => {
-            for (const surface of this._surfaces.values())
-                surface.resync();
-        })]);
-        this._syncGlass();
+        try {
+            this._patchMenus();
+            this._patchOsd();
+            this._patchSwitcher();
+            this._signals.push(
+                this._settings.connect('changed::liquid-glass', () => this._syncGlass()),
+                this._settings.connect('changed::liquid-animations', () => this._syncPills()));
+            this._watchBanner();
+            this._watchDock();
+            this._bannerIds.push([Main.layoutManager, Main.layoutManager.connect('monitors-changed', () => {
+                for (const surface of this._surfaces.values())
+                    surface.resync();
+            })]);
+            this._syncGlass();
+        } catch (e) {
+            this.destroy(); // não deixa protótipo envolvido nem sinal conectado
+            throw e;
+        }
     }
 
     destroy() {
@@ -79,6 +84,9 @@ var Effects = class Effects {
         for (const [obj, id] of this._bannerIds)
             obj.disconnect(id);
         this._bannerIds = [];
+        for (const [bp, id] of this._watched)
+            bp.disconnect(id);
+        this._watched.clear();
         for (const surface of this._surfaces.values())
             surface.destroy();
         this._surfaces.clear();
@@ -115,6 +123,8 @@ var Effects = class Effects {
             this._attachPanel();
             this._attachDock();
             this._attachBanner();
+            for (const [bp, entry] of this._menus)
+                this._menuGlass(bp, entry); // menu já aberto ganha o vidro na hora
             return;
         }
         for (const surface of this._surfaces.values())
@@ -126,16 +136,6 @@ var Effects = class Effects {
             if (entry.redirect !== undefined)
                 bp.set_offscreen_redirect(entry.redirect);
             delete entry.redirect;
-        }
-    }
-
-    _syncPanel() {
-        const surface = this._surfaces.get('panel-blur');
-        if (surface && !this._settings.get_boolean('panel-blur')) {
-            surface.destroy();
-            this._surfaces.delete('panel-blur');
-        } else if (this._glassOn()) {
-            this._attachPanel();
         }
     }
 
@@ -153,14 +153,11 @@ var Effects = class Effects {
         this._surfaces.set(key, surface);
     }
 
-    // Barra: o desfoque BACKGROUND da extensão não pega as janelas (no 42 ele só enxerga o fundo),
-    // então com o vidro ligado ela usa o mesmo clone desfocado dos menus, sem raio e sem tinta (o
-    // fundo translúcido do tema faz a tinta), mais a borda especular por cima. Com panel-blur
-    // desligado fica só a borda. O BACKGROUND só vale com o vidro desligado (extension.js).
+    // Barra: o desfoque é o BACKGROUND da extensão (extension.js, panel-blur); aqui só entra a
+    // borda especular. Clone desfocado permanente na barra custaria um repaint do uiGroup a cada
+    // quadro e não foi medido, então os menus são os únicos que o usam.
     _attachPanel() {
         const panelBox = Main.layoutManager.panelBox;
-        if (this._settings.get_boolean('panel-blur'))
-            this._attach(Main.panel, {radius: 0, rim: false, tint: false, host: panelBox, skip: [panelBox]}, 'panel-blur');
         this._attach(Main.panel, {radius: 0, blur: false, tint: false, host: panelBox, slot: 'top'}, 'panel-rim');
     }
 
@@ -228,12 +225,15 @@ var Effects = class Effects {
             return result;
         });
         this._patch(proto, 'close', orig => function (animate, onComplete) {
-            if (this.visible)
-                _optional(() => effects._menuAnimateClose(this, animate));
-            return orig.call(this, animate, (...args) => {
+            const wasVisible = this.visible;
+            const result = orig.call(this, animate, (...args) => {
                 _optional(() => effects._menuClosed(this));
                 return onComplete?.(...args);
             });
+            // Depois do original: o close do Shell faz remove_all_transitions() antes do ease dele.
+            if (wasVisible)
+                _optional(() => effects._menuAnimateClose(this, animate));
+            return result;
         });
     }
 
@@ -251,25 +251,37 @@ var Effects = class Effects {
             entry = {surface: null, pill: null};
             this._menus.set(bp, entry);
             if (!this._watched.has(bp)) {
-                this._watched.add(bp);
-                bp.connect('destroy', () => this._dropMenu(bp));
+                this._watched.set(bp, bp.connect('destroy', () => {
+                    this._watched.delete(bp);
+                    this._dropMenu(bp);
+                }));
             }
         }
-        if (this._glassOn() && !entry.surface) {
-            // O SkipInClone só funciona fora de um redirecionamento offscreen: o cache do FBO
-            // serviria a mesma imagem ao quadro normal e ao clone.
-            entry.redirect ??= bp.get_offscreen_redirect();
-            bp.set_offscreen_redirect(0);
-            entry.surface = new GlassSurface(host, {sigma: MENU_SIGMA, skip: [bp]});
-        }
+        this._menuGlass(bp, entry);
         if (this._liquidOn() && !entry.pill && bp._delegate?.connect)
             entry.pill = new MenuPill(bp._delegate, host, this);
         bp.add_style_class_name('glass-bp');
     }
 
-    _menuAnimateOpen(bp, animate) {
-        if (!(animate & BoxPointer.PopupAnimation.FULL) || !this._animOn())
+    _menuGlass(bp, entry) {
+        const host = this._menuHost(bp);
+        if (!host || !this._glassOn() || entry.surface)
             return;
+        // O SkipInClone só funciona fora de um redirecionamento offscreen: o cache do FBO
+        // serviria a mesma imagem ao quadro normal e ao clone.
+        entry.redirect ??= bp.get_offscreen_redirect();
+        bp.set_offscreen_redirect(0);
+        entry.surface = new GlassSurface(host, {sigma: MENU_SIGMA, skip: [bp]});
+    }
+
+    _menuAnimateOpen(bp, animate) {
+        if (!(animate & BoxPointer.PopupAnimation.FULL) || !this._animOn()) {
+            // Reabrir no meio de um fechamento: sem animação, não pode ficar em 0.98.
+            bp.remove_transition('scale-x');
+            bp.remove_transition('scale-y');
+            bp.set_scale(1, 1);
+            return;
+        }
         this._pivot(bp);
         bp.set_scale(0.94, 0.94);
         bp.ease({scale_x: 1, scale_y: 1, duration: OPEN_MS, mode: Clutter.AnimationMode.EASE_OUT_BACK});
@@ -468,10 +480,11 @@ class MenuPill {
         const [ax, ay] = offset(this._anchor);
         const box = item.get_allocation_box();
         const [hw, hh] = this._host.get_size();
+        // Área de conteúdo do menu (sem o padding nem a borda): a mola não passa dela.
+        const content = this._host.get_theme_node().get_content_box(new Clutter.ActorBox({x1: 0, y1: 0, x2: hw, y2: hh}));
         return {
             x: ix - ax, top: iy - ay, width: box.x2 - box.x1, height: box.y2 - box.y1,
-            // A mola passa do alvo: a pílula não sai da caixa do menu (o vidro é recortado nela).
-            bounds: {left: -ax, top: -ay, right: hw - ax, bottom: hh - ay},
+            bounds: {left: content.x1 - ax, top: content.y1 - ay, right: content.x2 - ax, bottom: content.y2 - ay},
         };
     }
 

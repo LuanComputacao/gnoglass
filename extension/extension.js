@@ -48,7 +48,6 @@ class GlassThemeExtension {
         this._signals = [
             this._variantSignal,
             this._settings.connect('changed::panel-blur', () => this._syncBlur()),
-            this._settings.connect('changed::liquid-glass', () => this._syncBlur()),
             this._settings.connect('changed::clock-right', () => this._syncClock()),
         ];
 
@@ -109,10 +108,8 @@ class GlassThemeExtension {
             this._effectsStartupId = Main.layoutManager.connect('startup-complete', () => {
                 Main.layoutManager.disconnect(this._effectsStartupId);
                 this._effectsStartupId = 0;
-                if (this._settings && !this._effects) {
+                if (this._settings && !this._effects)
                     this._effects = new Effects(this._settings);
-                    this._syncBlur();
-                }
             });
         }
     }
@@ -219,17 +216,14 @@ class GlassThemeExtension {
         _warnedError = true;
     }
 
-    // Com o vidro ligado, a barra é desfocada por Effects (clone desfocado, que enxerga as janelas);
-    // este BACKGROUND só vale com liquid-glass desligado, para nunca desfocar duas vezes.
     _syncBlur() {
-        if (!this._settings.get_boolean('panel-blur') || this._settings.get_boolean('liquid-glass') ||
-            typeof Shell.BlurEffect === 'undefined') {
+        if (!this._settings.get_boolean('panel-blur') || typeof Shell.BlurEffect === 'undefined') {
             this._removeBlur();
             return;
         }
         if (this._blur)
             return;
-        this._blur = new Shell.BlurEffect({name: 'glass-panel-blur', mode: Shell.BlurMode.BACKGROUND, sigma: 30, brightness: 0.9});
+        this._blur = new Shell.BlurEffect({mode: Shell.BlurMode.BACKGROUND, sigma: 30, brightness: 0.9});
         Main.panel.add_effect(this._blur);
     }
 

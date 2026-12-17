@@ -707,7 +707,7 @@ $_dot_color: $selected_bg_color;
 button {
   min-height: $menuitem_size - 4px;
   min-width: $menuitem_size - 10px;
-  transition: $button_transition;
+  transition: $glass_transition;
   border: 1px solid;
   border-radius: $bt_radius;
   padding: 0 $container_padding + 2px;
@@ -2813,7 +2813,7 @@ switch {
   }
 
   slider {
-    transition: all 250ms $spring;
+    transition: all 250ms $spring, margin 0;
     min-width: 18px;
     min-height: 18px;
     margin: 1px 0 1px 1px;
@@ -2878,7 +2878,7 @@ radio {
 %check_and_radio {
   color: transparent;
   background-color: $base_color;
-  transition: $button_transition;
+  transition: $glass_transition;
   background-clip: padding-box;
   border: none;
 

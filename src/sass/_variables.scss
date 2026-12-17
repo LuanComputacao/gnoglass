@@ -95,7 +95,7 @@ $shorter_transition: all $shorter_duration $deceleration_curve;
 $longer_transition: all $longer_duration $deceleration_curve;
 $shadow_transition: box-shadow $longer_duration $deceleration_curve;
 $glass_transition: all 200ms $ease_out;
-$button_transition: $glass_transition;
+$button_transition: all $shorter_duration $ease-out-quad;
 $backdrop_transition: $longer_duration ease-out;
 
 // Shadow
