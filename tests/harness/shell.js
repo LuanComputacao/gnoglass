@@ -235,6 +235,33 @@ function _testHarness() {
         NO_APPLY = true;
     });
 
+    // A-N3: um CLI travado não prende _running para sempre: o vigia solta, segue a fila e o
+    // resultado tardio é descartado. O disable() remove o vigia que sobrar.
+    const wdLog = GLib.build_filenamev([GLib.getenv('GGC_WORK'), 'wd-cli.log']);
+    at(300, () => {
+        const fake = GLib.build_filenamev([GLib.getenv('GGC_WORK'), 'wd-cli.sh']);
+        GLib.file_set_contents(fake, `#!/bin/sh\necho "start $2" >> "${wdLog}"\nsleep 3\necho "end $2" >> "${wdLog}"\n`);
+        Gio.File.new_for_path(fake).set_attribute_uint32('unix::mode', 0o755, Gio.FileQueryInfoFlags.NONE, null);
+        CLI = fake;
+        NO_APPLY = false;
+        WATCHDOG_SECONDS = 1;
+        e._apply('mocha', false); // trava (3 s)
+        e._apply('latte', false); // fica pendente atrás dele
+        check(e._watchdogs.size === 1, `A-N3: esperava 1 vigia, há ${e._watchdogs.size}`);
+    });
+    at(1500, () => { // depois do vigia do mocha (1 s) e antes do do latte (2 s)
+        const lines = GLib.file_test(wdLog, GLib.FileTest.EXISTS) ? new TextDecoder().decode(GLib.file_get_contents(wdLog)[1]).trim().split('\n') : [];
+        check(lines.join(',') === 'start mocha,start latte', `A-N3: o vigia não seguiu a fila: ${lines.join(',')}`);
+        check(e._pending === null && e._running === true, 'A-N3: estado após o vigia');
+        e.disable(); // o apply 'latte' ainda roda: o vigia dele sai com o disable()
+        check(e._watchdogs.size === 0, `A-N3: o disable() deixou ${e._watchdogs.size} vigia(s)`);
+        e.enable();
+    });
+    at(3500, () => { // os processos de 3 s terminam; nada pode mexer em _running de um apply novo
+        WATCHDOG_SECONDS = 120;
+        NO_APPLY = true;
+    });
+
     // M2: um passo do enable() lança => a extensão desfaz tudo (inclusive o CSS) e relança.
     at(300, () => {
         e.disable();

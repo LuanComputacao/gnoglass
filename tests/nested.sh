@@ -63,7 +63,7 @@ dbus-run-session -- bash -c '
     fi
     gsettings set org.gnome.shell disable-user-extensions false
     MUTTER_DEBUG_DUMMY_MODE_SPECS=1344x756 exec gnome-shell --nested --wayland
-' > "$LOG" 2>&1 &
+' < /dev/null > "$LOG" 2>&1 &
 SPID=$!
 set +m
 trap 'kill -- -$SPID 2>/dev/null' EXIT INT TERM
