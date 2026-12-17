@@ -18,7 +18,7 @@ done
 [ -d dist/Glass-macOS-Dark/gnome-shell/42 ] || ./build.sh || exit 1
 
 # 1. Raiz descartável: dconf, extensões e estado novos. Exportar ANTES do dbus-run-session.
-ROOT=$(mktemp -d /tmp/glass-nested.XXXXXX)
+ROOT=$(mktemp -d "${TMPDIR:-/tmp}/glass-nested.XXXXXX")
 export XDG_CONFIG_HOME=$ROOT/config XDG_DATA_HOME=$ROOT/share XDG_STATE_HOME=$ROOT/state
 export XDG_CACHE_HOME=$ROOT/cache GGC_WORK=$ROOT
 export GLASS_THEME_THEMES_DIR=$PWD/dist GLASS_THEME_NO_APPLY=1 GLASS_THEME_ISOLATED=$ROOT

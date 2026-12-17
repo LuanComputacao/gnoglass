@@ -2,6 +2,7 @@
 # Roda DENTRO da VM, como glass, na pasta glass-theme/ copiada: instala e aplica o tema com o CLI, anexa o harness
 # na extensão instalada (como tests/nested.sh) e a habilita. O harness é ajustado só nesta cópia, para a sessão real:
 # sem o ambiente isolado do nested.sh, sem os schemas do dock do Pop, com pausa extra após cada GGC-SHOT.
+# uso: session-prep.sh [shell|glass]  (harness em tests/harness/<nome>.js; padrão shell)
 # env: GGC_THEMES=id1,id2 limita as variantes.
 set -eu
 cd ~/glass-theme
@@ -9,7 +10,12 @@ export XDG_RUNTIME_DIR=/run/user/$(id -u)
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
 UUID=glass-theme@luancomputacao
 EXT=~/.local/share/gnome-shell/extensions/$UUID
-[ -f tests/harness/shell.js ] || { echo "sem tests/harness/shell.js: nada a rodar"; exit 3; }
+H=tests/harness/${1:-shell}.js
+[ -f "$H" ] || { echo "sem $H: nada a rodar"; exit 3; }
+# Estado limpo a cada harness (`install` sobre uma instalação anterior falha: symlinks dos assets já existem).
+# Só na VM descartável: o apagão abaixo nunca pode rodar no host.
+case $(hostname) in glass-*) ;; *) echo "ABORTADO: fora da VM"; exit 9 ;; esac
+rm -rf ~/.themes ~/.local/share/glass-theme ~/.local/state/glass-theme "$EXT" ~/.config/gtk-4.0/gtk.css
 bin/glass-theme install
 bin/glass-theme apply macos-dark
 bin/glass-theme status || true
@@ -34,11 +40,13 @@ sed -e "s|GLib.getenv('GLASS_THEME_ISOLATED')|'vm'|" \
     -e "s|^\(    const shot = name => at(1300, () => log(\`GGC-SHOT \${name}\`)\));|    const shot = name => { at(1300, () => log(\`GGC-SHOT \${name}\`)); at(500, () => {}); };|" \
     -e "s|^\( *at(300, () => Main.overview.hide());\)|\1 at(2500, () => {}); // llvmpipe: a animação de esconder é lenta|" \
     -e "s|^    for (const id of ids) {|    at(1, () => Main.overview.hide()); at(3000, () => {}); // GNOME 44 abre a sessão na visão geral\n    for (const id of ids) {|" \
-    tests/harness/shell.js > ~/ggc-work/shell-vm.js
+    -e "s|GLib.getenv('GGC_FPS_INFO')|'1'|" \
+    -e "s|^\( *\)check(St.Settings.get().enable_animations,|\1for (let i = 0; i < 8 \&\& !St.Settings.get().enable_animations; i++) St.Settings.get().uninhibit_animations(); // na VM algo inibe as animações do Shell\n\1check(St.Settings.get().enable_animations,|" \
+    "$H" > ~/ggc-work/shell-vm.js
 [ -z "${GGC_THEMES:-}" ] || sed -i "s|GLib.getenv('GGC_THEMES')|'$GGC_THEMES'|" ~/ggc-work/shell-vm.js
 cat ~/ggc-work/shell-vm.js >> "$EXT/extension.js"
-diff <(cat tests/harness/shell.js) ~/ggc-work/shell-vm.js > ~/ggc-work/harness.diff || true
-grep -c 'dash-to-dock.*lookup\|at(500' ~/ggc-work/shell-vm.js
+diff "$H" ~/ggc-work/shell-vm.js > ~/ggc-work/harness.diff || true
+grep -c 'dash-to-dock.*lookup\|at(500' ~/ggc-work/shell-vm.js || true
 
 gsettings set org.gnome.shell enabled-extensions "['$UUID']"
 gsettings set org.gnome.shell disable-user-extensions false

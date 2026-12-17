@@ -2,8 +2,12 @@
 
 $slider_color: if($variant == 'light', white, white);
 $barlevel_bg_color: if($variant == 'light', rgba(black, 0.1), rgba(white, 0.1));
-$barlevel_active_bg_color: if($variant == 'light', white, rgba(white, 0.35));
+// Preenchimento >= 3:1 contra o trilho (WCAG 1.4.11), conferido em tests/build.sh nas 10 variantes:
+// branco nas escuras (como a Central de Controle do macOS); nas claras o branco daria ~1,4:1, então vai escuro.
+$barlevel_active_bg_color: if($variant == 'light', rgba(black, 0.6), white);
 $barlevel_boder_color: if($variant == 'light', rgba(black, 0.15), transparent);
+// Alça branca sobre o preenchimento branco: nas escuras ganha um anel escuro para não se fundir ao preenchimento.
+$slider_handle_border_color: if($variant == 'light', rgba(black, 0.15), rgba(black, 0.45));
 
 .slider {
   height: 22px;
@@ -18,7 +22,7 @@ $barlevel_boder_color: if($variant == 'light', rgba(black, 0.15), transparent);
   -slider-border-width: 1px;
   -slider-handle-radius: 11px;
   -slider-handle-border-width: 1px;
-  -slider-handle-border-color: $barlevel_boder_color;
+  -slider-handle-border-color: $slider_handle_border_color;
 
   // barlevels are for >= 3.29.90
   -barlevel-height: 20px;
