@@ -1,4 +1,4 @@
-import hashlib, os, shutil, subprocess, tempfile, unittest
+import fcntl, hashlib, json, os, shutil, subprocess, tempfile, time, unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -9,6 +9,9 @@ KEYS = ['/org/gnome/desktop/interface/gtk-theme', '/org/gnome/desktop/interface/
         '/org/gnome/shell/extensions/dash-to-dock/custom-background-color',
         '/org/gnome/shell/extensions/pop-shell/hint-color-rgba',
         '/org/gnome/shell/extensions/pop-cosmic/clock-alignment']
+UUID = 'glass-theme@luancomputacao'
+EXT_KEYS = ['/org/gnome/shell/enabled-extensions', '/org/gnome/shell/disabled-extensions']
+EXT_SETTINGS = '/org/gnome/shell/extensions/glass-theme/'
 
 
 def setUpModule():
@@ -20,8 +23,8 @@ def setUpModule():
 ENV = {}  # HOME e XDG_* do teste corrente (preenchido no setUp)
 
 
-def run(*args, check=True):
-    env = dict(os.environ, **ENV, GLASS_THEME_SYSTEM_EXT_DIR=str(SYS_EXT), GLASS_THEME_DIST=str(FAKE_DIST), GLASS_THEME_PALETTES=str(REPO / 'palettes.json'))
+def run(*args, check=True, **extra_env):
+    env = dict(os.environ, **ENV, GLASS_THEME_SYSTEM_EXT_DIR=str(SYS_EXT), GLASS_THEME_DIST=str(FAKE_DIST), GLASS_THEME_PALETTES=str(REPO / 'palettes.json'), **extra_env)
     return subprocess.run([str(CLI), *args], capture_output=True, text=True, env=env, check=check)
 
 
@@ -32,11 +35,13 @@ def dconf(*args):
 def snapshot():
     files = {}
     for p in sorted(Path(ENV['HOME']).rglob('*')):
-        if p.is_file() and 'dconf' not in p.parts:
+        if p.is_symlink():
+            files[str(p)] = ('link', os.readlink(p))
+        elif p.is_file() and 'dconf' not in p.parts:
             files[str(p)] = hashlib.sha256(p.read_bytes()).hexdigest()
         elif p.is_dir():
             files[str(p)] = 'dir'
-    return {'dconf': {k: dconf('read', k) for k in KEYS}, 'files': files}
+    return {'dconf': dconf('dump', '/'), 'files': files}  # a árvore inteira, não só as chaves conhecidas (B-M4)
 
 
 FAKE_DIST = Path(ROOT or tempfile.gettempdir()) / 'dist'
@@ -64,8 +69,9 @@ def make_home(full=True):
 class CliTest(unittest.TestCase):
     def setUp(self):
         self.home = make_home()
-        for k in KEYS:
+        for k in KEYS + EXT_KEYS:
             dconf('reset', k)
+        dconf('reset', '-f', EXT_SETTINGS)
         shutil.rmtree(FAKE_DIST, ignore_errors=True)
         shutil.rmtree(SYS_EXT, ignore_errors=True)
         SYS_EXT.mkdir()
@@ -75,6 +81,9 @@ class CliTest(unittest.TestCase):
                 (FAKE_DIST / d / gtk / 'gtk.css').write_text(f'/* {d} {gtk} */\n')
             (FAKE_DIST / d / 'index.theme').write_text('[Desktop Entry]\n')
             (FAKE_DIST / d / 'colors.json').write_text('{"selected_bg": "#0975e3"}\n')
+            (FAKE_DIST / d / 'assets').mkdir()  # o dist real tem 40 symlinks em assets/scalable
+            (FAKE_DIST / d / 'assets' / 'a.svg').write_text('<svg/>')
+            (FAKE_DIST / d / 'assets' / 'b.svg').symlink_to('a.svg')
         # Estado "do usuário" antes de instalar.
         dconf('write', KEYS[0], "'Pop-dark'")
         dconf('write', KEYS[1], "'prefer-dark'")
@@ -85,8 +94,9 @@ class CliTest(unittest.TestCase):
 
     def tearDown(self):
         run('uninstall', check=False)
-        for k in KEYS:
+        for k in KEYS + EXT_KEYS:
             dconf('reset', k)
+        dconf('reset', '-f', EXT_SETTINGS)
 
     def test_roundtrip_restores_exact_state(self):
         before = snapshot()
@@ -225,6 +235,181 @@ class CliTest(unittest.TestCase):
         run('uninstall')
         self.assertEqual((self.gtk4 / 'gtk.css').read_text(), '/* css do usuário */\n')
         self.assertFalse(Path(ENV['XDG_STATE_HOME'], 'glass-theme').exists())
+
+    # --- lote final: frente X ---
+
+    def test_gtk_css_symlink_is_backed_up_and_restored_as_link(self):  # B-I1
+        css = self.gtk4 / 'gtk.css'
+        css.unlink()
+        (self.home / 'dotfiles').mkdir()
+        (self.home / 'dotfiles' / 'gtk.css').write_text('STOW')
+        css.symlink_to('../../dotfiles/gtk.css')
+        before = snapshot()
+        run('install'); run('apply', 'latte')
+        self.assertFalse(css.is_symlink())
+        self.assertEqual((self.home / 'dotfiles' / 'gtk.css').read_text(), 'STOW')  # nada escrito através do link
+        r = run('uninstall')
+        self.assertTrue(css.is_symlink())
+        self.assertEqual(os.readlink(css), '../../dotfiles/gtk.css')
+        self.assertIn('estado anterior restaurado', r.stdout)
+        self.assertEqual(snapshot(), before)
+
+    def test_gtk_css_broken_symlink_not_written_through(self):  # B-I1, variante
+        css = self.gtk4 / 'gtk.css'
+        css.unlink()
+        css.symlink_to('../nao-existe.css')
+        before = snapshot()
+        run('install'); run('apply', 'latte')
+        self.assertFalse((self.home / '.config' / 'nao-existe.css').exists())
+        run('uninstall')
+        self.assertEqual(os.readlink(css), '../nao-existe.css')
+        self.assertEqual(snapshot(), before)
+
+    def test_uninstall_reports_missing_backup_instead_of_restored(self):  # B-I1: "restaurado" só quando restaurou
+        run('install'); run('apply', 'latte')
+        shutil.rmtree(Path(ENV['XDG_STATE_HOME']) / 'glass-theme' / 'backup' / 'gtk-4.0')
+        r = run('uninstall', check=False)
+        self.assertEqual(r.returncode, 5)
+        self.assertNotIn('estado anterior restaurado', r.stdout)
+        self.assertIn('gtk.css', r.stderr)
+
+    @unittest.skipUnless(shutil.which('flatpak'), 'flatpak ausente')
+    def test_flatpak_global_edited_after_apply_keeps_user_changes(self):  # B-I2
+        run('install'); run('apply', 'latte')
+        g = self.flatpak_global
+        kf = g.read_text()
+        g.write_text(kf.replace('[Environment]', '[Environment]\nMANGOHUD=1').replace('~/.themes:ro;', '~/.themes:ro;~/Games;'))
+        run('uninstall')
+        left = g.read_text()
+        self.assertIn('MANGOHUD=1', left)
+        self.assertIn('~/Games', left)
+        self.assertNotIn('Glass-', left)
+        self.assertNotIn('~/.themes:ro', left)
+        self.assertNotIn('xdg-config/gtk-4.0:ro', left)
+
+    @unittest.skipUnless(shutil.which('flatpak'), 'flatpak ausente')
+    def test_flatpak_global_prior_gtk_theme_comes_back_when_edited(self):  # B-I2
+        self.flatpak_global.parent.mkdir(parents=True)
+        self.flatpak_global.write_text('[Environment]\nGTK_THEME=Adwaita\n')
+        run('install'); run('apply', 'latte')
+        self.flatpak_global.write_text(self.flatpak_global.read_text() + '\n[Session Bus Policy]\nx.y=talk\n')
+        run('uninstall')
+        left = self.flatpak_global.read_text()
+        self.assertIn('GTK_THEME=Adwaita', left)
+        self.assertIn('x.y=talk', left)
+
+    def test_uninstall_disables_active_extension(self):  # B-I3, A-I3
+        # gdbus de mentira: registra a chamada que o CLI faria ao Shell
+        stub = Path(ROOT) / 'stubbin'
+        stub.mkdir(exist_ok=True)
+        log = Path(ROOT) / 'gdbus.log'
+        log.unlink(missing_ok=True)
+        (stub / 'gdbus').write_text(f'#!/bin/sh\necho "$@" >> {log}\ncase "$*" in *NameHasOwner*) echo "(true,)";; esac\n')
+        (stub / 'gdbus').chmod(0o755)
+        path = f'{stub}:{os.environ["PATH"]}'
+        dconf('write', EXT_KEYS[0], "['outra@x']")
+        before = snapshot()
+        run('install', PATH=path)
+        dconf('write', EXT_KEYS[0], f"['outra@x', '{UUID}']")
+        dconf('write', EXT_SETTINGS + 'clock-right', 'false')
+        dconf('write', EXT_SETTINGS + 'liquid-glass', 'true')
+        run('uninstall', PATH=path)
+        self.assertIn(f'org.gnome.Shell.Extensions.DisableExtension {UUID}', log.read_text())
+        self.assertEqual(dconf('read', EXT_KEYS[0]), "['outra@x']")
+        self.assertEqual(dconf('list', EXT_SETTINGS), '')
+        self.assertEqual(snapshot(), before)
+
+    def test_uninstall_extension_only_enabled_entry_resets_key(self):  # B-I3: a chave volta a "sem valor"
+        before = snapshot()
+        run('install')
+        dconf('write', EXT_KEYS[0], f"['{UUID}']")
+        dconf('write', EXT_KEYS[1], f"['{UUID}']")
+        run('uninstall')
+        self.assertEqual(snapshot(), before)
+
+    def test_install_over_install_with_symlinked_dist_upgrades(self):  # adiado -> Important
+        before = snapshot()
+        run('install'); run('apply', 'latte')
+        (FAKE_DIST / 'Glass-Latte' / 'gtk-4.0' / 'gtk.css').write_text('/* v2 */\n')
+        (FAKE_DIST / 'Glass-Latte' / 'assets' / 'novo.svg').write_text('<svg v2/>')
+        run('install')
+        theme = Path(ENV['HOME']) / '.themes' / 'Glass-Latte'
+        self.assertEqual((theme / 'gtk-4.0' / 'gtk.css').read_text(), '/* v2 */\n')
+        self.assertTrue((theme / 'assets' / 'novo.svg').exists())
+        self.assertTrue((theme / 'assets' / 'b.svg').is_symlink())
+        ext = Path(ENV['XDG_DATA_HOME']) / 'gnome-shell' / 'extensions' / UUID
+        self.assertTrue((ext / 'metadata.json').is_file())
+        self.assertTrue((ext / 'schemas' / 'gschemas.compiled').is_file())
+        self.assertFalse(list(theme.parent.glob('.*glass-*')))
+        run('apply', 'macos-dark'); run('uninstall')
+        self.assertEqual(snapshot(), before)
+
+    def test_preexisting_glass_theme_is_backed_up_and_restored(self):  # adiado -> Important
+        mine = self.home / '.themes' / 'Glass-Latte'
+        mine.mkdir(parents=True)
+        (mine / 'meu.css').write_text('MEU')
+        before = snapshot()
+        run('install'); run('apply', 'latte')
+        self.assertFalse((mine / 'meu.css').exists())
+        run('uninstall')
+        self.assertEqual((mine / 'meu.css').read_text(), 'MEU')
+        self.assertEqual(snapshot(), before)
+
+    def test_clock_right_off_is_respected(self):  # A-M3
+        (SYS_EXT / 'pop-cosmic@system76.com').mkdir()
+        dconf('write', EXT_SETTINGS + 'clock-right', 'false')
+        run('install'); run('apply', 'latte')
+        self.assertEqual(dconf('read', KEYS[5]), '')
+
+    def test_corrupt_manifest_gives_message_and_force_exit(self):  # B-M1
+        before = snapshot()
+        run('install'); run('apply', 'latte')
+        Path(ENV['XDG_STATE_HOME'], 'glass-theme', 'manifest.json').write_text('{')
+        st = run('status', check=False)
+        self.assertEqual(st.returncode, 0)
+        self.assertIn('--force', st.stderr)
+        for cmd in (('uninstall',), ('apply', 'latte'), ('install',)):
+            r = run(*cmd, check=False)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn('--force', r.stderr)
+            self.assertNotIn('Traceback', r.stderr)
+        run('uninstall', '--force')
+        self.assertEqual((self.gtk4 / 'gtk.css').read_text(), '/* css do usuário */\n')
+        self.assertEqual(snapshot()['dconf'], before['dconf'])
+        # pode sobrar pasta vazia (não sabemos quais criamos), mas nenhum arquivo nosso
+        left = [k for k, v in snapshot()['files'].items() if v != 'dir' and k not in before['files']]
+        self.assertEqual(left, [])
+        self.assertFalse(list((Path(ENV['HOME']) / '.themes').glob('Glass-*')))
+
+    def test_apply_waits_for_state_lock(self):  # B-M2, A-M1
+        run('install')
+        fd = os.open(Path(ENV['XDG_STATE_HOME']) / 'glass-theme', os.O_RDONLY)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            env = dict(os.environ, **ENV, GLASS_THEME_PALETTES=str(REPO / 'palettes.json'))
+            proc = subprocess.Popen([str(CLI), 'apply', 'latte'], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            time.sleep(1.0)
+            self.assertIsNone(proc.poll(), 'o apply devia esperar a trava')
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+            os.close(fd)
+        out, err = proc.communicate(timeout=30)
+        self.assertEqual(proc.returncode, 0, err)
+
+    def test_unexpected_exception_is_one_line_unless_debug(self):
+        run('install')
+        Path(ENV['XDG_STATE_HOME'], 'glass-theme', 'manifest.json').write_text('{}')  # JSON válido, sem as chaves
+        r = run('apply', 'latte', check=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn('Traceback', r.stderr)
+        self.assertEqual(len(r.stderr.strip().splitlines()), 1)
+        r = run('apply', 'latte', check=False, GLASS_THEME_DEBUG='1')
+        self.assertIn('Traceback', r.stderr)
+
+    def test_help_documents_exit_codes(self):
+        r = run('--help')
+        for code in ('0 ok', '2 dependência', '3 variante', '4 tema não instalado', '5 desinstalado'):
+            self.assertIn(code, r.stdout)
 
 
 if __name__ == '__main__':
