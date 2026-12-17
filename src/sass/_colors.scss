@@ -81,7 +81,7 @@ $warning_color:                     $theme_color_orange;
 $error_color:                       $theme_color_red;
 $success_color:                     $theme_color_green;
 $destructive_color:                 $theme_color_red;
-$suggested_color:                   $glass_accent;
+$suggested_color:                   $glass_selected_bg; // texto branco precisa de 4,5:1 (accent do macOS não passa)
 
 $progress_color:                    $glass_accent;
 $drop_target_color:                 $warning_color;
