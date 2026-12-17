@@ -29,7 +29,7 @@ $qt_tint: if(lightness($selected_fg_color) > 50%, black, white);
 .quick-toggle {
   background-color: $fill_color !important;
 
-  &:hover {
+  &:hover, &:focus { // foco do teclado visível: o mesmo destaque do hover
     background-color: $divider_color !important;
   }
 
@@ -41,7 +41,7 @@ $qt_tint: if(lightness($selected_fg_color) > 50%, black, white);
     background-color: $primary_color !important;
     color: $selected_fg_color;
 
-    &:hover {
+    &:hover, &:focus {
       color: $selected_fg_color;
       @if $shell_version == 'old' {
         background-color: mix($qt_tint, $primary_color, 6%) !important;
