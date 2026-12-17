@@ -1795,6 +1795,7 @@ combobox {
     arrow {
       background-color: transparent;
       box-shadow: none;
+      color: inherit; // button(active) deixa a seta branca: invisível no botão claro
       -gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
     }
 
@@ -1802,6 +1803,7 @@ combobox {
       arrow {
         border-radius: 0;
         background-color: transparent;
+        color: inherit;
         -gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
       }
     }
