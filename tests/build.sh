@@ -27,6 +27,31 @@ spring = any('slider' in sel and 'switch' in sel and re.search(r'transition:\s*a
 sys.exit(0 if button and spring else 1)
 PY
   done
+  # Slider do Shell nas variantes escuras: preenchimento x trilho >= 3:1 sobre a base (WCAG 1.4.11).
+  for v in 42 44; do
+    python3 - "$dir" "$v" <<'PY' || fail "$id: slider do shell $v com preenchimento x trilho < 3:1"
+import json, re, sys
+sys.path.insert(0, 'tools')
+import palette
+d, v = sys.argv[1:]
+colors = json.load(open(f'{d}/colors.json'))
+if colors['mode'] != 'dark':
+    sys.exit(0)
+css = open(f'{d}/gnome-shell/{v}/gnome-shell.css').read()
+def color(prop):
+    m = re.search(r'\.slider\s*\{[^}]*?' + prop + r':\s*(rgba?\([^)]*\)|#[0-9a-fA-F]{6}|white)', css, re.S)
+    assert m, prop
+    c = m.group(1)
+    if c == 'white': return '#ffffff'
+    if c.startswith('#'): return c
+    r, g, b, *a = [float(x) for x in re.findall(r'[\d.]+', c)]
+    return palette._mix(colors['base'], palette._hex((r, g, b)), a[0] if a else 1)
+fill, trough = color('-barlevel-active-background-color'), color('-barlevel-background-color')
+ratio = palette.contrast(fill, trough)
+print(f"slider {d} {v}: {ratio:.2f}:1")
+sys.exit(0 if ratio >= 3 else 1)
+PY
+  done
   # Nenhuma imagem pode depender da cor de destaque: só SVG nos assets.
   if find "$dir" -name '*.png' | grep -q .; then fail "$id: há PNG em $dir"; fi
   # A cor da seleção derivada precisa estar no CSS.

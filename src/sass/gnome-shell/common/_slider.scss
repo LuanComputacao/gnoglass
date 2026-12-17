@@ -2,7 +2,8 @@
 
 $slider_color: if($variant == 'light', white, white);
 $barlevel_bg_color: if($variant == 'light', rgba(black, 0.1), rgba(white, 0.1));
-$barlevel_active_bg_color: if($variant == 'light', white, rgba(white, 0.35));
+// Preenchimento branco (como a Central de Controle do macOS): >= 3:1 contra o trilho (WCAG 1.4.11), conferido em tests/build.sh.
+$barlevel_active_bg_color: white;
 $barlevel_boder_color: if($variant == 'light', rgba(black, 0.15), transparent);
 
 .slider {
