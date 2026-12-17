@@ -267,6 +267,10 @@ function _testHarness() {
                     this._switcherList = new SP.SwitcherList(false);
                     ['Um', 'Dois', 'Três'].forEach(t => this._switcherList.addItem(new St.Label({text: t, style: 'padding: 24px 40px;'}), new St.Label({text: t})));
                 }
+
+                // Sem modificador pressionado o Shell fecha o popup sozinho após 1,5 s (_resetNoModsTimeout):
+                // numa sessão real isso o apagava antes da captura. O teste o fecha com fadeAndDestroy.
+                _resetNoModsTimeout() {}
             });
             altTab = new Fake();
             const ok = altTab.show(false, 'switch-windows', 0);
@@ -278,6 +282,15 @@ function _testHarness() {
         });
         at(1000, () => log(`GGC-INFO alt-tab ${id}: visível=${altTab?.visible} mapeado=${altTab?.mapped} opacidade=${altTab?.opacity} lista=${altTab?._switcherList?.mapped}/${altTab?._switcherList?.opacity} vidro=${[...(e._effects?._surfaces?.values() ?? [])].filter(x => x._actor === altTab?._switcherList).map(x => x._glass?.mapped)}`));
         shot(`${id}-9-alttab`);
+        // Na hora da captura, desenhado de verdade: ator no palco, pintável, opaco e dentro do monitor (não basta `mapped`).
+        at(1, () => {
+            const list = altTab?._switcherList, mon = Main.layoutManager.primaryMonitor;
+            const r = list?.get_stage() ? rect(list) : [0, 0, 0, 0];
+            const inside = r[2] > 0 && r[3] > 0 && r[0] >= mon.x && r[1] >= mon.y && r[0] + r[2] <= mon.x + mon.width && r[1] + r[3] <= mon.y + mon.height;
+            check(altTab?.get_stage() && list?.get_paint_visibility() && list.get_paint_opacity() > 0 && inside, `${id}: Alt+Tab não está desenhado na tela (rect ${r})`);
+            const glass = [...e._effects._surfaces.values()].find(x => x._actor === list)?._glass;
+            check(glass?.get_stage() && glass.get_paint_visibility() && glass.get_paint_opacity() > 0, `${id}: camada de vidro do Alt+Tab não está desenhada`);
+        });
         at(300, () => {
             altTab?.fadeAndDestroy();
         });
