@@ -16,10 +16,10 @@ Tempo de 60 quadros da animação da visão geral (abre e fecha 4 vezes e soma o
 
 | | medidas (ms) | mediana |
 |---|---|---|
-| antes (sem máscara, `round-windows=false`) | 965, 987, 986 | **986** |
-| depois (com máscara em 10 janelas) | 984, 973, 973 | **973** |
+| antes (sem máscara, `round-windows=false`) | 956, 973, 964 | **964** |
+| depois (com máscara em 10 janelas) | 972, 984, 984 | **984** |
 
-Razão 0,987 (limite de reprovação: 1,20). Quadros acima de 20 ms por rodada: sem 4, 5 e 5, com 6, 6 e 4; os números por rodada estão em `task-6-shots/harness-log.txt`. A mediana do tempo de CPU da pintura (de `before-paint` a `after-paint`) foi 2,77 ms sem e 2,55 ms com a máscara.
+Razão 1,021 (+2,1%; limite de reprovação: 1,20). Uma rodada anterior, com a mesma versão da máscara, deu 986 ms sem (965, 987, 986) e 973 ms com (984, 973, 973), razão 0,987: a diferença está no ruído. Quadros acima de 20 ms por rodada: sem 7, 5 e 6, com 6, 8 e 5; os números por rodada estão em `task-6-shots/harness-log.txt`. A mediana do tempo de CPU da pintura (de `before-paint` a `after-paint`) foi 2,80 ms sem e 2,70 ms com a máscara.
 
 Ressalva: o nested é limitado pelo vsync (cerca de 16 ms por quadro), então o teste mostra que a cadência não cai, e não o custo de GPU. O custo extra esperado é um buffer fora da tela por janela visível, na resolução dela. Isso não foi medido em GPU.
 
