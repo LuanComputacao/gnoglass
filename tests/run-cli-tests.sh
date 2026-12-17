@@ -12,4 +12,4 @@ export HOME=$ROOT/home XDG_CONFIG_HOME=$ROOT/home/.config XDG_DATA_HOME=$ROOT/ho
 mkdir -p "$XDG_CONFIG_HOME" -m 700 "$ROOT/run" && chmod 700 "$ROOT/run"
 export XDG_RUNTIME_DIR=$ROOT/run
 unset DBUS_SESSION_BUS_ADDRESS
-dbus-run-session -- python3 -m unittest tests/test_cli.py -v
+dbus-run-session -- python3 -m unittest "${@:-tests/test_cli.py}" -v  # args opcionais: ids de testes
