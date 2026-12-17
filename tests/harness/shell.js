@@ -82,7 +82,20 @@ function _testHarness() {
                 : all.find(a => a.has_style_class_name?.('popup-menu-item') && a.mapped &&
                     walk(a).some(c => c.text === 'Lock'));
             check(item, quick ? 'toggle do Quick Settings não achado para testar o destaque' : 'item "Lock" não achado para testar o destaque');
+            // Assinatura visual do nó de tema (fundo, texto, borda, contorno, sombra): o foco precisa mudá-la.
+            const sig = n => {
+                const sh = n.get_box_shadow();
+                return [n.get_background_color(), n.get_foreground_color(), n.get_border_color(0), n.get_outline_color()]
+                    .map(c => c.to_string()).concat(n.get_outline_width(), sh ? `${sh.color.to_string()} ${sh.blur} ${sh.spread}` : '').join('|');
+            };
+            const before = item ? sig(item.get_theme_node()) : '';
             item?.add_style_pseudo_class('focus'); // setActive() perde o foco antes da captura
+            if (item) {
+                check(item.has_style_pseudo_class('focus'), `${id}: o estado de foco não foi aplicado ao item`);
+                // Em menu de vidro o destaque é a pílula da extensão (o item fica transparente); fora dele, o tema.
+                const pill = (a => { while (a && !a.has_style_class_name?.('glass-liquid-menu')) a = a.get_parent(); return !!a; })(item);
+                check(pill || sig(item.get_theme_node()) !== before, `${id}: o foco não muda o estilo do item (sem destaque de foco)`);
+            }
         });
         shot(`${id}-2b-menu-highlight`);
         at(200, () => { sys().menu.close(); Main.panel.statusArea.dateMenu.menu.open(); });
