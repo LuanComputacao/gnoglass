@@ -178,7 +178,7 @@ def backup_key(m, key):
 
 def pop_cosmic_present(p):
     sysdir = Path(os.environ.get('GLASS_THEME_SYSTEM_EXT_DIR') or '/usr/share/gnome-shell/extensions')
-    return any((d / 'pop-cosmic@system76.com').is_dir() for d in (sysdir, p['data'] / 'gnome-shell' / 'extensions'))
+    return any((d / 'pop-cosmic@system76.com').is_dir() for d in (sysdir, p['data'].parent / 'gnome-shell' / 'extensions'))
 
 
 def selected_rgb(p, v):

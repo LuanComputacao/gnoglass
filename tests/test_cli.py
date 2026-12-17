@@ -137,6 +137,11 @@ class CliTest(unittest.TestCase):
         run('install'); run('apply', 'latte'); run('uninstall')
         self.assertEqual(dconf('read', KEYS[5]), "'LEFT'")
 
+    def test_pop_cosmic_in_user_extensions_dir(self):
+        (Path(ENV['XDG_DATA_HOME']) / 'gnome-shell/extensions/pop-cosmic@system76.com').mkdir(parents=True)
+        run('install'); run('apply', 'latte')
+        self.assertEqual(dconf('read', KEYS[5]), "'RIGHT'")
+
     def test_clock_untouched_without_pop_cosmic(self):
         run('install'); run('apply', 'latte')
         self.assertEqual(dconf('read', KEYS[5]), '')
