@@ -225,8 +225,8 @@ Se um passo do `enable()` lançar, a extensão desfaz o que já fez (inclusive d
 | :--- | :--- | :--- |
 | `tests/build.sh` | As 10 variantes compilam sem erro para GTK3, GTK4, Shell 42/44 e dock | CI (GitHub Actions) e local |
 | `tests/css_contrast.py` (chamado por `tests/build.sh`) | contraste efetivo do `gtk.css` compilado (GTK3 e GTK4, alfa e opacity compostos sobre a base e o mantle): link, texto sobre o accent (libadwaita, seleção, suggested), dim-label, subtítulos e placeholder ≥ 4,5:1 nas 10 variantes | CI e local |
-| `tests/contrast` | texto/base, `dim_fg`/base e `onAccent`/`selected_bg` ≥ 4,5:1 nas 10 variantes, lendo `dist/<dir>/colors.json` | CI e local |
-| `tests/install.sh` | Roda `install` → `apply` (todas as variantes) → `uninstall` num ambiente isolado: `dbus-run-session` com `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` e `XDG_STATE_HOME` temporários (dconf e Flatpak isolados). Compara o estado antes e depois: configurações (com a diferença entre "valor do usuário" e "padrão") e árvore de arquivos. **Precisa ser idêntico.** Também cobre `install` repetido e `uninstall` repetido | CI e local |
+| `tests/test_palette.py` (chamado por `tests/build.sh`) | texto/base, `dim_fg`/base e `onAccent`/`selected_bg` ≥ 4,5:1 nas 10 variantes, nas cores derivadas por `tools/palette.py`; nomes das pastas escuras com "Dark" (R35) | CI e local |
+| `tests/run-cli-tests.sh` (`tests/test_cli.py`) | Roda `install` → `apply` (todas as variantes) → `uninstall` num ambiente isolado: `dbus-run-session` com `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` e `XDG_STATE_HOME` temporários (dconf e Flatpak isolados). Compara o estado antes e depois: configurações (com a diferença entre "valor do usuário" e "padrão") e árvore de arquivos. **Precisa ser idêntico.** Também cobre `install` repetido e `uninstall` repetido | CI e local |
 | `tests/gtk-shots.sh` | `gtk3-widget-factory` e `gtk4-widget-factory` no Xvfb, uma captura por variante, para revisão visual | Local |
 | `tests/nested.sh` + harnesses | Shell aninhado (mesmo mecanismo de `dev/nested.sh` da paleta) com barra, menu do sistema, calendário, notificação, OSD e dock, uma captura por variante; checagem de `JS ERROR` da extensão. Roda headless num monitor virtual (GPU quando há), sem janela na tela do usuário; o Shell grava as capturas. `GGC_ON_SCREEN=1` abre a janela aninhada para assistir | Local |
 
@@ -237,9 +237,9 @@ Se um passo do `enable()` lançar, a extensão desfaz o que já fez (inclusive d
 | Reclamação (issues de exemplo) | Aqui |
 | :--- | :--- |
 | Script de instalação falha, atualiza o sistema, erros vagos (#1198, #1398, #1432) | Comando sem `sudo`, só verifica dependências, mensagens com a ação a tomar (seção 5) |
-| Desinstalar não restaura (Flatpak, HD) (#1239, #1147) | Manifesto e restauração exata, provados por `tests/install.sh` (seção 5.1) |
+| Desinstalar não restaura (Flatpak, HD) (#1239, #1147) | Manifesto e restauração exata, provados por `tests/run-cli-tests.sh` (seção 5.1) |
 | Erro do `sassc` (`transparentize`) (#1286) | Teste de build no CI das 10 variantes |
-| Texto ilegível na seleção (Nautilus claro) (#1090) | `selected_bg` e `dim_fg` derivados com contraste mínimo, mais `tests/contrast` (seção 4.2) |
+| Texto ilegível na seleção (Nautilus claro) (#1090) | `selected_bg` e `dim_fg` derivados com contraste mínimo, mais `tests/test_palette.py` (seção 4.2) |
 | Quebra a cada versão nova do GNOME (#1237, #1035) | Alvo fixo 42 a 44, com capturas por versão |
 | Botões das janelas não mudam em alguns apps (#1087, #1192) | GTK3/4 e Flatpak cobertos; Electron e Chrome documentados como limite com instruções (seção 5.2) |
 | Dock com espaçamento exagerado (#1068) | CSS próprio do dock, verificado por captura |
@@ -252,8 +252,8 @@ Cada fase termina usável e testada. As fases 1 a 3 entregam valor mesmo sem as 
 | Fase | Entrega | Pronto quando |
 | :--- | :--- | :--- |
 | 0. Fork | `../glass-theme` clonado do WhiteSur com histórico, `upstream` configurado, commits de limpeza do que está fora do escopo, `COPYING`, `UPSTREAM.md` e esta especificação copiada para `docs/` | Repositório limpo e o build original ainda compila o GTK3 de uma variante |
-| 1. Apps | `palettes.json`, `build.sh`, GTK3 e GTK4 das 10 variantes, imagens em CSS/SVG, `tests/build.sh` e `tests/contrast` | Build e contraste verdes; capturas do widget-factory revisadas |
-| 2. Comando | `bin/glass-theme` (install, apply, status, uninstall), Flatpak, `tests/install.sh` | Teste de instalação isolada verde; `apply` funciona na máquina real |
+| 1. Apps | `palettes.json`, `build.sh`, GTK3 e GTK4 das 10 variantes, imagens em CSS/SVG, `tests/build.sh` e `tests/test_palette.py` | Build e contraste verdes; capturas do widget-factory revisadas |
+| 2. Comando | `bin/glass-theme` (install, apply, status, uninstall), Flatpak, `tests/run-cli-tests.sh` | Teste de instalação isolada verde; `apply` funciona na máquina real |
 | 3. Shell | SCSS 42/44, dock, `_pop.scss`, extensão (tema do Shell, variante, barra de vidro, relógio), harnesses do shell aninhado | Capturas de todas as variantes revisadas no 42; sem `JS ERROR`; bloquear e desbloquear a tela não pisca os apps |
 | 4. Paleta | Temas Grafite e "Aplicar tema ao sistema" na paleta, teste de coerência das cores | Trocar o tema na paleta troca o sistema |
 | 5. Cantos | Teste de viabilidade e depois implementação ou plano B | Decisão registrada; se implementado, sem artefatos nas janelas GTK3, GTK4, X11 e tiling |
