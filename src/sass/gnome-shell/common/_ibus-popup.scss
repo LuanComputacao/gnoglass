@@ -34,7 +34,7 @@
   color: $hint_fg_color;
   &:hover { background-color: $divider_color; color: $fg_color; }
   &:active { background-color: $track_color; color: $fg_color; }
-  &:selected { background-color: $primary_color; color: $light_alt_fg_color; }
+  &:selected { background-color: $primary_color; color: $selected_fg_color; }
   &:last-child { margin-right: 0; }
 }
 

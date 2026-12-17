@@ -22,7 +22,7 @@
   }
 
   .notification-badge {
-    color: $light_fg_color;
+    color: $selected_fg_color;
     background-color: $primary_color;
     box-shadow: 0 2px 3px 0 rgba(0, 0, 0, 0.25);
     border-radius: $circular_radius;

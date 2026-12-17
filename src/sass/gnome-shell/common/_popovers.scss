@@ -131,11 +131,7 @@ $popop_menuitem_radius: $po_radius - $base_padding - if($variant=='light', 0, 2p
 
     &:active {
       color: $selected_fg_color !important;
-      @if $shell_version == 'old' {
-        background-color: mix($fg_color, $selected_bg_color, 5%) !important;
-      } @else {
-        background-color: st-mix($fg_color, $selected_bg_color, 5%) !important;
-      }
+      background-color: accent_shift($selected_bg_color, 5%) !important;
     }
 
     &:insensitive { color: $disabled_fg_color !important; }
@@ -149,11 +145,7 @@ $popop_menuitem_radius: $po_radius - $base_padding - if($variant=='light', 0, 2p
 
   &:active, &.selected:active {
     color: $selected_fg_color !important;
-    @if $shell_version == 'old' {
-      background-color: mix($fg_color, $selected_bg_color, 5%) !important;
-    } @else {
-      background-color: st-mix($fg_color, $selected_bg_color, 5%) !important;
-    }
+    background-color: accent_shift($selected_bg_color, 5%) !important;
   }
 
   &:insensitive { color: $disabled_fg_color !important; }
@@ -183,11 +175,7 @@ $popop_menuitem_radius: $po_radius - $base_padding - if($variant=='light', 0, 2p
 
     &:active {
       color: $selected_fg_color !important;
-      @if $shell_version == 'old' {
-        background-color: mix($fg_color, $selected_bg_color, 5%) !important;
-      } @else {
-        background-color: st-mix($fg_color, $selected_bg_color, 5%) !important;
-      }
+      background-color: accent_shift($selected_bg_color, 5%) !important;
     }
   }
 }

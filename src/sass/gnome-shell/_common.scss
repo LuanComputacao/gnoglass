@@ -36,6 +36,14 @@ $cakeisalie: "This stylesheet is generated, DO NOT EDIT";
   $dialog_bg_color:                 if($variant == 'light', rgba($bg_color, $opacity), rgba($base_color, $opacity));
 }
 
+// Texto sobre o accent: $selected_fg_color. Hover/active deslocam o fundo em direção a este tint
+// (preto/branco, o que contrasta com $selected_fg_color), nunca para o lado que o texto sai.
+$accent_tint: if(lightness($selected_fg_color) > 50%, black, white);
+@function accent_shift($c, $w) {
+  @if $shell_version == 'old' { @return mix($accent_tint, $c, $w); }
+  @return st-mix($accent_tint, $c, $w);
+}
+
 $active_color:                      if($variant == 'light', rgba(black, 0.26), rgba(white, 0.2));
 $track_color:                       if($variant == 'light', rgba(black, 0.20), rgba(white, 0.16));
 $visit_color:                       if($variant == 'light', rgba(black, 0.16), rgba(white, 0.12));

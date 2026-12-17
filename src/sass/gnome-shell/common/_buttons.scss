@@ -87,7 +87,7 @@
 
   &:checked {
     background-color: $primary_color;
-    color: white;
+    color: $selected_fg_color;
   }
 
   &:insensitive {

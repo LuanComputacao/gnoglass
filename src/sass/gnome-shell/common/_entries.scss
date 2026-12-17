@@ -6,7 +6,7 @@ StEntry, %entry {
   color: $fg_color;
   caret-color: $fg_color;
   selection-background-color: $primary_color !important;
-  selected-color: $light_fg_color !important;
+  selected-color: $selected_fg_color !important;
 
   @include entry(normal);
   &:hover { @include entry(hover); }

@@ -30,7 +30,7 @@
 .ws-switcher-active-right {
   height: 52px;
   background-color: $primary_color;
-  color: $light_alt_fg_color;
+  color: $selected_fg_color;
   border-radius: $base_border_radius + 3px;
   border: none;
 }
