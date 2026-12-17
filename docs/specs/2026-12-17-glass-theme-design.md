@@ -85,7 +85,7 @@ O que sai do WhiteSur:
 | `macos-graphite-light` | `Glass-Graphite-Light` | `#f2f2f7` | `#e5e5ea` | `#d1d1d6` | `#1d1d1f` | `#6e6e73` | `#6e6e73` | `#ffffff` |
 | `macos-graphite-dark` | `Glass-Graphite-Dark` | `#2c2c2e` | `#1c1c1e` | `#000000` | `#f5f5f7` | `#98989d` | `#636366` | `#ffffff` |
 
-Nomes das pastas das outras variantes: `Glass-Latte`, `Glass-Latte-Mauve`, `Glass-Latte-Rose`, `Glass-Frappe`, `Glass-Macchiato`, `Glass-Mocha`, `Glass-macOS-Light` e `Glass-macOS-Dark`.
+Nomes das pastas das outras variantes: `Glass-Latte`, `Glass-Latte-Mauve`, `Glass-Latte-Rose`, `Glass-Frappe-Dark`, `Glass-Macchiato-Dark`, `Glass-Mocha-Dark`, `Glass-macOS-Light` e `Glass-macOS-Dark`.
 
 **Contraste garantido no build.** Contraste medido nas paletas atuais (WCAG):
 
