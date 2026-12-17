@@ -14,6 +14,19 @@ for id in $(python3 tools/palette.py ids); do
     grep -o 'url("[^"]*")' "$css" | sed 's/url("\(.*\)")/\1/' | grep -v '^file:\|^resource:' | sort -u |
       while read -r rel; do [ -e "$(dirname "$css")/$rel" ] || fail "$id: $css aponta para $rel, que não existe"; done
   done
+  # Transições do Liquid Glass: uma regra de button com `transition: all 200ms <ease_out>` e o
+  # botão do switch com a mola.
+  for gtk in gtk-3.0 gtk-4.0; do
+    python3 - "$dir/$gtk/gtk.css" <<'PY' || fail "$id: $gtk/gtk.css sem transition de 200ms em button ou sem mola no switch"
+import re, sys
+css = open(sys.argv[1]).read()
+rules = re.findall(r'([^{}]+)\{([^{}]*)\}', css)
+ease = r'transition:\s*all 200ms cubic-bezier\(0\.25, 0\.46, 0\.45, 0\.94\)'
+button = any(re.search(r'(^|[\s,>])button([\s,.:>{]|$)', sel) and re.search(ease, body) for sel, body in rules)
+spring = any('slider' in sel and 'switch' in sel and re.search(r'transition:\s*all 250ms cubic-bezier\(0\.34, 1\.56, 0\.64, 1\)', body) for sel, body in rules)
+sys.exit(0 if button and spring else 1)
+PY
+  done
   # Nenhuma imagem pode depender da cor de destaque: só SVG nos assets.
   if find "$dir" -name '*.png' | grep -q .; then fail "$id: há PNG em $dir"; fi
   # A cor da seleção derivada precisa estar no CSS.

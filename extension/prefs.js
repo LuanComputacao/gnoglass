@@ -70,6 +70,8 @@ function buildPrefsWidget() {
 
     const toggles = [
         ['panel-blur', 'Desfoque atrás da barra'],
+        ['liquid-glass', 'Vidro fosco'],
+        ['liquid-animations', 'Animações líquidas'],
         ['clock-right', 'Relógio à direita da barra'],
         ['round-windows', 'Cantos arredondados nas janelas'],
     ];

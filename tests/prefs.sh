@@ -22,5 +22,7 @@ echo "== sem User Themes"; run "$OUT.png" | tee /tmp/glass-prefs-a.txt
 echo "== com User Themes"; run "$OUT-user-themes.png" 1 | tee /tmp/glass-prefs-b.txt
 ! grep -q 'PREFS-CHECK FALHOU' /tmp/glass-prefs-a.txt /tmp/glass-prefs-b.txt &&
     grep -q 'aviso User Themes: não' /tmp/glass-prefs-a.txt && grep -q 'aviso User Themes: sim' /tmp/glass-prefs-b.txt &&
+    grep -q 'switches: 5' /tmp/glass-prefs-a.txt && grep -q 'switch "Vidro fosco": sim' /tmp/glass-prefs-a.txt &&
+    grep -q 'switch "Animações líquidas": sim' /tmp/glass-prefs-a.txt && grep -q 'liquid-glass=false' /tmp/glass-prefs-a.txt &&
     grep -q '10 itens' /tmp/glass-prefs-a.txt && grep -q 'após set_string(latte): "Catppuccin Latte (Claro' /tmp/glass-prefs-a.txt &&
     echo "PREFS-CHECK ok"

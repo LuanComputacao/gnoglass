@@ -1,0 +1,88 @@
+// Efeitos Liquid Glass: vidro fosco e pílula de seleção. As camadas (desfoque, tinta, borda
+// especular, pílula) são criadas pela extensão (extension/glass.js e effects.js); aqui entram só
+// cor e forma. Vem por último, depois de dock e pop, e usa !important onde precisa vencê-los.
+
+// Tinta sobre o desfoque. A opacidade vem de tools/palette.py ($glass_tint_alpha), que também
+// deriva $glass_glass_dim_fg: o texto dim com 4,5:1 contra a tinta sobre preto e sobre branco puros.
+$glass_tint: transparentize($glass_base, 1 - $glass_tint_alpha);
+
+// Hover suave nos controles do Shell (St anima a mudança de pseudo-classe).
+.popup-menu-item,
+.button,
+.panel-button,
+.quick-toggle,
+.quick-menu-toggle,
+.system-menu-action { transition-duration: 150ms; }
+
+// Superfície com vidro: o fundo opaco do tema sairia por cima do desfoque. A tinta e a borda
+// passam a ser desenhadas pela camada .glass-tint, acima do desfoque.
+.glass-active {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important; // vai para .glass-shadow, abaixo do desfoque
+}
+
+.glass-shadow { box-shadow: 0 4px 12px rgba(black, 0.2); }
+
+.glass-bp.quick-settings {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+
+.glass-tint {
+  background-color: $glass_tint;
+  border: 1px solid $glass_edge;
+}
+
+// Borda especular: 1px de luz no topo, acompanhando o raio da superfície.
+.glass-rim { border-top: 1px solid rgba(255, 255, 255, 0.35); }
+
+// Seleção líquida: a pílula fica atrás dos itens e o hover do próprio item fica transparente.
+// O texto claro (on_accent) só vale sobre a pílula (selected_bg), por isso a classe glass-pill-on,
+// que a extensão põe no item quando o líquido já chegou a ele.
+.glass-pill {
+  background-color: $glass_selected_bg;
+  border-radius: 8px;
+}
+
+.glass-liquid-menu .popup-menu-item {
+  &:focus, &:hover, &:selected, &:active {
+    background-color: transparent !important;
+    color: $alt_fg_color !important;
+  }
+
+  &.glass-pill-on {
+    color: $glass_on_accent !important;
+  }
+}
+
+// Texto dim (hint) dentro do vidro: a base efetiva é a tinta sobre o fundo, não a base opaca do tema,
+// então usa a cor derivada para isso. Seletores espelham os do tema, com .glass-active na frente
+// (mais específicos, e este arquivo vem por último); fora do vidro nada muda.
+.glass-active {
+  .message-secondary-bin > .event-time,
+  .message-content,
+  .message-body,
+  .calendar .calendar-day-with-events,
+  .calendar .calendar-day-with-events.calendar-work-day,
+  .calendar .calendar-week-number,
+  .events-button .events-box,
+  .events-button .events-list,
+  .events-button .event-time,
+  .world-clocks-button .world-clocks-city,
+  .world-clocks-button .world-clocks-time,
+  .world-clocks-button .world-clocks-timezone,
+  .weather-button .weather-header.location,
+  .switcher-arrow { color: $glass_glass_dim_fg; }
+
+  .calendar .calendar-day-heading { color: $glass_glass_dim_fg !important; }
+}
+
+// IBus: o popup de candidatos estende BoxPointer e ganha vidro; os estados se repetem porque
+// `.glass-active .candidate-box` empata em especificidade com `.candidate-box:hover` e venceria por vir depois.
+.candidate-popup-content.glass-active,
+.glass-active .candidate-index,
+.glass-active .candidate-box { color: $glass_glass_dim_fg; }
+.glass-active .candidate-box:hover,
+.glass-active .candidate-box:active { color: $fg_color; }
+.glass-active .candidate-box:selected { color: $light_alt_fg_color; }

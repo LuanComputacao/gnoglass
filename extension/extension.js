@@ -6,6 +6,7 @@ const Config = imports.misc.config;
 const ExtensionUtils = imports.misc.extensionUtils;
 const Me = ExtensionUtils.getCurrentExtension();
 const {VARIANTS} = Me.imports.variants;
+const {Effects} = Me.imports.effects;
 
 // Os testes apontam para dist/ e desligam o CLI; no uso normal vale ~/.themes.
 const THEMES_DIR = GLib.getenv('GLASS_THEME_THEMES_DIR') || GLib.build_filenamev([GLib.get_home_dir(), '.themes']);
@@ -26,6 +27,8 @@ class GlassThemeExtension {
         this._prevStylesheet = null;
         this._themeLoaded = false;
         this._blur = null;
+        this._effects = null;
+        this._effectsStartupId = 0;
         this._clock = null;
         this._clockIdle = 0;
         this._startupId = 0;
@@ -72,6 +75,11 @@ class GlassThemeExtension {
             this._settings.disconnect(id);
         this._signals = [];
 
+        if (this._effectsStartupId)
+            Main.layoutManager.disconnect(this._effectsStartupId);
+        this._effectsStartupId = 0;
+        this._effects?.destroy();
+        this._effects = null;
         this._removeBlur();
         this._restoreClock();
         if (this._themeLoaded) {
@@ -85,8 +93,25 @@ class GlassThemeExtension {
     }
 
     _decorate() {
+        this._syncEffects();
         this._syncBlur();
         this._syncClock();
+    }
+
+    // Os efeitos medem posições de tela: esperam o fim da animação de entrada do Shell.
+    _syncEffects() {
+        if (this._effects)
+            return;
+        if (!Main.layoutManager._startingUp) {
+            this._effects = new Effects(this._settings);
+        } else if (!this._effectsStartupId) {
+            this._effectsStartupId = Main.layoutManager.connect('startup-complete', () => {
+                Main.layoutManager.disconnect(this._effectsStartupId);
+                this._effectsStartupId = 0;
+                if (this._settings && !this._effects)
+                    this._effects = new Effects(this._settings);
+            });
+        }
     }
 
     _variant() {

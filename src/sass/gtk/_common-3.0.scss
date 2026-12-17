@@ -496,7 +496,7 @@ entry {
   padding: 2px $container_padding + 2px;
   border-radius: $bt_radius;
   caret-color: currentColor;
-  transition: all 300ms $ease-out-quad;
+  transition: $glass_transition;
   animation-timing-function: ease-in-out;
 
   &.search { border-radius: $bt_radius; }
@@ -707,7 +707,7 @@ $_dot_color: $selected_bg_color;
 button {
   min-height: $menuitem_size - 4px;
   min-width: $menuitem_size - 10px;
-  transition: $button_transition;
+  transition: $glass_transition;
   border: 1px solid;
   border-radius: $bt_radius;
   padding: 0 $container_padding + 2px;
@@ -2407,7 +2407,7 @@ cursor-handle {
   color: $disabled_fg_color;
   background-color: transparentize($base_color, 1);
   border: 1px solid transparent;
-  transition: all 150ms ease-out;
+  transition: $glass_transition;
   border-radius: 0;
   padding: $container_padding - 4px $container_padding + 4px;
 
@@ -2428,7 +2428,7 @@ cursor-handle {
   color: $disabled_fg_color;
   background-color: transparentize($base_color, 1);
   border: none;
-  transition: all 150ms ease-out;
+  transition: $glass_transition;
   border-radius: $bt_radius;
   padding: $container_padding - 4px $container_padding + 4px;
 
@@ -2813,7 +2813,7 @@ switch {
   }
 
   slider {
-    transition: $longer_transition, $shadow_transition, margin 0;
+    transition: all 250ms $spring, margin 0;
     min-width: 18px;
     min-height: 18px;
     margin: 1px 0 1px 1px;
@@ -2878,7 +2878,7 @@ radio {
 %check_and_radio {
   color: transparent;
   background-color: $base_color;
-  transition: $button_transition;
+  transition: $glass_transition;
   background-clip: padding-box;
   border: none;
 
@@ -3459,7 +3459,7 @@ list {
 }
 
 row {
-  &:not(:hover) { transition: all 300ms $ease-out-quad; }
+  transition: $glass_transition;
 
   // button.circular { @extend %circular_button; }
 
