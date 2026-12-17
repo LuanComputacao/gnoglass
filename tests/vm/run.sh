@@ -80,10 +80,10 @@ session() { # harness (shell|glass)
     FOLLOW=$!
     t0=$SECONDS
     # stop + espera a sessão antiga sumir + start: um `restart` seco corre contra o fim da sessão e o login
-    # automático falha ("Session never registered"), caindo no greeter. Tenta até 3 vezes. O rm tira a trava
-    # anti-crash do Shell (matar o Shell logo depois de subir faria o próximo subir sem extensões).
+    # automático falha ("Session never registered"), caindo no greeter. Tenta até 3 vezes. O rm e o dconf desfazem
+    # a trava anti-crash do Shell (matar o Shell logo depois de subir o faz ligar disable-user-extensions).
     for attempt in 1 2 3; do
-        vm_ssh 'sudo systemctl stop gdm; for i in $(seq 30); do pgrep -u glass -x gnome-shell >/dev/null || break; sleep 1; done; sleep 3; rm -f /run/user/$(id -u)/gnome-shell-disable-extensions; sudo systemctl start --no-block gdm'
+        vm_ssh 'sudo systemctl stop gdm; for i in $(seq 30); do pgrep -u glass -x gnome-shell >/dev/null || break; sleep 1; done; sleep 3; rm -f /run/user/$(id -u)/gnome-shell-disable-extensions; DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus dconf write /org/gnome/shell/disable-user-extensions false; sudo systemctl start --no-block gdm'
         for ((i = 0; i < 30; i++)); do  # espera o gnome-shell novo do glass
             new=$(vm_ssh 'pgrep -u glass -x gnome-shell | head -1' 2>/dev/null)
             [ -n "$new" ] && [ "$new" != "$old" ] && break 2
