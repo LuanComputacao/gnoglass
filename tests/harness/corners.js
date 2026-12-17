@@ -65,7 +65,7 @@ function _testHarness() {
     const gtk4 = which('gtk4-widget-factory') ? ['gtk4-widget-factory'] : gallery('4.0');
     // Sem xterm: a galeria GTK3 sem decoração nenhuma ("square"), também com quinas quadradas. O Xwayland do shell
     // aninhado isolado não atende clientes X11 (sem systemd no barramento), então o X11 de verdade fica para as VMs.
-    const noCsd = which('xterm') ? ['xterm', '-geometry', '60x14'] : (gallery('3.0')?.concat('square') ?? gtk3);
+    const noCsd = which('xterm') ? ['xterm', '-geometry', '60x14', '-bg', '#555555', '-fg', 'white'] : (gallery('3.0')?.concat('square') ?? gtk3);
     const procs = [];
     const errDir = GLib.getenv('GGC_WORK') || GLib.get_home_dir();
     const spawn = (argv, env = {}) => {
