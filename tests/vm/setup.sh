@@ -25,6 +25,7 @@ cd - >/dev/null
 
 # 3. Base = cópia da imagem original (que fica em dl-<vm>/), maior e já com o disco crescido.
 need_space "$NEED_GB"
+trap 'vm_stop; rm -f "$BASE.tmp"' EXIT # o .tmp tem vários GB: não deixar em erro
 cp "$DL/$IMG_FILE" "$BASE.tmp"
 "$QEMU_IMG" resize -f qcow2 "$BASE.tmp" "$DISK" >/dev/null
 
@@ -41,7 +42,6 @@ cloud-localds "$SEED/seed.iso" "$SEED/user-data" "$SEED/meta-data"
 
 # 5. Primeira inicialização: o cloud-init cria o usuário e roda o provisionamento.
 vm_start "$BASE.tmp" "$SEED/seed.iso"
-trap 'vm_stop' EXIT
 vm_wait_ssh 300 || die "ssh não subiu em 300 s (veja $SERIAL)"
 echo "ssh ok; provisionando (log: ssh glass@127.0.0.1 -p $PORT tail -f /var/log/glass-provision.log)"
 for ((i = 0; i < 1800; i += 10)); do

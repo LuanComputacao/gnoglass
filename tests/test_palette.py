@@ -31,6 +31,13 @@ class PaletteTest(unittest.TestCase):
             self.assertGreaterEqual(palette.contrast(d['onAccent'], d['selected_bg']), 4.5, v['id'])
             self.assertEqual(d['accent'], v['accent'].lower(), 'accent must never change')
 
+    def test_link_and_dim_fg_meet_aa_on_base_and_mantle(self):
+        for v in palette.load():
+            d = palette.derive(v)
+            for name in ('link', 'dim_fg'):
+                for bg in ('base', 'mantle'):
+                    self.assertGreaterEqual(palette.contrast(d[name], d[bg]), 4.5, f"{v['id']} {name}/{bg}")
+
     def test_glass_dim_fg_meets_aa_on_both_worst_backdrops(self):
         # Fundo efetivo do vidro: tinta (GLASS_TINT_ALPHA) sobre o desfoque de preto puro ou de
         # branco puro (escurecido pelo brilho). Calculado aqui à parte, sem os helpers do palette.

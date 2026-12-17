@@ -367,15 +367,18 @@ coverflow cover {
 }
 
 %dim-label, .dim-label {
-  opacity: 0.55;
+  // Cor sólida (4,5:1), nunca opacity: a opacidade sobre o texto não alcança 4,5:1 nas variantes claras.
+  color: $hint_fg_color;
+  opacity: 1;
   text-shadow: none;
+
+  // Sobre accent ou OSD a cor dim não contrasta: herda a do texto.
+  *:selected &, .osd & { color: inherit; }
 }
 
 label {
   &.separator {
     @extend %dim-label;
-
-    color: $fg_color;
   }
 
   > selection {
@@ -4333,7 +4336,7 @@ row.spin {
 
   @each $e_type in error, warning, success {
     &.#{$e_type} {
-      color: $primary_color;
+      color: $link_color;
 
       .dim-label, .subtitle {
         opacity: 1;
@@ -4436,7 +4439,7 @@ row.expander {
     opacity: 1;
 
     &:not(:disabled) {
-      color: $primary_color;
+      color: $link_color;
     }
   }
 

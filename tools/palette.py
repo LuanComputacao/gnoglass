@@ -70,7 +70,9 @@ def derive(v):
         d['selected_bg'] = acc
     else:
         d['selected_bg'] = _push(acc, '#000000' if _lum(on) > 0.5 else '#ffffff', on, 0.01)
-    d['dim_fg'] = _push(d['subtext'], d['text'], d['base'], 0.05)
+    d['dim_fg'] = _push(d['subtext'], d['text'], [d['base'], d['mantle']], 0.05)
+    # Accent como cor de texto (links, .accent do libadwaita): o accent cru não chega a 4,5 em várias variantes.
+    d['link'] = _push(acc, d['text'], [d['base'], d['mantle']], 0.02)
     # Texto dim dentro do vidro: a base efetiva é a tinta por cima do fundo, nos dois extremos.
     d['glass_dim_fg'] = _push(d['dim_fg'], d['text'], glass_backdrops(d['base']), 0.05)
     return d
@@ -79,7 +81,7 @@ def derive(v):
 def scss(v):
     d = derive(v)
     rows = [('base', 'base'), ('mantle', 'mantle'), ('crust', 'crust'), ('text', 'text'),
-            ('subtext', 'subtext'), ('dim_fg', 'dim_fg'), ('glass_dim_fg', 'glass_dim_fg'), ('accent', 'accent'),
+            ('subtext', 'subtext'), ('dim_fg', 'dim_fg'), ('link', 'link'), ('glass_dim_fg', 'glass_dim_fg'), ('accent', 'accent'),
             ('on_accent', 'onAccent'), ('selected_bg', 'selected_bg')]
     lines = ['// Gerado por tools/palette.py a partir de palettes.json. Não edite.',
              f"$variant: '{d['mode']}';"]

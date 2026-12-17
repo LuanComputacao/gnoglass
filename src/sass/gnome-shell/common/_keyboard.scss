@@ -74,7 +74,7 @@ $default_key_bg_color: if($variant=='light', darken($solid_osd_bg_color, 11%), l
 
   &.shift-key-uppercase {
     &, &:focus, &:hover, &:checked, &:active {
-      color: $primary_color;
+      color: $link_color;
     }
   }
 
