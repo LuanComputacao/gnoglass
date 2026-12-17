@@ -179,20 +179,23 @@ Configurações (`org.gnome.shell.extensions.glass-theme`):
 - `variant`: os 10 ids; padrão `macos-dark`;
 - `round-windows`: bool, padrão `true` (fase 5);
 - `corner-radius`: int, padrão 12;
-- `clock-right`: bool, padrão `true`;
+- `clock-right`: bool, padrão `true` (as preferências o desativam com o pop-cosmic instalado: no Pop vale o alinhamento do relógio do próprio Pop);
 - `panel-blur`: bool, padrão `true`.
 
 **`enable()`:**
 1. Verifica se a variante está instalada em `~/.themes/<dir>`. Se não estiver, mostra uma notificação com o comando de instalação e para.
 2. Guarda a folha de estilo atual e carrega `gnome-shell/<42|44>/gnome-shell.css` com `Main.setThemeStylesheet` + `Main.loadTheme`. A versão sai de `Config.PACKAGE_VERSION`: 42 e 43 usam `42`; 44 usa `44`.
 3. **Desfoque na barra superior:** `Shell.BlurEffect` em modo `BACKGROUND`. A barra é um retângulo de ponta a ponta, então não precisa da máscara.
-4. **Relógio à direita:** move o `dateMenu` para a área direita da barra.
-5. **Variante desatualizada:** se a variante aplicada no manifesto for diferente de `variant`, chama `glass-theme apply`.
+4. **Relógio à direita:** move o `dateMenu` para a área direita da barra. Com o pop-cosmic ativo, quem posiciona o relógio é ele (o CLI grava `clock-alignment`): a extensão não o move e, se o pop-cosmic for ligado ou desligado com ela ativa, acompanha o estado ao vivo (`extension-state-changed`): solta o relógio onde o Pop o pôs, ou o assume ao ser desligado.
+5. **Variante aplicada pelo terminal:** o CLI manda. Se a variante aplicada no manifesto for diferente de `variant`, a extensão a adota (grava `variant` sem disparar o apply) e recarrega o CSS. Isso vale no `enable()` e a cada mudança do manifesto, por um `Gio.FileMonitor`; mudanças que chegam com um apply da própria extensão em andamento são ignoradas (o CLI regrava o manifesto com a variante antiga no meio do apply). O monitor exige que a pasta de estado exista, o que o `install` garante.
 6. **Cantos arredondados** (fase 5).
+7. **Miniaturas do cosmic-workspaces** (só com ele ativo): a caixa e o indicador laranja do espaço ativo ganham as cores do tema (`colors.json`) em estilo linha. A folha de uma extensão vence a do tema em toda propriedade em comum, mesmo com mais especificidade e `!important`, então regras no SCSS não bastam.
 
-**Mudança de `variant`:** chama `glass-theme apply <id>` com `Gio.Subprocess` assíncrono e, ao terminar, recarrega o CSS do Shell. Se o comando falhar, mostra uma notificação com a mensagem de erro dele.
+Se um passo do `enable()` lançar, a extensão desfaz o que já fez (inclusive descarrega o CSS) e relança o erro.
 
-**`disable()`:** restaura a folha de estilo anterior, remove o desfoque, devolve o relógio ao lugar e remove os efeitos das janelas. **Nunca reverte o GTK.** O GNOME desliga as extensões a cada bloqueio de tela, e reverter faria os apps piscarem. A reversão do GTK é só com `glass-theme uninstall`.
+**Mudança de `variant`:** chama `glass-theme apply <id>` com `Gio.Subprocess` assíncrono e, ao terminar, recarrega o CSS do Shell. Um apply por vez: pedidos que chegam durante um viram um só (o último, que mantém o recarregamento pedido pelos anteriores). O processo nunca é morto: um `disable()` só descarta o resultado dele, e o próximo apply espera ele sair. Se o comando falhar, mostra uma notificação com a mensagem de erro dele. Se o CLI nem puder ser executado (fora do `~/.local/bin`), o Shell troca de CSS mesmo assim, carregando direto do tema instalado.
+
+**`disable()`:** restaura a folha de estilo anterior, remove o desfoque, devolve o relógio ao lugar, remove os efeitos das janelas e o monitor do manifesto. **Nunca reverte o GTK.** O GNOME desliga as extensões a cada bloqueio de tela, e reverter faria os apps piscarem. A reversão do GTK é só com `glass-theme uninstall`.
 
 **Convívio com o Pop:** `pop-cosmic`, `cosmic-dock` e `pop-shell` carregam folhas de estilo próprias. As sobreposições ficam em `src/shell/_pop.scss`, compilado junto com o CSS do Shell, e as capturas no shell aninhado verificam (seção 8). Se a User Themes estiver ativa, a extensão avisa nas preferências que as duas disputam o tema do Shell.
 

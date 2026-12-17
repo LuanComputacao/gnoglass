@@ -134,6 +134,7 @@ var Effects = class Effects {
         for (const [bp, entry] of this._menus) {
             entry.surface?.destroy();
             entry.surface = null;
+            bp.remove_style_class_name('glass-bp');
             if (entry.redirect !== undefined)
                 bp.set_offscreen_redirect(entry.redirect);
             delete entry.redirect;
@@ -261,7 +262,6 @@ var Effects = class Effects {
         this._menuGlass(bp, entry);
         if (this._liquidOn() && !entry.pill && bp._delegate?.connect)
             entry.pill = new MenuPill(bp._delegate, host, this);
-        bp.add_style_class_name('glass-bp');
     }
 
     _menuGlass(bp, entry) {
@@ -273,6 +273,7 @@ var Effects = class Effects {
         entry.redirect ??= bp.get_offscreen_redirect();
         bp.set_offscreen_redirect(0);
         entry.surface = new GlassSurface(host, {sigma: MENU_SIGMA, skip: [bp]});
+        bp.add_style_class_name('glass-bp'); // só com o vidro: a regra dele deixa o fundo transparente
     }
 
     _menuAnimateOpen(bp, animate) {

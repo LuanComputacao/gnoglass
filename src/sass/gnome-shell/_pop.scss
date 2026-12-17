@@ -64,10 +64,7 @@ StWidget.pop-shell-tab.pop-shell-tab-urgent {
   color: #ffffff;
 }
 
-// cosmic-workspaces: miniaturas da visão geral (o indicador laranja do espaço ativo não cedeu a nenhum seletor testado)
-.workspace-thumbnails.vertical-overview.workspace-thumbnails,
-.workspace-thumbnails.workspace-thumbnails {
-  color: $glass_text;
-  background-color: transparentize($glass_base, 0.35);
-  border-radius: 18px;
-}
+// cosmic-workspaces (miniaturas da visão geral e indicador laranja do espaço ativo): sem regras aqui.
+// A folha de uma extensão vence a do tema em toda propriedade em comum, com qualquer especificidade
+// e até com !important (medido no shell aninhado), então a extensão pinta esses dois atores em linha
+// (extension.js, _syncPop), só com o cosmic-workspaces ativo, com as cores de colors.json.

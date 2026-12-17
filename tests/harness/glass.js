@@ -46,15 +46,20 @@ function _testHarness() {
     const sys = () => Main.panel.statusArea.quickSettings ?? Main.panel.statusArea.aggregateMenu;
     const rect = a => { const r = a.get_transformed_extents(); return [r.origin.x, r.origin.y, r.size.width, r.size.height].map(Math.round); };
 
-    // Fundo listrado.
-    const stripes = new St.Widget({name: 'ggc-stripes', x: 0, y: 0, width: global.stage.width, height: global.stage.height});
-    for (let i = 0; i * 8 < global.stage.width; i++) {
-        stripes.add_child(new St.Widget({
-            name: 'ggc-stripe', style: `background-color: ${i % 2 ? '#ffffff' : '#000000'};`,
-            x: i * 8, y: 0, width: 8, height: global.stage.height,
-        }));
-    }
-    global.window_group.add_child(stripes);
+    // Fundo listrado, do tamanho do monitor (o palco do enable ainda pode não ter o tamanho final):
+    // criado no primeiro passo, com o Shell já de pé.
+    let stripes = null;
+    const makeStripes = () => {
+        const mon = Main.layoutManager.primaryMonitor;
+        stripes = new St.Widget({name: 'ggc-stripes', x: mon.x, y: mon.y, width: mon.width, height: mon.height});
+        for (let i = 0; i * 8 < mon.width; i++) {
+            stripes.add_child(new St.Widget({
+                name: 'ggc-stripe', style: `background-color: ${i % 2 ? '#ffffff' : '#000000'};`,
+                x: i * 8, y: 0, width: 8, height: mon.height,
+            }));
+        }
+        global.window_group.add_child(stripes);
+    };
 
     // Menu de teste na barra, com itens para a pílula.
     const labels = ['Novo documento', 'Abrir…', 'Salvar', 'Salvar como…', 'Exportar', 'Imprimir', 'Preferências', 'Sair'];
@@ -112,6 +117,7 @@ function _testHarness() {
 
     // --- começo: estado inicial ---------------------------------------------------------------
     at(4000, () => {
+        makeStripes();
         const src = Gio.SettingsSchemaSource.get_default();
         if (src.lookup('org.gnome.shell.extensions.dash-to-dock', true)) {
             const dock = new Gio.Settings({schema_id: 'org.gnome.shell.extensions.dash-to-dock'});
@@ -162,6 +168,7 @@ function _testHarness() {
         at(900, () => {
             const entry = e._effects._menus.get(testBp());
             check(entry?.surface, `${id}: menu aberto sem vidro`);
+            check(testBp().has_style_class_name('glass-bp'), `${id}: menu com vidro sem glass-bp`);
             check(entry?.pill, `${id}: menu aberto sem pílula`);
             const host = testBp().bin.get_child();
             log(`GGC-RECT ${id} menu ${rect(host).join(' ')}`);
@@ -317,6 +324,7 @@ function _testHarness() {
                 if (!on && i === 0) { // chaves desligadas: nada anima e nada é acrescentado
                     check(!testBp().get_transition('scale-x'), 'liquid-animations=false: o menu animou a escala');
                     check(!e._effects._menus.get(testBp())?.surface && !e._effects._menus.get(testBp())?.pill, 'chaves desligadas: o menu ganhou vidro ou pílula');
+                    check(!testBp().has_style_class_name('glass-bp'), 'liquid-glass=false: o menu ganhou glass-bp (fundo transparente sem a tinta)');
                 }
             });
             at(150, end);
@@ -388,7 +396,7 @@ function _testHarness() {
     // --- ciclo enable -> disable -> enable -> disable --------------------------------------------------
     at(300, () => {
         testBtn.destroy();
-        stripes.destroy();
+        stripes?.destroy();
         const patches = [...e._effects._patches];
         check(patches.length >= 2, 'menos de 2 protótipos envolvidos');
         e.disable();
