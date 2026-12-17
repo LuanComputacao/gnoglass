@@ -3,7 +3,9 @@
 
 Uso: glass-theme install | apply <id> | status | uninstall [--force]
 Saída: 0 ok, 1 uso ou erro inesperado (GLASS_THEME_DEBUG=1 mostra o traceback), 2 dependência faltando,
-3 variante não instalada ou desconhecida, 4 tema não instalado, 5 desinstalado, mas algum backup não pôde ser restaurado.
+3 variante não instalada ou desconhecida, 4 tema não instalado, 5 desinstalado, mas algum backup não pôde ser restaurado,
+6 ocupado: outro glass-theme segurou a trava por mais de 120 s (GLASS_THEME_LOCK_TIMEOUT=<s> muda o prazo; só para testes).
+Cada comando externo (dconf, gsettings) tem prazo de 60 s (GLASS_THEME_CMD_TIMEOUT=<s>; só para testes).
 uninstall --force: com o manifesto corrompido, restaura o que o manifest.orig.json e a pasta de backup permitirem.
 """
 import ast, configparser, contextlib, fcntl, hashlib, json, os, re, shutil, subprocess, sys, time, traceback
@@ -63,7 +65,10 @@ def load_variants(p):
 
 
 def sh(*cmd, check=True):
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=float(os.environ.get('GLASS_THEME_CMD_TIMEOUT') or 60))
+    except subprocess.TimeoutExpired:
+        raise Fail(f'tempo esgotado: {" ".join(cmd)} não respondeu')
     if check and r.returncode:
         raise Fail(f'falhou: {" ".join(cmd)}: {r.stderr.strip()}')
     return r.stdout
@@ -98,7 +103,15 @@ def locked(p):
         yield
         return
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        deadline = time.monotonic() + float(os.environ.get('GLASS_THEME_LOCK_TIMEOUT') or 120)
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise Fail('ocupado: outro glass-theme está em execução; tente de novo depois', 6)
+                time.sleep(0.2)
         yield
     finally:
         os.close(fd)
@@ -152,8 +165,8 @@ def copy_tree(p, m, src, dst, kind):
     new, old = (dst.with_name(f'.{dst.name}.glass-{x}') for x in ('new', 'old'))
     shutil.rmtree(new, ignore_errors=True)
     shutil.copytree(src, new, symlinks=True)
+    shutil.rmtree(old, ignore_errors=True)  # sobra de uma troca interrompida
     if os.path.lexists(dst):
-        shutil.rmtree(old, ignore_errors=True)
         os.rename(dst, old)
         os.rename(new, dst)
         shutil.rmtree(old)
@@ -227,11 +240,29 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
 
 
+def flatpak_orig(g):
+    """(added_fs, prev_theme) deduzidos do backup original: o que o nosso apply acrescenta e o GTK_THEME de antes."""
+    kf = read_keyfile(None, g['content'] or '')
+    fs = kf['Context'].get('filesystems', '').split(';') if kf.has_option('Context', 'filesystems') else []
+    return [x for x in ('~/.themes:ro', 'xdg-config/gtk-4.0:ro') if x not in fs], \
+        kf['Environment'].get('GTK_THEME') if kf.has_section('Environment') else None
+
+
 def flatpak_override(p, m, theme):
     # Escreve o keyfile direto: `flatpak override` cria um repo/ extra em ~/.local/share/flatpak
     # que o uninstall não saberia desfazer (R5). O backup exato está no manifesto.
     mkdirs(p, m, p['flatpak_global'].parent)
     g, kf = m['flatpak_global'], read_keyfile(p['flatpak_global'])
+    f = p['flatpak_global']
+    if 'sha256' in g:  # já aplicado por nós: mudou desde então?
+        edited = sha(f) != g['sha256']
+    elif m.get('applied'):  # manifesto de um CLI antigo, sem hash: não dá para saber; trata como editado (B-M-a)
+        edited = True
+        g['added_fs'], g['prev_theme'] = flatpak_orig(g)
+    else:  # 1º apply: o arquivo ainda é o do backup?
+        edited = f.is_file() != g['existed'] or (f.is_file() and read_bytes_text(f) != g['content'])
+    if edited:  # B-I2': o uninstall não pode restaurar o backup exato por cima da edição do usuário
+        g['edited'] = True
     for sec in ('Context', 'Environment'):
         if not kf.has_section(sec):
             kf.add_section(sec)
@@ -315,8 +346,11 @@ def cmd_apply(vid):
         sh('gsettings', 'set', *SCHEMA_KEYS[key], val)
     # dconf, não gsettings: funciona sem os schemas do dock e do pop-shell
     writes = [(KEYS['dock'], 'false'), (KEYS['hint'], selected_rgb(p, v))]
-    if pop_cosmic_present(p) and sh('dconf', 'read', CLOCK_RIGHT).strip() != 'false':  # o switch da extensão vale (A-M3)
+    # RIGHT só na 1ª vez (A-M3): depois vale o que o usuário escolher nas Configurações do Pop. (A chave já está em
+    # m['dconf'] desde o install, por isso a marca é m['clock_written'].)
+    if pop_cosmic_present(p) and not m.get('clock_written') and sh('dconf', 'read', CLOCK_RIGHT).strip() != 'false':
         writes.append((KEYS['clock'], "'RIGHT'"))
+        m['clock_written'] = True
     for key, val in writes:
         backup_key(m, key)
     write_manifest(p, m)  # backup gravado antes de qualquer escrita
@@ -343,20 +377,6 @@ def cmd_status():
     print(f'comando: {p["bin"] if p["bin"].is_file() else "não instalado"}')
     print(f'extensão: {"instalada" if p["ext"].is_dir() else "não instalada"}')
     print(f'manifesto: {p["manifest"]}')
-
-
-def prune(created):
-    for c in map(Path, reversed(created)):  # filhos antes dos pais
-        if c.is_symlink() or c.is_file():
-            c.unlink()
-        elif c.is_dir():
-            if c.name.startswith('Glass-') or c.name == UUID:  # árvores que nós copiamos
-                shutil.rmtree(c)
-            else:
-                try:
-                    c.rmdir()  # só se vazio: não apaga o que o usuário pôs lá
-                except OSError:
-                    pass
 
 
 def parse_strv(raw):
@@ -405,10 +425,8 @@ def rebuild_manifest(p):
         m['dconf'], m['ext_lists'] = orig['dconf'], orig.get('ext_lists', {})
         g = orig.get('flatpak_global')
         if g is not None:  # sem o hash do apply: o uninstall cai no caminho cirúrgico, com o que o original permite deduzir
-            kf = read_keyfile(None, g['content'] or '')
-            fs = kf['Context'].get('filesystems', '').split(';') if kf.has_option('Context', 'filesystems') else []
-            m['flatpak_global'] = dict(g, sha256=None, prev_theme=kf['Environment'].get('GTK_THEME') if kf.has_section('Environment') else None,
-                                       added_fs=[x for x in ('~/.themes:ro', 'xdg-config/gtk-4.0:ro') if x not in fs])
+            added, prev = flatpak_orig(g)
+            m['flatpak_global'] = dict(g, sha256=None, prev_theme=prev, added_fs=added)
     except (OSError, ValueError, KeyError):
         print('aviso: sem manifest.orig.json; as configurações do dconf e do Flatpak não serão restauradas', file=sys.stderr)
     bases = {'gtk-4.0': p['gtk4'], 'themes': p['themes'], 'bin': p['bin'].parent, 'data': p['data'], 'ext': p['ext'].parent}
@@ -428,6 +446,9 @@ def rebuild_manifest(p):
 
 def prune(created):
     for c in map(Path, reversed(created)):  # filhos antes dos pais
+        for x in ('old', 'new'):  # sobras de uma troca interrompida (copy_tree, put_file)
+            leftover = c.with_name(f'.{c.name}.glass-{x}')
+            shutil.rmtree(leftover, ignore_errors=True) if leftover.is_dir() and not leftover.is_symlink() else leftover.unlink(missing_ok=True)
         if c.is_symlink() or c.is_file():
             c.unlink()
         elif c.is_dir():
@@ -483,9 +504,11 @@ def cmd_uninstall(flag=None):
             dst = side
         shutil.move(src, dst)
     g = m.get('flatpak_global')
-    if g is not None and 'sha256' in g:  # sem sha256, o apply nunca escreveu o arquivo
+    if g is not None and 'sha256' not in g and m.get('applied'):  # manifesto de um CLI antigo: aplicado, mas sem hash (B-M-a)
+        g = dict(g, edited=True, **dict(zip(('added_fs', 'prev_theme'), flatpak_orig(g))))
+    if g is not None and ('sha256' in g or m.get('applied')):  # sem sha256 e sem apply, nada foi escrito
         f = p['flatpak_global']
-        if sha(f) == g['sha256']:  # não mudou desde o nosso apply: restaura o backup exato
+        if not g.get('edited') and sha(f) == g.get('sha256'):  # intacto desde o nosso apply: restaura o backup exato
             if g['existed']:
                 f.write_bytes(g['content'].encode('utf-8', errors='surrogateescape'))
             else:

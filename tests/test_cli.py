@@ -25,7 +25,7 @@ ENV = {}  # HOME e XDG_* do teste corrente (preenchido no setUp)
 
 def run(*args, check=True, **extra_env):
     env = dict(os.environ, **ENV, GLASS_THEME_SYSTEM_EXT_DIR=str(SYS_EXT), GLASS_THEME_DIST=str(FAKE_DIST), GLASS_THEME_PALETTES=str(REPO / 'palettes.json'), **extra_env)
-    return subprocess.run([str(CLI), *args], capture_output=True, text=True, env=env, check=check)
+    return subprocess.run([str(CLI), *args], capture_output=True, text=True, env=env, check=check, timeout=60)
 
 
 def dconf(*args):
@@ -406,9 +406,98 @@ class CliTest(unittest.TestCase):
         r = run('apply', 'latte', check=False, GLASS_THEME_DEBUG='1')
         self.assertIn('Traceback', r.stderr)
 
+    # --- lote final, rodada 2: frente C ---
+
+    @unittest.skipUnless(shutil.which('flatpak'), 'flatpak ausente')
+    def test_flatpak_edit_then_second_apply_then_uninstall_keeps_edit(self):  # B-I2'
+        run('install'); run('apply', 'latte')
+        g = self.flatpak_global
+        g.write_text(g.read_text().replace('[Environment]', '[Environment]\nMANGOHUD=1'))  # o Flatseal
+        run('apply', 'macos-dark')  # o sync da paleta: refaz o hash
+        run('uninstall')
+        left = g.read_text()
+        self.assertIn('MANGOHUD=1', left)
+        self.assertNotIn('Glass-', left)
+        self.assertNotIn('~/.themes:ro', left)
+
+    @unittest.skipUnless(shutil.which('flatpak'), 'flatpak ausente')
+    def test_flatpak_edit_between_install_and_first_apply_is_kept(self):  # B-I2'
+        run('install')
+        self.flatpak_global.parent.mkdir(parents=True, exist_ok=True)
+        self.flatpak_global.write_text('[Environment]\nMANGOHUD=1\n')
+        run('apply', 'latte'); run('apply', 'macos-dark'); run('uninstall')
+        self.assertEqual(self.flatpak_global.read_text().strip(), '[Environment]\nMANGOHUD=1')
+
+    @unittest.skipUnless(shutil.which('flatpak'), 'flatpak ausente')
+    def test_flatpak_old_manifest_without_sha256_is_cleaned(self):  # B-M-a
+        self.flatpak_global.parent.mkdir(parents=True)
+        self.flatpak_global.write_text('[Environment]\nFOO=bar\n')
+        run('install'); run('apply', 'latte')
+        mf = Path(ENV['XDG_STATE_HOME']) / 'glass-theme' / 'manifest.json'
+        m = json.loads(mf.read_text())
+        for k in ('sha256', 'added_fs', 'prev_theme', 'edited'):
+            m['flatpak_global'].pop(k, None)  # manifesto de um CLI antigo
+        mf.write_text(json.dumps(m))
+        run('uninstall')
+        left = self.flatpak_global.read_text()
+        self.assertIn('FOO=bar', left)
+        self.assertNotIn('GTK_THEME', left)
+        self.assertNotIn('~/.themes:ro', left)
+        self.assertNotIn('xdg-config/gtk-4.0:ro', left)
+
+    def test_clock_alignment_written_only_on_first_apply(self):  # A-M3
+        (SYS_EXT / 'pop-cosmic@system76.com').mkdir()
+        before = snapshot()
+        run('install'); run('apply', 'latte')
+        self.assertEqual(dconf('read', KEYS[5]), "'RIGHT'")
+        dconf('write', KEYS[5], "'LEFT'")  # o usuário muda nas Configurações do Pop
+        run('apply', 'macos-dark')
+        self.assertEqual(dconf('read', KEYS[5]), "'LEFT'")
+        run('uninstall')
+        self.assertEqual(snapshot(), before)
+
+    def test_busy_lock_times_out_with_exit_6(self):  # A-N3
+        run('install')
+        fd = os.open(Path(ENV['XDG_STATE_HOME']) / 'glass-theme', os.O_RDONLY)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            t = time.monotonic()
+            r = run('apply', 'latte', check=False, GLASS_THEME_LOCK_TIMEOUT='1')
+            self.assertEqual(r.returncode, 6, r.stderr)
+            self.assertIn('ocupado', r.stderr)
+            self.assertLess(time.monotonic() - t, 15)
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+            os.close(fd)
+        self.assertEqual(run('apply', 'latte').returncode, 0)  # liberada, o apply passa
+
+    def test_hung_external_command_times_out(self):  # A-N3
+        stub = Path(ROOT) / 'hangbin'
+        stub.mkdir(exist_ok=True)
+        (stub / 'dconf').write_text('#!/bin/sh\nsleep 30\n')
+        (stub / 'dconf').chmod(0o755)
+        t = time.monotonic()
+        r = run('status', check=False, PATH=f'{stub}:{os.environ["PATH"]}', GLASS_THEME_CMD_TIMEOUT='1')
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('tempo esgotado', r.stderr)
+        self.assertLess(time.monotonic() - t, 15)
+
+    def test_leftover_swap_dirs_are_removed_by_install_and_uninstall(self):  # B-M-d
+        before = snapshot()
+        run('install')
+        themes = Path(ENV['HOME']) / '.themes'
+        (themes / '.Glass-Latte.glass-old').mkdir()
+        (themes / '.Glass-Latte.glass-old' / 'x').write_text('x')
+        run('install')  # a troca de sempre limpa o .glass-old
+        self.assertFalse((themes / '.Glass-Latte.glass-old').exists())
+        (themes / '.Glass-Latte.glass-old').mkdir()
+        (themes / '.Glass-macOS-Dark.glass-new').mkdir()
+        run('uninstall')
+        self.assertEqual(snapshot(), before)
+
     def test_help_documents_exit_codes(self):
         r = run('--help')
-        for code in ('0 ok', '2 dependência', '3 variante', '4 tema não instalado', '5 desinstalado'):
+        for code in ('0 ok', '2 dependência', '3 variante', '4 tema não instalado', '5 desinstalado', '6 ocupado'):
             self.assertIn(code, r.stdout)
 
 
