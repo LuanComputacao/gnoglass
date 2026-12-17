@@ -32,8 +32,23 @@ class RoundedMaskEffect extends Shell.GLSLEffect {
     }
 
     setShape(width, height, radius, frame) {
-        this.set_uniform_float(this.get_uniform_location('area'), 3, [width, height, radius]);
-        this.set_uniform_float(this.get_uniform_location('frame'), 4, frame);
+        this._shape = {width, height, radius, frame};
+        this.queue_repaint(); // sem isso a janela parada continua com a máscara antiga até redesenhar
+    }
+
+    // O Clutter pinta a superfície num FBO um pouco maior que o buffer (603x373 para 600x370 no Shell 42) e as coordenadas
+    // de textura 0..1 cobrem o FBO inteiro. A área e o quadro passam a ser os do FBO, com a folga maior em cima e à
+    // esquerda (3 px no Shell 42: 2 e 1, medido no check de pixel dos cantos); sem folga a conta é a de antes.
+    vfunc_paint_target(node, paintContext) {
+        const s = this._shape;
+        if (s) {
+            const [ok, tw, th] = this.get_target_size();
+            const w = ok ? tw : s.width, h = ok ? th : s.height;
+            const dx = Math.ceil((w - s.width) / 2), dy = Math.ceil((h - s.height) / 2);
+            this.set_uniform_float(this.get_uniform_location('area'), 3, [w, h, s.radius]);
+            this.set_uniform_float(this.get_uniform_location('frame'), 4, [s.frame[0] + dx, s.frame[1] + dy, s.frame[2], s.frame[3]]);
+        }
+        super.vfunc_paint_target(node, paintContext);
     }
 });
 
@@ -111,8 +126,17 @@ var RoundedCorners = class RoundedCorners {
         const {win, surface} = entry;
         const frame = win.get_frame_rect();
         const buffer = win.get_buffer_rect();
-        // No X11 o palco está em px físicos: o raio acompanha a escala do monitor. No Wayland o palco é lógico.
-        const scale = Meta.is_wayland_compositor() ? 1 : global.display.get_monitor_scale(win.get_monitor());
+        // O raio (px lógicos do CSS/GTK) vira px de palco. Wayland: buffer_rect / tamanho da superfície, ou seja, a escala
+        // do cliente que o Mutter aplica por um child transform (2 no modo físico do 43/44 com cliente em escala 2; 1 em
+        // escala 1, no Xwayland e no modo lógico, onde o palco já é lógico, inclusive com escala fracionária). X11 (Shell
+        // 42): o palco está em px físicos, então vale a escala do monitor, com guarda para janela ainda sem monitor.
+        let scale = 1;
+        if (Meta.is_wayland_compositor()) {
+            scale = buffer.width / (surface.get_size()[0] || buffer.width);
+        } else {
+            const monitor = win.get_monitor();
+            scale = global.display.get_monitor_scale(monitor >= 0 ? monitor : global.display.get_primary_monitor());
+        }
         const radius = Math.min(this._settings.get_int('corner-radius') * scale, frame.width / 2, frame.height / 2);
         // Qualquer estado maximizado (inclusive meia tela) e tela cheia ficam sem máscara.
         const flat = win.maximized_horizontally || win.maximized_vertically || win.fullscreen || radius < 1;

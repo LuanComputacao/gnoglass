@@ -10,7 +10,7 @@ function _testHarness() {
         log('GGC-CHECK FALHOU: fora do ambiente isolado de tests/nested.sh');
         return;
     }
-    const {Gio, Meta, St} = imports.gi;
+    const {Gio, GdkPixbuf, Meta, Shell, St} = imports.gi;
     const e = _extension;
     const failures = [];
     const check = (ok, what) => { if (!ok) { failures.push(what); log(`GGC-CHECK problema: ${what}`); } };
@@ -102,7 +102,12 @@ function _testHarness() {
         }
         const b = w.get_buffer_rect(), f = w.get_frame_rect(), sh = entry.shape;
         const [tw, th] = entry.surface.get_transformed_size();
-        const scale = Meta.is_wayland_compositor() ? 1 : global.display.get_monitor_scale(w.get_monitor());
+        // Raio esperado sem repetir a fórmula da extensão: no Wayland, px de palco por unidade da superfície medidos pelo
+        // tamanho transformado (o que o Mutter realmente pinta); no X11, a escala do monitor. O check de pixel
+        // (cornerCheck) é a prova independente do raio de verdade.
+        const m = w.get_monitor();
+        const scale = Meta.is_wayland_compositor() ? tw / entry.surface.get_size()[0]
+            : global.display.get_monitor_scale(m >= 0 ? m : global.display.get_primary_monitor());
         const radius = Math.min(e._settings.get_int('corner-radius') * scale, f.width / 2, f.height / 2);
         const near = (x, y) => Math.abs(x - y) <= 1;
         log(`GGC-SHAPE ${tag} ${label} forma ${sh.map(Math.round)} buffer ${rect(b)} superfície(palco) ${Math.round(tw)}x${Math.round(th)} superfície(própria) ${entry.surface.get_size().map(Math.round)} escala ${scale} wayland ${Meta.is_wayland_compositor()}`);
@@ -110,6 +115,56 @@ function _testHarness() {
         check(near(tw, sh[0]) && near(th, sh[1]), `${tag} ${label}: superfície em px de palco ${tw}x${th} != área da máscara`);
         check(near(sh[3], f.x - b.x) && near(sh[4], f.y - b.y) && near(sh[5], f.width) && near(sh[6], f.height), `${tag} ${label}: quadro da máscara fora do frame_rect`);
         check(near(sh[2], radius), `${tag} ${label}: raio ${sh[2]}, esperava ${radius}`);
+    };
+    // Check de pixel na quina, independente da extensão: captura a quina do quadro (Shell.Screenshot), com o fundo
+    // magenta, e acha ao longo da diagonal onde o conteúdo da janela passa a ser opaco. Esperado: r(1-1/sqrt2) por
+    // eixo, com r = corner-radius x escala do monitor, em px físicos da captura (+-1,5). 'tl' = canto superior
+    // esquerdo (janela sem CSD); 'bl' = inferior esquerdo (GTK3: o de cima já é redondo pelo tema).
+    const cornerCheck = (label, corner) => {
+        const res = {};
+        const stripes = Main.layoutManager._backgroundGroup.get_children().find(c => c.name === 'ggc-stripes');
+        at(300, () => {
+            stripes.get_children().forEach(c => c.hide());
+            stripes.set_style('background-color: #ff00ff;');
+        });
+        at(1000, () => {
+            const w = winOf(label), f = w.get_frame_rect();
+            const mon = w.get_monitor();
+            res.scale = global.display.get_monitor_scale(mon >= 0 ? mon : global.display.get_primary_monitor());
+            res.r = e._settings.get_int('corner-radius');
+            res.size = 44;
+            const x = f.x - 4, y = corner === 'tl' ? f.y - 4 : f.y + f.height - 40;
+            const stream = Gio.MemoryOutputStream.new_resizable();
+            new Shell.Screenshot().screenshot_area(x, y, res.size, res.size, stream).then(() => {
+                stream.close(null);
+                res.pixbuf = GdkPixbuf.Pixbuf.new_from_stream(Gio.MemoryInputStream.new_from_bytes(stream.steal_as_bytes()), null);
+            }).catch(err => { res.err = `${err}`; });
+        });
+        wait(() => res.pixbuf || res.err, `captura da quina de ${label}`);
+        at(100, () => {
+            stripes.set_style('');
+            stripes.get_children().forEach(c => c.show());
+            if (res.err || !res.pixbuf) {
+                check(false, `quina ${label}: captura falhou: ${res.err}`);
+                return;
+            }
+            const pb = res.pixbuf, ratio = pb.get_width() / res.size, px = pb.get_pixels();
+            const ch = pb.get_n_channels(), rs = pb.get_rowstride();
+            const at4 = (x, y) => { const o = y * rs + x * ch; return [px[o], px[o + 1], px[o + 2]]; };
+            // Quina do quadro na captura (px físicos); a referência é a cor do miolo da janela, a 20 px da quina.
+            const cx = Math.round(4 * ratio), cy = Math.round((corner === 'tl' ? 4 : 40) * ratio);
+            const dir = corner === 'tl' ? 1 : -1, off = Math.round(20 * ratio);
+            const ref = at4(cx + off, cy + dir * off - (corner === 'tl' ? 0 : 1));
+            const isContent = (x, y) => at4(x, y).every((v, k) => Math.abs(v - ref[k]) <= 24);
+            // A captura começa em frame - 4 px, então a quina do quadro cai em (cx, cy); a diagonal sai dela.
+            const ex = cx, ey = corner === 'tl' ? cy : cy - 1;
+            let i = 0;
+            while (i < 30 * ratio && !isContent(ex + i, ey + dir * i))
+                i++;
+            const got = i - 0.5, want = res.r * res.scale * (1 - Math.SQRT1_2); // px físicos da captura
+            log(`GGC-CORNER ${label} ${corner} diagonal ${got.toFixed(2)} px, esperado ${want.toFixed(2)} (raio ${res.r} x escala ${res.scale}, captura x${ratio}), ref ${ref}`);
+            check(i > 0 && Math.abs(got - want) <= 1.5, `quina ${label} ${corner}: opaco a ${got.toFixed(2)} px na diagonal, esperava ${want.toFixed(2)} +-1,5`);
+        });
     };
     const logRects = tag => {
         for (const label of NEEDED) {
@@ -235,6 +290,14 @@ function _testHarness() {
         e._settings.set_int('corner-radius', 12);
     });
     at(300, () => shapeOk('x11', 'raio12'));
+    // Pixel na quina (janela sem CSD em cima-esquerda, GTK3 embaixo-esquerda) com o raio 12 e, de novo, com 24.
+    at(300, () => only('x11'));
+    cornerCheck('x11', 'tl');
+    at(300, () => only('gtk3'));
+    cornerCheck('gtk3', 'bl');
+    at(300, () => { only('x11'); e._settings.set_int('corner-radius', 24); });
+    cornerCheck('x11', 'tl');
+    at(300, () => e._settings.set_int('corner-radius', 12));
     at(300, () => winOf('x11').move_resize_frame(true, 340, 100, 700, 420));
     at(1000, () => {
         logRects('redimensionada');
