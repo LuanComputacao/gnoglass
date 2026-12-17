@@ -1,6 +1,7 @@
 #!/bin/bash
 # Roda TODOS os testes do glass-theme numa VM descartável (overlay novo, apagado no fim).
-# uso: tests/vm/run.sh <f44|deb43> [pasta-do-repo=este repo]
+# uso: tests/vm/run.sh <f44|deb43|u42> [pasta-do-repo=este repo]
+# A sessão esperada: Wayland no f44 e no deb43, X11 (Xorg) no u42; sessão de outro tipo reprova (etapa g-session).
 # env: GGC_THEMES=id1,id2 limita o harness; SESSIONS=glass roda só um harness (shell glass corners); SKIP_TESTS=1 pula as etapas a-f; SESSION_TIMEOUT=segundos (padrão 300) do teste de sessão real.
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
@@ -19,6 +20,7 @@ trap 'vm_stop; rm -f "$OVERLAY"; [ -n "$FOLLOW" ] && { pkill -P $FOLLOW; kill $F
 FOLLOW=
 
 declare -A RES
+[ "$VM" = u42 ] && WANT_WAYLAND=false || WANT_WAYLAND=true  # Meta.is_wayland_compositor() esperado
 STEPS='a-build b-palette c-cli d-gtk-shots'
 note() { echo "$*" | tee -a "$RUN/summary.txt"; }
 
@@ -29,6 +31,9 @@ for ((i = 0; i < 240; i += 3)); do vm_ssh 'pgrep -u glass -x gnome-shell' >/dev/
 vm_ssh 'pgrep -u glass -x gnome-shell' >/dev/null || { cp "$SERIAL" "$RUN/logs/serial.log"; die "gnome-shell não subiu para o glass"; }
 sleep 10
 { vm_ssh 'gnome-shell --version; loginctl list-sessions --no-legend; for s in $(loginctl list-sessions --no-legend | cut -d" " -f1); do loginctl show-session $s -p Type -p Name -p Desktop | tr "\n" " "; echo; done; uname -r; sassc --version | head -1; (rpm -qa 2>/dev/null || dpkg -l) | grep -E "widget-factory|gtk-[34]-examples|gtk[34]-devel|sassc|mutter" '; } > "$RUN/logs/env.log" 2>&1
+# Tipo de sessão logo no boot (o harness confere de novo, dentro do Shell, depois do restart do gdm).
+{ echo "XDG_SESSION_TYPE do gnome-shell: $(vm_ssh 'tr "\0" "\n" < /proc/$(pgrep -u glass -x gnome-shell | head -1)/environ | sed -n s/^XDG_SESSION_TYPE=//p')"; } >> "$RUN/logs/env.log" 2>&1
+[ "$VM" != u42 ] || grep -q 'gnome-shell: x11$' "$RUN/logs/env.log" || { vm_shot "$RUN/shots/00-boot-session.png"; die "u42 deveria estar em X11 e não está (veja $RUN/logs/env.log)"; }
 vm_shot "$RUN/shots/00-boot-session.png" || true
 
 # 2. Copia o repo (sem .git, dist, build, __pycache__) e registra o commit.
@@ -109,6 +114,7 @@ session() { # harness (shell|glass|corners)
     vm_ssh 'sudo journalctl -b -o short-precise --no-pager _COMM=gnome-shell' > "$RUN/logs/$h-shell-full.log" 2>&1
     vm_ssh 'export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; gnome-extensions info glass-theme@luancomputacao; gsettings get org.gnome.desktop.interface gtk-theme' > "$RUN/logs/$h-ext-info.log" 2>&1
     vm_ssh 'python3 ~/glass-theme/tests/vm/glass-errors.py' > "$RUN/logs/$h-glass-errors.log" 2>&1; local gerr=$?
+    grep -q "GGC-INFO sessao: .*is_wayland_compositor=$WANT_WAYLAND\$" "$live" || { echo "FALHOU: sessão não é a esperada (Meta.is_wayland_compositor() deveria ser $WANT_WAYLAND)" | tee -a "$live"; gerr=1; }
     grep -q 'GGC-CHECK ok' "$live" && grep -q 'GGC-DONE' "$live" && [ $gerr = 0 ] && RES[e-$h]=0
     return 0
 }

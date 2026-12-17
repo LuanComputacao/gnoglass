@@ -1,4 +1,4 @@
-# Funções comuns de tests/vm. Use com: source "$(dirname "$0")/lib.sh"; vm_config <f44|deb43>
+# Funções comuns de tests/vm. Use com: source "$(dirname "$0")/lib.sh"; vm_config <f44|deb43|u42>
 VMROOT=${GLASS_VM_ROOT:-/media/luancomputacao/workspace/glass-vm}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # A raiz do host está cheia: nada vai para /tmp nem /var/tmp.
@@ -31,7 +31,12 @@ vm_config() {
         IMG_FILE=debian-12-genericcloud-amd64.qcow2
         BASE_URL=https://cloud.debian.org/images/cloud/bookworm/latest
         SUMS_FILE=SHA512SUMS ;;
-    *) die "VM desconhecida: ${1:-} (use f44 ou deb43)" ;;
+    u42)  # Ubuntu 22.04 (GNOME 42) em sessão Xorg: o host real do usuário (Pop!_OS 22.04, X11)
+        PORT=2242 VNC=42 DISK=12G NEED_GB=5
+        IMG_FILE=jammy-server-cloudimg-amd64.img
+        BASE_URL=https://cloud-images.ubuntu.com/jammy/current
+        SUMS_FILE=SHA256SUMS ;;
+    *) die "VM desconhecida: ${1:-} (use f44, deb43 ou u42)" ;;
     esac
     DL=$VMROOT/dl-$VM BASE=$VMROOT/$VM-base.qcow2
     SOCK=$VMROOT/$VM.qmp PIDF=$VMROOT/$VM.pid SERIAL=$VMROOT/$VM-serial.log

@@ -25,6 +25,10 @@ if [ "${1:-}" = corners ] && ! command -v xterm >/dev/null; then
     { sudo dnf -y install xterm || sudo apt-get install -y xterm; } >/dev/null 2>&1 || echo "AVISO: xterm não instalado; a janela X11 vira a galeria GTK3 sem CSD"
 fi
 
+# O provisionamento desliga a tela de bloqueio (lockdown); isso esconde o item "Lock" do menu do sistema do Shell 42,
+# que o harness shell.js usa para testar o destaque de foco. O dconf do usuário vence o da VM. Idle e lock-enabled seguem desligados.
+dconf write /org/gnome/desktop/lockdown/disable-lock-screen false
+
 mkdir -p ~/ggc-work
 SIZE=1344x756
 convert -size $SIZE xc:'#11111b' \
@@ -36,9 +40,13 @@ convert -size $SIZE xc:'#eff1f5' \
     -fill '#cba6f7' -draw 'ellipse 690,520 420,110 0,360' -fill '#fab387' -draw 'ellipse 1050,680 260,70 0,360' \
     -blur 0x90 ~/ggc-work/bg-light.png
 
-sed -i 's/^        _extension.enable();/        _extension.enable(); _testHarness();/' "$EXT/extension.js"
-grep -q '_testHarness();' "$EXT/extension.js" || { echo "não achei '_extension.enable();' em extension.js"; exit 1; }
-sed -e "s|GLib.getenv('GLASS_THEME_ISOLATED')|'vm'|" \
+# Em X11 o Xorg abre a sessão em 640x480 e só depois o Shell vai para o modo do monitor; o harness monta fundo e listras
+# com o tamanho do palco, então só começa quando o palco já tem o tamanho final (no Wayland roda de imediato).
+sed -i 's/^        _extension.enable();/        _extension.enable(); { const ggcGo = () => (global.stage.width < 1000 ? GLib.SOURCE_CONTINUE : (_testHarness(), GLib.SOURCE_REMOVE)); if (ggcGo() === GLib.SOURCE_CONTINUE) GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, ggcGo); }/' "$EXT/extension.js"
+grep -q '_testHarness()' "$EXT/extension.js" || { echo "não achei '_extension.enable();' em extension.js"; exit 1; }
+# A 1ª linha do harness registra o tipo de sessão que o Shell vê; run.sh a confere (u42 = X11, as outras = Wayland).
+sed -e 's|^function _testHarness() {|& log("GGC-INFO sessao: XDG_SESSION_TYPE=" + GLib.getenv("XDG_SESSION_TYPE") + " is_wayland_compositor=" + imports.gi.Meta.is_wayland_compositor());|' \
+    -e "s|GLib.getenv('GLASS_THEME_ISOLATED')|'vm'|" \
     -e "s|GLib.getenv('GGC_WORK')|'$HOME/ggc-work'|" \
     -e "s|GLib.getenv('XDG_STATE_HOME')|(GLib.getenv('XDG_STATE_HOME') \|\| '$HOME/.local/state')|" \
     -e "s|^\( *const dock = \)new Gio.Settings({schema_id: 'org.gnome.shell.extensions.dash-to-dock'});|\1Gio.SettingsSchemaSource.get_default().lookup('org.gnome.shell.extensions.dash-to-dock', true) ? new Gio.Settings({schema_id: 'org.gnome.shell.extensions.dash-to-dock'}) : {set_boolean() {}, set_string() {}};|" \
