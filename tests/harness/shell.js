@@ -50,8 +50,15 @@ function _testHarness() {
         Main.layoutManager._backgroundGroup.add_child(cover);
         check(e._themeLoaded, 'extensão não carregou o tema ao habilitar (dist/ instalado?)');
         check(e._blur !== null, 'sem BlurEffect na barra');
-        const right = Main.panel._rightBox.get_children();
-        check(right.length > 0 && right[0] === Main.panel.statusArea.dateMenu.container, 'relógio fora do começo da caixa da direita');
+        const container = Main.panel.statusArea.dateMenu.container;
+        const popActive = Main.extensionManager.lookup('pop-cosmic@system76.com')?.state === ExtensionUtils.ExtensionState.ENABLED;
+        log(`GGC-INFO pop-cosmic ${popActive ? 'ativo: relógio por ele (clock-alignment=RIGHT)' : 'ausente: relógio pela extensão'}`);
+        if (popActive) {
+            check(e._clock === null, 'a extensão moveu o relógio com o pop-cosmic ativo');
+            check(container.get_parent() === Main.panel._rightBox, 'relógio fora da caixa da direita (pop-cosmic)');
+        } else {
+            check(Main.panel._rightBox.get_child_at_index(0) === container, 'relógio fora do começo da caixa da direita');
+        }
     });
 
     for (const id of ids) {
@@ -87,11 +94,40 @@ function _testHarness() {
     }
 
     at(300, () => {
-        // disable(): devolve o relógio e o CSS anterior, sem tocar o resto.
+        // Ciclo do bloqueio de tela: disable() -> enable() -> disable(). Confere o estado a cada passo.
         const container = Main.panel.statusArea.dateMenu.container;
+        const sheetPath = () => Main.getThemeStylesheet()?.get_path() ?? null;
+        const prevSheet = e._prevStylesheet?.get_path() ?? null;
+        const orig = e._clock ? {parent: e._clock.parent, index: e._clock.index} : null;
+        const popActive = e._clock === null;
+        const afterDisable = what => {
+            check(sheetPath() === prevSheet, `${what}: folha de estilo não voltou à anterior`);
+            check(e._blur === null, `${what}: blur não saiu`);
+            check(e._clock === null, `${what}: estado do relógio sobrou`);
+            if (orig) {
+                check(container.get_parent() === orig.parent, `${what}: relógio fora do pai original`);
+                check(orig.parent.get_children().indexOf(container) === orig.index, `${what}: relógio fora do índice original`);
+            }
+        };
         e.disable();
-        check(container.get_parent() === Main.panel._centerBox, 'disable() não devolveu o relógio ao centro');
-        check(e._blur === null, 'disable() não removeu o blur');
+        afterDisable('disable #1');
+
+        // I2: o CLI aplicou "latte" pelo terminal => a extensão adota, sem reaplicar.
+        const stateDir = GLib.build_filenamev([GLib.getenv('XDG_STATE_HOME'), 'glass-theme']);
+        GLib.mkdir_with_parents(stateDir, 0o755);
+        GLib.file_set_contents(GLib.build_filenamev([stateDir, 'manifest.json']), '{"version": 1, "applied": "latte"}');
+        e.enable();
+        check(e._settings.get_string('variant') === 'latte', 'enable #2: não adotou a variante aplicada pelo CLI');
+        check(sheetPath() === e._cssPath('latte'), 'enable #2: folha de estilo não é a da variante adotada');
+        check(e._blur !== null, 'enable #2: sem blur');
+        if (!popActive)
+            check(Main.panel._rightBox.get_child_at_index(0) === container, 'enable #2: relógio fora do começo da direita');
+        else
+            check(container.get_parent() === Main.panel._rightBox, 'enable #2: relógio saiu da direita');
+        e.disable();
+        afterDisable('disable #2');
+        GLib.unlink(GLib.build_filenamev([stateDir, 'manifest.json']));
+
         log(failures.length ? `GGC-CHECK FALHOU: ${failures.length} problema(s)` : 'GGC-CHECK ok');
         log('GGC-DONE');
     });

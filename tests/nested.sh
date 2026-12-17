@@ -3,7 +3,7 @@
 # "GGC-SHOT <nome>" que o harness logar. Nada toca o dconf, ~/.themes ou as extensões reais.
 #
 # uso: bash tests/nested.sh tests/harness/shell.js
-# env: GGC_THEMES=id1,id2 limita as variantes; SASSC=... para gerar dist/ se faltar.
+# env: GGC_THEMES=id1,id2 limita as variantes; GGC_WITHOUT_POP=1 habilita só a glass-theme; SASSC=... para gerar dist/ se faltar.
 # saída: $ROOT/shots/*.png (ROOT impresso no fim) e as linhas GGC-* do log.
 # Requer sessão X11 (a captura usa "import" na janela do shell aninhado).
 set -u
@@ -52,7 +52,13 @@ dbus-run-session -- bash -c '
     [ "$DBUS_SESSION_BUS_ADDRESS" != "$REAL_BUS" ] || { echo "ABORTADO: barramento D-Bus real" >&2; exit 1; }
     case "$XDG_CONFIG_HOME" in "$GLASS_THEME_ISOLATED"/*) ;; *) echo "ABORTADO: XDG_CONFIG_HOME fora da raiz de teste" >&2; exit 1;; esac
     [ -z "$(dconf read /org/gnome/shell/enabled-extensions)" ] || { echo "ABORTADO: dconf não está vazio" >&2; exit 1; }
-    gsettings set org.gnome.shell enabled-extensions "[\"pop-cosmic@system76.com\",\"cosmic-dock@system76.com\",\"pop-shell@system76.com\",\"glass-theme@luancomputacao\"]"
+    if [ -n "${GGC_WITHOUT_POP:-}" ]; then  # só a nossa extensão: testa o relógio movido por ela
+        export GNOME_SHELL_SESSION_MODE=user  # o modo "pop" liga as extensões do Pop por conta própria
+        gsettings set org.gnome.shell enabled-extensions "[\"glass-theme@luancomputacao\"]"
+    else  # o CLI grava clock-alignment=RIGHT quando há pop-cosmic (R21); aqui, no dconf isolado
+        gsettings set org.gnome.shell enabled-extensions "[\"pop-cosmic@system76.com\",\"cosmic-dock@system76.com\",\"pop-shell@system76.com\",\"glass-theme@luancomputacao\"]"
+        dconf write /org/gnome/shell/extensions/pop-cosmic/clock-alignment "\"RIGHT\""
+    fi
     gsettings set org.gnome.shell disable-user-extensions false
     MUTTER_DEBUG_DUMMY_MODE_SPECS=1344x756 exec gnome-shell --nested --wayland
 ' > "$LOG" 2>&1 &

@@ -34,7 +34,6 @@ function buildPrefsWidget() {
     const root = new Gtk.Box({
         orientation: Gtk.Orientation.VERTICAL,
         spacing: 14,
-        width_request: 560,
         margin_top: 20,
         margin_bottom: 24,
         margin_start: 24,
@@ -56,8 +55,17 @@ function buildPrefsWidget() {
     }
 
     const dropdown = new Gtk.DropDown({model: Gtk.StringList.new(VARIANTS.map(v => v.label))});
-    dropdown.selected = Math.max(0, VARIANTS.findIndex(v => v.id === settings.get_string('variant')));
-    dropdown.connect('notify::selected', () => settings.set_string('variant', VARIANTS[dropdown.selected].id));
+    const syncDropdown = () => {
+        dropdown.selected = Math.max(0, VARIANTS.findIndex(v => v.id === settings.get_string('variant')));
+    };
+    syncDropdown();
+    dropdown.connect('notify::selected', () => {
+        if (VARIANTS[dropdown.selected].id !== settings.get_string('variant'))
+            settings.set_string('variant', VARIANTS[dropdown.selected].id);
+    });
+    // A paleta ou o CLI também trocam a variante: o dropdown acompanha.
+    const changedId = settings.connect('changed::variant', syncDropdown);
+    root.connect('destroy', () => settings.disconnect(changedId));
     root.append(_row('Variante', dropdown));
 
     const toggles = [

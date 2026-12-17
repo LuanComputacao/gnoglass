@@ -39,10 +39,7 @@ StButton.cosmic-folder-edit-button {
 }
 
 // pop-shell: borda da janela ativa, sobreposição de tiling, busca e abas
-StBin.pop-shell-active-hint.pop-shell-border-normal,
-StBin.pop-shell-active-hint.pop-shell-border-maximize {
-  border-color: $glass_accent;
-}
+// A borda da janela ativa (hint-color-rgba) o pop-shell grava inline; quem a ajusta é o CLI (R20).
 
 StWidget.pop-shell-overlay { background-color: transparentize($glass_accent, 0.7); }
 

@@ -1,6 +1,6 @@
 /* exported init, enable, disable */
 
-const {Gio, GLib, Shell} = imports.gi;
+const {Gio, GLib, GObject, Shell} = imports.gi;
 const Main = imports.ui.main;
 const Config = imports.misc.config;
 const ExtensionUtils = imports.misc.extensionUtils;
@@ -15,6 +15,10 @@ const MANIFEST = GLib.build_filenamev([
     GLib.getenv('XDG_STATE_HOME') || GLib.build_filenamev([GLib.get_home_dir(), '.local', 'state']),
     'glass-theme', 'manifest.json']);
 
+// Avisos no máximo uma vez por sessão do Shell: sobrevivem a disable()/enable() (bloqueio de tela).
+let _warnedMissing = false;
+let _warnedError = false;
+
 class GlassThemeExtension {
     constructor() {
         this._settings = null;
@@ -26,33 +30,44 @@ class GlassThemeExtension {
         this._clockIdle = 0;
         this._startupId = 0;
         this._cancellable = null;
+        this._variantSignal = 0;
+        this._pending = null;
+        this._running = false;
     }
 
     enable() {
         this._settings = ExtensionUtils.getSettings();
         this._prevStylesheet = Main.getThemeStylesheet();
         this._cancellable = new Gio.Cancellable();
-
-        if (!this._loadTheme())
-            return;
-
+        // Sinais antes de qualquer retorno antecipado: instalar o tema depois e trocar a variante
+        // nas prefs tem de funcionar sem reabilitar a extensão.
+        this._variantSignal = this._settings.connect('changed::variant', () => this._onVariantChanged());
         this._signals = [
-            this._settings.connect('changed::variant', () => this._onVariantChanged()),
+            this._variantSignal,
             this._settings.connect('changed::panel-blur', () => this._syncBlur()),
             this._settings.connect('changed::clock-right', () => this._syncClock()),
         ];
-        this._syncBlur();
-        this._syncClock();
 
-        // Manifesto ausente (CLI não instalado ou desinstalado): não há o que reconciliar.
+        // O CLI manda: se o terminal aplicou outra variante, a extensão a adota (sem reaplicar nem
+        // disparar o apply). Manifesto ausente (CLI não instalado ou desinstalado) = nada a reconciliar.
         const manifest = this._readManifest();
-        if (manifest && manifest.applied !== this._variant())
+        if (manifest?.applied && manifest.applied !== this._variant() && VARIANTS.some(v => v.id === manifest.applied)) {
+            GObject.signal_handler_block(this._settings, this._variantSignal);
+            this._settings.set_string('variant', manifest.applied);
+            GObject.signal_handler_unblock(this._settings, this._variantSignal);
+        }
+
+        if (!this._loadTheme())
+            return;
+        this._decorate();
+        if (manifest && !manifest.applied)
             this._apply(this._variant(), false);
     }
 
     disable() {
         this._cancellable?.cancel();
         this._cancellable = null;
+        this._pending = null;
         for (const id of this._signals)
             this._settings.disconnect(id);
         this._signals = [];
@@ -67,6 +82,11 @@ class GlassThemeExtension {
         this._themeLoaded = false;
         this._prevStylesheet = null;
         this._settings = null;
+    }
+
+    _decorate() {
+        this._syncBlur();
+        this._syncClock();
     }
 
     _variant() {
@@ -89,7 +109,9 @@ class GlassThemeExtension {
     _loadTheme() {
         const path = this._cssPath(this._variant());
         if (!path || !GLib.file_test(path, GLib.FileTest.EXISTS)) {
-            Main.notify('Glass', 'Tema não instalado. Rode: glass-theme install');
+            if (!_warnedMissing)
+                Main.notify('Glass', 'Tema não instalado. Rode: glass-theme install');
+            _warnedMissing = true;
             return false;
         }
         Main.setThemeStylesheet(path);
@@ -108,40 +130,65 @@ class GlassThemeExtension {
     }
 
     _onVariantChanged() {
-        if (!this._apply(this._variant(), true))
-            this._loadTheme();
+        if (this._apply(this._variant(), true))
+            return;
+        if (this._loadTheme())
+            this._decorate(); // idempotente; cobre o tema instalado depois do enable()
     }
 
     // glass-theme apply <id>, sem bloquear o Shell. Falso se não houve subprocesso (NO_APPLY).
+    // Um apply por vez: pedidos que chegam enquanto um roda viram um só (o último), e só o último
+    // recarrega o CSS ou avisa; o resultado do que ficou velho é descartado.
     _apply(id, reloadAfter) {
         if (NO_APPLY)
             return false;
+        this._pending = {id, reloadAfter};
+        if (!this._running)
+            this._runPending();
+        return true;
+    }
+
+    _runPending() {
+        const {id, reloadAfter} = this._pending;
+        this._pending = null;
+        this._running = true;
+        const done = () => {
+            this._running = false;
+            if (this._pending) {
+                this._runPending();
+                return false;
+            }
+            return !!this._settings; // falso depois do disable()
+        };
         try {
-            const proc = new Gio.Subprocess({
-                argv: [CLI, 'apply', id],
-                flags: Gio.SubprocessFlags.STDERR_PIPE,
-            });
+            const proc = new Gio.Subprocess({argv: [CLI, 'apply', id], flags: Gio.SubprocessFlags.STDERR_PIPE});
             proc.init(this._cancellable);
             proc.communicate_utf8_async(null, this._cancellable, (p, res) => {
                 try {
                     const [, , stderr] = p.communicate_utf8_finish(res);
-                    if (!this._settings)
+                    if (!done())
                         return;
                     if (p.get_successful()) {
                         if (reloadAfter)
-                            this._loadTheme();
+                            this._loadTheme() && this._decorate();
                     } else {
-                        Main.notify('Glass', stderr.trim() || 'glass-theme apply falhou');
+                        this._warnError(stderr.trim() || 'glass-theme apply falhou');
                     }
                 } catch (e) {
-                    if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        Main.notify('Glass', e.message);
+                    if (done() && !e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+                        this._warnError(e.message);
                 }
             });
         } catch (e) {
-            Main.notify('Glass', `Não consegui rodar glass-theme: ${e.message}`);
+            done();
+            this._warnError(`Não consegui rodar glass-theme: ${e.message}`);
         }
-        return true;
+    }
+
+    _warnError(msg) {
+        if (!_warnedError)
+            Main.notify('Glass', msg);
+        _warnedError = true;
     }
 
     _syncBlur() {
@@ -182,6 +229,10 @@ class GlassThemeExtension {
                 });
             return;
         }
+        // Com o pop-cosmic ativo, quem posiciona o relógio (e o banner) é ele, via
+        // clock-alignment, que o CLI grava; mover à mão quebra o banner e o indicatorPad (R21).
+        if (Main.extensionManager.lookup('pop-cosmic@system76.com')?.state === ExtensionUtils.ExtensionState.ENABLED)
+            return;
         const container = Main.panel.statusArea.dateMenu?.container;
         const parent = container?.get_parent();
         if (!parent)

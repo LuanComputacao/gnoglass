@@ -14,7 +14,11 @@ KEYS = {'gtk': '/org/gnome/desktop/interface/gtk-theme',
         'scheme': '/org/gnome/desktop/interface/color-scheme',
         'buttons': '/org/gnome/desktop/wm/preferences/button-layout',
         # Cosmic Dock/Dash to Dock: com cor própria ele pinta o fundo inline e esconde o vidro do tema.
-        'dock': '/org/gnome/shell/extensions/dash-to-dock/custom-background-color'}
+        'dock': '/org/gnome/shell/extensions/dash-to-dock/custom-background-color',
+        # pop-shell grava a cor da borda da janela ativa inline; só essa chave a muda (R20).
+        'hint': '/org/gnome/shell/extensions/pop-shell/hint-color-rgba',
+        # Com o pop-cosmic ativo, é ele quem posiciona o relógio (e o banner); a extensão não mexe (R21).
+        'clock': '/org/gnome/shell/extensions/pop-cosmic/clock-alignment'}
 SCHEMA_KEYS = {'gtk': ('org.gnome.desktop.interface', 'gtk-theme'),
                'scheme': ('org.gnome.desktop.interface', 'color-scheme'),
                'buttons': ('org.gnome.desktop.wm.preferences', 'button-layout')}
@@ -167,6 +171,25 @@ def flatpak_override(p, m, theme):
         kf.write(fh, space_around_delimiters=False)
 
 
+def backup_key(m, key):
+    """Chave nova num manifesto de instalação anterior: guarda o valor atual antes de gravar."""
+    m['dconf'].setdefault(key, sh('dconf', 'read', key).strip() or None)
+
+
+def pop_cosmic_present(p):
+    sysdir = Path(os.environ.get('GLASS_THEME_SYSTEM_EXT_DIR') or '/usr/share/gnome-shell/extensions')
+    return any((d / 'pop-cosmic@system76.com').is_dir() for d in (sysdir, p['data'] / 'gnome-shell' / 'extensions'))
+
+
+def selected_rgb(p, v):
+    """'rgb(R,G,B)' de selected_bg (colors.json do tema instalado); sem ele, o accent da paleta."""
+    try:
+        hexcolor = json.loads((p['themes'] / v['dir'] / 'colors.json').read_text())['selected_bg']
+    except (OSError, KeyError, ValueError):
+        hexcolor = v['accent']
+    return "'rgb(%d,%d,%d)'" % tuple(int(hexcolor.lstrip('#')[i:i + 2], 16) for i in (0, 2, 4))
+
+
 def cmd_apply(vid):
     need_tools()
     p = paths()
@@ -195,7 +218,15 @@ def cmd_apply(vid):
     scheme = 'prefer-dark' if v['mode'] == 'dark' else 'default'
     for key, val in (('gtk', v['dir']), ('scheme', scheme), ('buttons', BUTTON_LAYOUT.strip("'"))):
         sh('gsettings', 'set', *SCHEMA_KEYS[key], val)
-    sh('dconf', 'write', KEYS['dock'], 'false')  # dconf, não gsettings: funciona sem o schema do dock
+    # dconf, não gsettings: funciona sem os schemas do dock e do pop-shell
+    writes = [(KEYS['dock'], 'false'), (KEYS['hint'], selected_rgb(p, v))]
+    if pop_cosmic_present(p):
+        writes.append((KEYS['clock'], "'RIGHT'"))
+    for key, val in writes:
+        backup_key(m, key)
+    write_manifest(p, m)  # backup gravado antes de qualquer escrita
+    for key, val in writes:
+        sh('dconf', 'write', key, val)
     if m.get('flatpak_global') is not None:
         flatpak_override(p, m, v['dir'])
     m['applied'] = vid
