@@ -1,0 +1,50 @@
+# VMs descartáveis para os testes do glass-theme
+
+Duas VMs QEMU/KVM com GNOME real (Wayland, login automático), para o que o host não cobre:
+widget-factory reais, `sassc` real e o Shell 43/44.
+
+| VM | Sistema | GNOME | ssh (127.0.0.1) | VNC (127.0.0.1) |
+|---|---|---|---|---|
+| `f44` | Fedora 38 Cloud (EOL: repositórios no archive) | 44 | 2244 | :44 (5944) |
+| `deb43` | Debian 12 genericcloud | 43 | 2243 | :43 (5943) |
+
+Tudo mora em `/media/luancomputacao/workspace/glass-vm/` (`GLASS_VM_ROOT` muda). Nada usa `/tmp`; antes de cada
+download ou imagem os scripts abortam se sobrariam menos de 4 GB livres. Nada escuta fora de localhost.
+
+## Criar (uma vez por VM, ~10 min)
+
+    bash tests/vm/setup.sh f44        # ou deb43
+
+Baixa a imagem oficial e confere o checksum, gera uma chave ssh nova (`id_glass`), provisiona pelo cloud-init
+(usuário `glass`, pacotes mínimos, GDM com login automático Wayland, sem bloqueio de tela) e deixa
+`<vm>-base.qcow2`. A imagem original fica em `dl-<vm>/`.
+
+## Rodar
+
+    bash tests/vm/run.sh f44 [pasta-do-repo]      # padrão: este repo
+
+Cada execução usa um overlay novo (apagado no fim). Copia o repo (sem `.git`, `dist`, `build`) e roda, como `glass`:
+`tests/build.sh` (sassc real), `test_palette.py`, `tests/run-cli-tests.sh`, `tests/gtk-shots.sh` (widget-factory
+reais) e `tests/prefs.sh`. Depois, na sessão real: `glass-theme install` + `apply macos-dark`, harness anexado à
+extensão, `systemctl restart gdm` (o login automático reabre a sessão) e uma captura (`screendump` via QMP) a cada
+`GGC-SHOT`. Resultado em `glass-vm/runs/<vm>-<data-hora>/` (`summary.txt`, `logs/`, `shots/`, `gtk-shots/`, `prefs/`).
+
+Variáveis: `GGC_THEMES=latte,macos-dark` limita o harness; `SESSION_TIMEOUT=240` (s, conta a partir da primeira linha
+do harness).
+
+O harness (`tests/harness/shell.js`) é ajustado só na cópia da VM (`session-prep.sh`): sem o ambiente isolado do
+`nested.sh`, sem os schemas do dock do Pop e com 0,5 s de pausa após cada `GGC-SHOT` (o screendump chega depois).
+
+Ajustes só do ambiente da VM: `GDK_BACKEND=x11` no `gtk-shots.sh` (com a sessão Wayland de pé o GTK abriria as
+janelas nela e o Xvfb sairia preto; o runner reprova capturas pretas) e kernel genérico no Debian (o kernel cloud
+não tem DRM, e sem `/dev/dri` o Shell não sobe).
+
+## Espiar e depurar
+
+    bash tests/vm/vm.sh f44 up | ssh | shot <arquivo.png> | down    # overlay de depuração
+    vncviewer 127.0.0.1:5944            # só enquanto uma execução está de pé
+
+## Apagar
+
+    rm glass-vm/<vm>-base.qcow2 glass-vm/dl-<vm>/*     # uma VM
+    rm -r glass-vm                                      # tudo

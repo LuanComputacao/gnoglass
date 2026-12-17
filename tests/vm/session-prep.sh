@@ -1,0 +1,45 @@
+#!/bin/bash
+# Roda DENTRO da VM, como glass, na pasta glass-theme/ copiada: instala e aplica o tema com o CLI, anexa o harness
+# na extensão instalada (como tests/nested.sh) e a habilita. O harness é ajustado só nesta cópia, para a sessão real:
+# sem o ambiente isolado do nested.sh, sem os schemas do dock do Pop, com pausa extra após cada GGC-SHOT.
+# env: GGC_THEMES=id1,id2 limita as variantes.
+set -eu
+cd ~/glass-theme
+export XDG_RUNTIME_DIR=/run/user/$(id -u)
+export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+UUID=glass-theme@luancomputacao
+EXT=~/.local/share/gnome-shell/extensions/$UUID
+[ -f tests/harness/shell.js ] || { echo "sem tests/harness/shell.js: nada a rodar"; exit 3; }
+bin/glass-theme install
+bin/glass-theme apply macos-dark
+bin/glass-theme status || true
+
+mkdir -p ~/ggc-work
+SIZE=1344x756
+convert -size $SIZE xc:'#11111b' \
+    -fill '#94e2d5' -draw 'ellipse 230,260 330,110 0,360' -fill '#cba6f7' -draw 'ellipse 690,430 430,120 0,360' \
+    -fill '#f5c2e7' -draw 'ellipse 1120,300 300,120 0,360' -fill '#89b4fa' -draw 'ellipse 420,640 280,80 0,360' \
+    -fill '#f38ba8' -draw 'ellipse 1000,620 220,70 0,360' -blur 0x80 -modulate 100,120 ~/ggc-work/bg-dark.png
+convert -size $SIZE xc:'#eff1f5' \
+    -fill '#89b4fa' -draw 'ellipse 230,250 330,120 0,360' -fill '#f5c2e7' -draw 'ellipse 1120,320 320,130 0,360' \
+    -fill '#cba6f7' -draw 'ellipse 690,520 420,110 0,360' -fill '#fab387' -draw 'ellipse 1050,680 260,70 0,360' \
+    -blur 0x90 ~/ggc-work/bg-light.png
+
+sed -i 's/^        _extension.enable();/        _extension.enable(); _testHarness();/' "$EXT/extension.js"
+grep -q '_testHarness();' "$EXT/extension.js" || { echo "não achei '_extension.enable();' em extension.js"; exit 1; }
+sed -e "s|GLib.getenv('GLASS_THEME_ISOLATED')|'vm'|" \
+    -e "s|GLib.getenv('GGC_WORK')|'$HOME/ggc-work'|" \
+    -e "s|GLib.getenv('XDG_STATE_HOME')|(GLib.getenv('XDG_STATE_HOME') \|\| '$HOME/.local/state')|" \
+    -e "s|^\( *const dock = \)new Gio.Settings({schema_id: 'org.gnome.shell.extensions.dash-to-dock'});|\1Gio.SettingsSchemaSource.get_default().lookup('org.gnome.shell.extensions.dash-to-dock', true) ? new Gio.Settings({schema_id: 'org.gnome.shell.extensions.dash-to-dock'}) : {set_boolean() {}, set_string() {}};|" \
+    -e "s|^\(    const shot = name => at(1300, () => log(\`GGC-SHOT \${name}\`)\));|    const shot = name => { at(1300, () => log(\`GGC-SHOT \${name}\`)); at(500, () => {}); };|" \
+    -e "s|^\( *at(300, () => Main.overview.hide());\)|\1 at(2500, () => {}); // llvmpipe: a animação de esconder é lenta|" \
+    -e "s|^    for (const id of ids) {|    at(1, () => Main.overview.hide()); at(3000, () => {}); // GNOME 44 abre a sessão na visão geral\n    for (const id of ids) {|" \
+    tests/harness/shell.js > ~/ggc-work/shell-vm.js
+[ -z "${GGC_THEMES:-}" ] || sed -i "s|GLib.getenv('GGC_THEMES')|'$GGC_THEMES'|" ~/ggc-work/shell-vm.js
+cat ~/ggc-work/shell-vm.js >> "$EXT/extension.js"
+diff <(cat tests/harness/shell.js) ~/ggc-work/shell-vm.js > ~/ggc-work/harness.diff || true
+grep -c 'dash-to-dock.*lookup\|at(500' ~/ggc-work/shell-vm.js
+
+gsettings set org.gnome.shell enabled-extensions "['$UUID']"
+gsettings set org.gnome.shell disable-user-extensions false
+gsettings get org.gnome.shell enabled-extensions

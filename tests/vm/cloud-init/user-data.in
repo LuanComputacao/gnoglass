@@ -1,0 +1,20 @@
+#cloud-config
+# Modelo: setup.sh substitui os marcadores PUBKEY, VM e SCRIPT (o glass-provision.sh, indentado).
+hostname: glass-@VM@
+users:
+  - name: glass
+    gecos: Glass test user
+    shell: /bin/bash
+    groups: [systemd-journal]
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: true
+    ssh_authorized_keys:
+      - @PUBKEY@
+ssh_pwauth: false
+write_files:
+  - path: /usr/local/sbin/glass-provision.sh
+    permissions: '0755'
+    content: |
+@SCRIPT@
+runcmd:
+  - [bash, -c, "/usr/local/sbin/glass-provision.sh > /var/log/glass-provision.log 2>&1 || echo FAILED >> /var/log/glass-provision.log"]

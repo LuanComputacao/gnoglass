@@ -1,0 +1,28 @@
+# Parte comum (sourced pelos provision.sh de cada distro): sessão automática do usuário glass.
+# Login automático Wayland, sem bloqueio de tela nem idle, tudo no dconf DA VM.
+glass_gnome_config() { # <caminho do daemon.conf do GDM>
+    mkdir -p "$(dirname "$1")" /etc/dconf/profile /etc/dconf/db/local.d
+    cat > "$1" <<CONF
+[daemon]
+WaylandEnable=true
+AutomaticLoginEnable=true
+AutomaticLogin=glass
+CONF
+    printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
+    cat > /etc/dconf/db/local.d/00-glass <<CONF
+[org/gnome/desktop/screensaver]
+lock-enabled=false
+idle-activation-enabled=false
+[org/gnome/desktop/session]
+idle-delay=uint32 0
+[org/gnome/settings-daemon/plugins/power]
+sleep-inactive-ac-type='nothing'
+sleep-inactive-battery-type='nothing'
+[org/gnome/desktop/lockdown]
+disable-lock-screen=true
+[org/gnome/shell]
+welcome-dialog-last-shown-version='999'
+CONF
+    dconf update
+    systemctl set-default graphical.target
+}

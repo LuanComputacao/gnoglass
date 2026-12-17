@@ -1,0 +1,86 @@
+# Funções comuns de tests/vm. Use com: source "$(dirname "$0")/lib.sh"; vm_config <f44|deb43>
+VMROOT=${GLASS_VM_ROOT:-/media/luancomputacao/workspace/glass-vm}
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# A raiz do host está cheia: nada vai para /tmp nem /var/tmp.
+mkdir -p "$VMROOT/tmp"
+export TMPDIR=$VMROOT/tmp
+QEMU_IMG=$(command -v qemu-img || echo "$HOME/Android/Sdk/emulator/qemu-img")
+KEY=$VMROOT/id_glass
+MIN_FREE_GB=4
+
+die() { echo "ERRO: $*" >&2; exit 1; }
+
+# need_space <GB que o próximo passo deve usar>: aborta se sobrariam menos de $MIN_FREE_GB livres.
+need_space() {
+    local free_mb
+    free_mb=$(df -BM --output=avail "$VMROOT" | tail -1 | tr -dc 0-9)
+    [ $((free_mb - $1 * 1024)) -ge $((MIN_FREE_GB * 1024)) ] ||
+        die "só há $((free_mb / 1024)) GB livres em $VMROOT; o passo usa ~$1 GB e devem sobrar $MIN_FREE_GB GB"
+}
+
+vm_config() {
+    VM=$1
+    case $VM in
+    f44)
+        PORT=2244 VNC=44 DISK=12G NEED_GB=5
+        IMG_FILE=Fedora-Cloud-Base-38-1.6.x86_64.qcow2
+        BASE_URL=https://archives.fedoraproject.org/pub/archive/fedora/linux/releases/38/Cloud/x86_64/images
+        SUMS_FILE=Fedora-Cloud-38-1.6-x86_64-CHECKSUM ;;
+    deb43)
+        PORT=2243 VNC=43 DISK=10G NEED_GB=5
+        IMG_FILE=debian-12-genericcloud-amd64.qcow2
+        BASE_URL=https://cloud.debian.org/images/cloud/bookworm/latest
+        SUMS_FILE=SHA512SUMS ;;
+    *) die "VM desconhecida: ${1:-} (use f44 ou deb43)" ;;
+    esac
+    DL=$VMROOT/dl-$VM BASE=$VMROOT/$VM-base.qcow2
+    SOCK=$VMROOT/$VM.qmp PIDF=$VMROOT/$VM.pid SERIAL=$VMROOT/$VM-serial.log
+}
+
+vm_ssh() {
+    ssh -i "$KEY" -p "$PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+        -o LogLevel=ERROR -o ConnectTimeout=5 -o ServerAliveInterval=15 glass@127.0.0.1 "$@"
+}
+vm_rsync() { # args do rsync; use "vm:" como prefixo do lado remoto
+    rsync -az -e "ssh -i $KEY -p $PORT -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR" \
+        "${@/#vm:/glass@127.0.0.1:}"
+}
+
+# vm_start <disco.qcow2> [seed.iso]: tudo escuta só em 127.0.0.1.
+vm_start() {
+    [ -e "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null && die "$VM já está rodando (pid $(cat "$PIDF"))"
+    rm -f "$SOCK" "$PIDF"
+    local seed=()
+    [ -n "${2:-}" ] && seed=(-drive "file=$2,if=virtio,format=raw,readonly=on")
+    qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 6G \
+        -drive "file=$1,if=virtio,format=qcow2,discard=unmap" "${seed[@]}" \
+        -device virtio-vga,xres=1344,yres=756 \
+        -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$PORT-:22" -device virtio-net-pci,netdev=n0 \
+        -qmp "unix:$SOCK,server,nowait" -display none -vnc "127.0.0.1:$VNC" \
+        -serial "file:$SERIAL" -pidfile "$PIDF" -daemonize
+}
+
+vm_wait_ssh() { # timeout em segundos
+    local i
+    for ((i = 0; i < $1; i += 3)); do
+        vm_ssh true 2>/dev/null && return 0
+        sleep 3
+    done
+    return 1
+}
+
+vm_stop() { # desligamento limpo (ssh), depois força via QMP
+    [ -e "$PIDF" ] || return 0
+    local pid i; pid=$(cat "$PIDF")
+    kill -0 "$pid" 2>/dev/null || { rm -f "$PIDF" "$SOCK"; return 0; }
+    [ "${1:-}" = clean ] && { vm_ssh 'sudo poweroff' 2>/dev/null || true; for ((i = 0; i < 60; i++)); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done; }
+    kill -0 "$pid" 2>/dev/null && { python3 -I "$HERE/qmp.py" "$SOCK" quit 2>/dev/null || kill "$pid"; sleep 1; }
+    rm -f "$PIDF" "$SOCK"
+}
+
+# vm_shot <arquivo.png>: screendump via QMP (PPM no QEMU 6.2) convertido para PNG.
+vm_shot() {
+    local ppm; ppm=$(mktemp "$TMPDIR/shot.XXXXXX.ppm")
+    python3 -I "$HERE/qmp.py" "$SOCK" screendump "$ppm" && convert "$ppm" "$1"
+    local rc=$?; rm -f "$ppm"; return $rc
+}
