@@ -48,5 +48,18 @@ class PaletteTest(unittest.TestCase):
         self.assertGreaterEqual(palette.contrast('#ffffff', json.loads(out)['selected_bg']), 4.5)
 
 
+    def test_cli_contract(self):
+        cli = [sys.executable, str(ROOT / 'tools/palette.py')]
+        ids = subprocess.run(cli + ['ids'], capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(ids, IDS)
+        mode = subprocess.run(cli + ['get', 'macos-dark', 'mode'], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(mode, 'dark\n')
+        bad = subprocess.run(cli + ['json', 'nope'], capture_output=True, text=True)
+        self.assertEqual(bad.returncode, 3)
+        self.assertIn('variante desconhecida: nope', bad.stderr)
+        scss = palette.scss(palette.load()[0])
+        for var in ('base', 'mantle', 'crust', 'text', 'subtext', 'dim_fg', 'accent', 'on_accent', 'selected_bg'):
+            self.assertIn(f'$glass_{var}:', scss)
+
 if __name__ == '__main__':
     unittest.main()

@@ -43,7 +43,9 @@ def _push(color, target, fixed, step):
     t = 0.0
     while contrast(color if t == 0 else _mix(color, target, t), fixed) < AA and t < 1:
         t = min(1.0, t + step)
-    return color if t == 0 else _mix(color, target, t)
+    out = color if t == 0 else _mix(color, target, t)
+    assert contrast(out, fixed) >= AA, f'{color} não chega a 4,5 contra {fixed}'
+    return out
 
 
 def derive(v):
