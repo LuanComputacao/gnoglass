@@ -353,7 +353,8 @@ function _testHarness() {
     frames(3);
     at(300, () => {
         const ef = e._corners._windows.get(actorOf('x11')).effect;
-        check(ef.applied && ef.applied !== stable.ap && Math.abs(ef.applied[2] - 7) < 0.01, `uniforms não reescritos com o raio novo (applied ${ef.applied})`);
+        check(ef.applied && ef.applied !== stable.ap, `uniforms não reescritos com o raio novo (applied ${ef.applied})`);
+        shapeOk('x11', 'N5 raio7'); // o raio aplicado é 7 x escala / k (14 num X11 em escala 2), não 7
         e._settings.set_int('corner-radius', 12);
     });
     frames(3);
