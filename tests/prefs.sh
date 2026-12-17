@@ -5,6 +5,7 @@
 # pop-cosmic vem de pastas de teste (GLASS_THEME_SYSTEM_EXT_DIR e XDG_DATA_HOME), não do host.
 set -u
 cd "$(dirname "$0")/.."
+export GIO_USE_VFS=local GVFS_DISABLE_FUSE=1  # nenhum gvfsd ativado (sobrevivia ao fim do teste)
 for bin in gjs xvfb-run glib-compile-schemas; do command -v "$bin" >/dev/null || { echo "falta: $bin" >&2; exit 1; }; done
 WORK=$(mktemp -d /tmp/glass-prefs.XXXXXX); trap 'rm -rf "$WORK"' EXIT
 OUT=${1:-$WORK/prefs}

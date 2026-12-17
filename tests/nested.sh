@@ -23,6 +23,7 @@ export XDG_CONFIG_HOME=$ROOT/config XDG_DATA_HOME=$ROOT/share XDG_STATE_HOME=$RO
 export XDG_CACHE_HOME=$ROOT/cache GGC_WORK=$ROOT
 export GLASS_THEME_THEMES_DIR=$PWD/dist GLASS_THEME_NO_APPLY=1 GLASS_THEME_ISOLATED=$ROOT
 export REAL_BUS=${DBUS_SESSION_BUS_ADDRESS:-}
+export GIO_USE_VFS=local GVFS_DISABLE_FUSE=1  # sem gvfsd no barramento de teste (sobrevivia ao fim do teste)
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME" "$ROOT/shots"
 
 # 2. Fundos desfocados (claro e escuro) atrás do Shell, para ver a translucidez.
@@ -47,6 +48,7 @@ cat "$HARNESS" >> "$EXT/extension.js"
 
 # 4. Shell aninhado na sessão D-Bus própria. O bash -c confere o isolamento antes de gravar qualquer chave.
 LOG=$ROOT/shell.log
+set -m  # grupo de processos próprio: o trap encerra também o que o barramento de teste ativou
 dbus-run-session -- bash -c '
     set -e
     [ "$DBUS_SESSION_BUS_ADDRESS" != "$REAL_BUS" ] || { echo "ABORTADO: barramento D-Bus real" >&2; exit 1; }
@@ -63,7 +65,8 @@ dbus-run-session -- bash -c '
     MUTTER_DEBUG_DUMMY_MODE_SPECS=1344x756 exec gnome-shell --nested --wayland
 ' > "$LOG" 2>&1 &
 SPID=$!
-trap 'pkill -P $SPID 2>/dev/null; kill $SPID 2>/dev/null' EXIT
+set +m
+trap 'kill -- -$SPID 2>/dev/null' EXIT INT TERM
 
 # 5. Uma captura por marcador, até GGC-DONE (ou 5 min).
 WID=; n=0

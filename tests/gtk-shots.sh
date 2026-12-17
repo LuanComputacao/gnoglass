@@ -4,6 +4,7 @@
 # uso: tests/gtk-shots.sh [saída=/tmp/glass-shots]
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export GIO_USE_VFS=local GVFS_DISABLE_FUSE=1  # nenhum gvfsd ativado (sobrevivia ao fim do teste)
 OUT=${1:-/tmp/glass-shots}; mkdir -p "$OUT"
 for b in xvfb-run import xdotool; do command -v $b >/dev/null || { echo "falta: $b (xvfb, imagemagick, xdotool)"; exit 2; }; done
 if command -v gtk3-widget-factory >/dev/null && command -v gtk4-widget-factory >/dev/null; then

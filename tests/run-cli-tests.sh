@@ -3,6 +3,7 @@
 # (logo, dconf e Flatpak próprios). Nunca toca o sistema real. Cada teste cria o próprio HOME dentro de $ROOT.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export GIO_USE_VFS=local GVFS_DISABLE_FUSE=1  # nenhum gvfsd ativado (sobrevivia ao fim do teste)
 ROOT=$(mktemp -d /tmp/glass-cli-test.XXXXXX)
 trap 'rm -rf "$ROOT"' EXIT
 export HOME=$ROOT/home XDG_CONFIG_HOME=$ROOT/home/.config XDG_DATA_HOME=$ROOT/home/.local/share \
