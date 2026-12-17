@@ -92,6 +92,25 @@ function _testHarness() {
     const NEEDED = ['gtk3', 'gtk4', 'x11'];
     const corners = () => global.get_window_actors().filter(a => a.get_children().some(c => c.get_effect?.('glass-corners')));
     const effectsOn = label => !!actorOf(label)?.get_children().some(c => c.get_effect?.('glass-corners'));
+    // A forma aplicada tem de bater com a geometria real em px de palco, em qualquer escala (sem números fixos de 1x):
+    // área = buffer_rect, deslocamento = frame - buffer, e a superfície pintada (transformada) ocupa essa área.
+    const shapeOk = (label, tag) => {
+        const a = actorOf(label), w = a?.meta_window, entry = e._corners?._windows.get(a);
+        if (!entry?.shape) {
+            check(false, `${tag} ${label}: sem forma aplicada`);
+            return;
+        }
+        const b = w.get_buffer_rect(), f = w.get_frame_rect(), sh = entry.shape;
+        const [tw, th] = entry.surface.get_transformed_size();
+        const scale = Meta.is_wayland_compositor() ? 1 : global.display.get_monitor_scale(w.get_monitor());
+        const radius = Math.min(e._settings.get_int('corner-radius') * scale, f.width / 2, f.height / 2);
+        const near = (x, y) => Math.abs(x - y) <= 1;
+        log(`GGC-SHAPE ${tag} ${label} forma ${sh.map(Math.round)} buffer ${rect(b)} superfície(palco) ${Math.round(tw)}x${Math.round(th)} superfície(própria) ${entry.surface.get_size().map(Math.round)} escala ${scale} wayland ${Meta.is_wayland_compositor()}`);
+        check(near(sh[0], b.width) && near(sh[1], b.height), `${tag} ${label}: área da máscara ${sh[0]}x${sh[1]} != buffer ${b.width}x${b.height}`);
+        check(near(tw, sh[0]) && near(th, sh[1]), `${tag} ${label}: superfície em px de palco ${tw}x${th} != área da máscara`);
+        check(near(sh[3], f.x - b.x) && near(sh[4], f.y - b.y) && near(sh[5], f.width) && near(sh[6], f.height), `${tag} ${label}: quadro da máscara fora do frame_rect`);
+        check(near(sh[2], radius), `${tag} ${label}: raio ${sh[2]}, esperava ${radius}`);
+    };
     const logRects = tag => {
         for (const label of NEEDED) {
             const w = winOf(label);
@@ -164,7 +183,11 @@ function _testHarness() {
         });
         for (const label of NEEDED) {
             at(300, () => only(label));
-            at(1000, () => logRects(`${state}-${label}`));
+            at(1000, () => {
+                logRects(`${state}-${label}`);
+                if (state === 'on')
+                    shapeOk(label, 'on');
+            });
             shot(`${state}-${label}`);
         }
     }
@@ -185,6 +208,11 @@ function _testHarness() {
         logRects('desmaximizada');
     });
     shot('unmaximized');
+    // Meia tela (só maximizada na vertical, como o tiling): também sem máscara.
+    at(300, () => winOf('x11').maximize(Meta.MaximizeFlags.VERTICAL));
+    at(1500, () => check(!effectsOn('x11'), 'x11 maximizada na vertical (meia tela) ainda com máscara'));
+    at(300, () => winOf('x11').unmaximize(Meta.MaximizeFlags.VERTICAL));
+    at(1500, () => check(effectsOn('x11'), 'x11 fora da meia tela sem máscara'));
     // Tela cheia.
     at(300, () => only('gtk3'));
     at(1000, () => winOf('gtk3').make_fullscreen());
@@ -197,8 +225,21 @@ function _testHarness() {
     at(300, () => { only('x11'); e._settings.set_int('corner-radius', 24); });
     shot('r24');
     at(300, () => e._settings.set_int('corner-radius', 12));
+    // corner-radius=0 remove o efeito; outro valor atualiza a forma.
+    at(300, () => e._settings.set_int('corner-radius', 0));
+    at(300, () => check(!effectsOn('x11') && corners().length === 0, `corner-radius=0: ${corners().length} janelas ainda com máscara`));
+    at(300, () => e._settings.set_int('corner-radius', 7));
+    at(300, () => {
+        check(effectsOn('x11'), 'corner-radius=7: máscara não voltou');
+        shapeOk('x11', 'raio7');
+        e._settings.set_int('corner-radius', 12);
+    });
+    at(300, () => shapeOk('x11', 'raio12'));
     at(300, () => winOf('x11').move_resize_frame(true, 340, 100, 700, 420));
-    at(1000, () => logRects('redimensionada'));
+    at(1000, () => {
+        logRects('redimensionada');
+        shapeOk('x11', 'redimensionada');
+    });
     shot('resized');
 
     // Pop Shell: a borda de foco é outro ator (fora da janela), que a máscara não corta. Com o raio padrão (5) e com um
@@ -269,6 +310,63 @@ function _testHarness() {
             check(on <= 1.2 * off, `desempenho: mediana com máscara ${on.toFixed(0)} ms > 120% da sem máscara ${off.toFixed(0)} ms`);
         });
     }
+
+    // --- janela que redesenha o tempo todo (o FBO do efeito é refeito a cada quadro) ----------------------------------------
+    if (!GLib.getenv('GGC_FPS_INFO') && gallery('3.0')) {
+        const anim = {on: [], off: [], cpu: {on: [], off: []}};
+        at(300, () => { pids.anim = spawn(gallery('3.0').concat('animate'), gtkEnv); });
+        wait(() => winOf('anim'), 'janela animada aberta');
+        at(500, () => { only('anim'); winOf('anim').move_resize_frame(true, 100, 60, 900, 560); });
+        const round = on => {
+            let samples = [], cpu = [], last = 0, t0 = 0, ids = [];
+            at(300, () => e._settings.set_boolean('round-windows', on));
+            at(1500, () => {
+                ids = [global.stage.connect('before-paint', () => { t0 = GLib.get_monotonic_time(); }),
+                    global.stage.connect('after-paint', () => {
+                        const t = GLib.get_monotonic_time();
+                        if (last && t - last < 100000)
+                            samples.push(t - last);
+                        if (t0)
+                            cpu.push(t - t0);
+                        last = t;
+                    })];
+            });
+            at(3000, () => {
+                ids.forEach(id => global.stage.disconnect(id));
+                const ms60 = samples.slice(0, 60).reduce((x, y) => x + y, 0) / 1000;
+                const medCpu = [...cpu].sort((x, y) => x - y)[cpu.length >> 1] / 1000;
+                check(samples.length >= 60, `janela animada ${on ? 'com' : 'sem'} máscara: só ${samples.length} intervalos`);
+                anim[on ? 'on' : 'off'].push(ms60);
+                anim.cpu[on ? 'on' : 'off'].push(medCpu);
+                log(`GGC-ANIM ${on ? 'com' : 'sem'} máscara: 60 quadros em ${ms60.toFixed(0)} ms (${samples.length} intervalos; mediana pintura ${medCpu.toFixed(2)} ms)`);
+            });
+        };
+        for (let i = 0; i < 3; i++) {
+            round(false);
+            round(true);
+        }
+        at(100, () => {
+            const med = a => [...a].sort((x, y) => x - y)[1];
+            const off = med(anim.off), on = med(anim.on);
+            log(`GGC-ANIMMED sem=${off.toFixed(0)} ms (${anim.off.map(x => x.toFixed(0))}) com=${on.toFixed(0)} ms (${anim.on.map(x => x.toFixed(0))}) razão=${(on / off).toFixed(3)} pintura sem=${med(anim.cpu.off).toFixed(2)} (${anim.cpu.off.map(x => x.toFixed(2))}) com=${med(anim.cpu.on).toFixed(2)} (${anim.cpu.on.map(x => x.toFixed(2))}) ms`);
+            check(on <= 1.2 * off, `janela animada: mediana com máscara ${on.toFixed(0)} ms > 120% da sem máscara ${off.toFixed(0)} ms`);
+        });
+    }
+
+    // --- fechar uma janela mascarada: _untrack roda sobre um ator em destruição ---------------------------------------------
+    let tracked = 0;
+    at(300, () => e._settings.set_boolean('round-windows', true));
+    at(300, () => {
+        tracked = e._corners._windows.size;
+        const victim = procs.find(p => Number(p.get_identifier()) === pids.extra[0]);
+        log(`GGC-INFO fechando uma janela mascarada (${tracked} acompanhadas)`);
+        victim.force_exit();
+    });
+    wait(() => e._corners._windows.size === tracked - 1, 'janela fechada sai do RoundedCorners');
+    at(500, () => {
+        log(`GGC-INFO janela fechada: ${e._corners._windows.size} acompanhadas`);
+        check(!global.get_window_actors().some(a => a.meta_window.get_pid() === pids.extra[0]), 'a janela fechada ainda tem ator');
+    });
 
     // --- ciclo enable/disable e limpeza -------------------------------------------------------------------
     at(300, () => e._settings.set_boolean('round-windows', true));

@@ -13,7 +13,7 @@ const RoundedMaskEffect = GObject.registerClass({GTypeName: 'GlassThemeWindowMas
 class RoundedMaskEffect extends Shell.GLSLEffect {
     vfunc_build_pipeline() {
         this.add_glsl_snippet(Shell.SnippetHook.FRAGMENT,
-            'uniform vec3 area;\nuniform vec4 frame;\n', // largura e altura do ator, raio; x, y, largura, altura do quadro (px)
+            'uniform vec3 area;\nuniform vec4 frame;\n', // largura e altura do buffer, raio; x, y, largura, altura do quadro (todos em px de palco)
             'vec2 p = cogl_tex_coord_in[0].xy * area.xy - frame.xy;\n' +
             'vec2 half_size = frame.zw * 0.5;\n' +
             'vec2 q = abs(p - half_size) - (half_size - area.z);\n' +
@@ -25,7 +25,9 @@ class RoundedMaskEffect extends Shell.GLSLEffect {
             // O recorte mostraria o fundo sem sombra: no lugar dele vai a sombra do GTK logo fora da quina do quadro.
             'vec2 dir = sign(p - half_size);\n' +
             'vec2 near = (frame.xy + half_size + dir * (half_size + 1.0)) / area.xy;\n' +
-            'cogl_color_out = mix(cogl_color_out, texture2D(cogl_sampler0, near), cut);\n',
+            // Fora de [0,1] (janela sem sombra nenhuma) não há sombra: transparente, sem depender do wrap mode.
+            'vec4 shadow = (near == clamp(near, 0.0, 1.0)) ? texture2D(cogl_sampler0, near) : vec4(0.0);\n' +
+            'cogl_color_out = mix(cogl_color_out, shadow, cut);\n',
             false);
     }
 
@@ -71,7 +73,7 @@ var RoundedCorners = class RoundedCorners {
         const surface = actor.get_first_child();
         if (!surface)
             return;
-        const entry = {win, surface, effect: null, ids: []};
+        const entry = {win, surface, effect: null, shape: null, ids: []};
         const update = () => this._update(actor);
         for (const [obj, names] of [[win, ['size-changed', 'notify::maximized-horizontally', 'notify::maximized-vertically', 'notify::fullscreen']],
             [surface, ['notify::size']]])
@@ -109,9 +111,13 @@ var RoundedCorners = class RoundedCorners {
         const {win, surface} = entry;
         const frame = win.get_frame_rect();
         const buffer = win.get_buffer_rect();
-        const radius = Math.min(this._settings.get_int('corner-radius'), frame.width / 2, frame.height / 2);
-        const flat = (win.maximized_horizontally && win.maximized_vertically) || win.fullscreen || radius < 1;
+        // No X11 o palco está em px físicos: o raio acompanha a escala do monitor. No Wayland o palco é lógico.
+        const scale = Meta.is_wayland_compositor() ? 1 : global.display.get_monitor_scale(win.get_monitor());
+        const radius = Math.min(this._settings.get_int('corner-radius') * scale, frame.width / 2, frame.height / 2);
+        // Qualquer estado maximizado (inclusive meia tela) e tela cheia ficam sem máscara.
+        const flat = win.maximized_horizontally || win.maximized_vertically || win.fullscreen || radius < 1;
         if (flat) {
+            entry.shape = null;
             this._removeEffect(entry);
             return;
         }
@@ -119,7 +125,10 @@ var RoundedCorners = class RoundedCorners {
             entry.effect = new RoundedMaskEffect({name: 'glass-corners'});
             surface.add_effect(entry.effect);
         }
-        const [w, h] = surface.get_size();
-        entry.effect.setShape(w, h, radius, [frame.x - buffer.x, frame.y - buffer.y, frame.width, frame.height]);
+        // Tudo em px de palco: as coordenadas de textura 0..1 cobrem a superfície, que ocupa o buffer_rect. Com escala 2 no
+        // Wayland o Mutter escala a superfície por um child transform, então surface.get_size() (unidades da superfície)
+        // não serve; o buffer_rect, como o frame_rect, já vem em px de palco.
+        entry.shape = [buffer.width, buffer.height, radius, frame.x - buffer.x, frame.y - buffer.y, frame.width, frame.height];
+        entry.effect.setShape(entry.shape[0], entry.shape[1], radius, entry.shape.slice(3));
     }
 };

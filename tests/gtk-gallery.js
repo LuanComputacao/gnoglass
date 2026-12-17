@@ -1,5 +1,5 @@
 // Galeria mínima para capturas do tema (usada por tests/gtk-shots.sh quando não há widget-factory).
-// uso: gjs tests/gtk-gallery.js 3.0|4.0 [square]   (square: sem barra de título nem decoração, janela de quinas quadradas)
+// uso: gjs tests/gtk-gallery.js 3.0|4.0 [square|animate]   (square: sem barra de título nem decoração, quinas quadradas; animate: redesenha a janela inteira a cada quadro)
 const ver = ARGV[0] || '3.0';
 imports.gi.versions.Gtk = ver;
 const { Gtk, GLib } = imports.gi;
@@ -93,6 +93,7 @@ if (G4) { body.append(list); body.append(nb); } else { body.pack_start(list, fal
 if (G4) win.set_child(body); else win.add(body);
 
 entry.select_region(0, 5);
+if (ARGV[1] === 'animate') win.add_tick_callback(() => { pb.set_fraction((GLib.get_monotonic_time() % 2e6) / 2e6); win.queue_draw(); return GLib.SOURCE_CONTINUE; });
 const loop = new GLib.MainLoop(null, false);
 if (G4) {
   win.connect('close-request', () => { loop.quit(); return false; });
