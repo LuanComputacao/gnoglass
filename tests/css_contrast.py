@@ -50,7 +50,7 @@ def effective_bg(rs, named, sel_re, bg):
     for sel, body in rs:
         if any(re.fullmatch(sel_re, s.strip()) for s in sel.split(',')):
             c = decl(body, 'background-color')
-            out = parse_color(c, bg, named) if c else out
+            out = parse_color(c.replace('!important', ''), bg, named) if c else out
     assert out, f'sem background-color para {sel_re}'
     return out
 
@@ -81,6 +81,11 @@ def main(d):
         check(f'{gtk} button.suggested-action',
               effective_color(rs, named, r'button\.suggested-action', base, colors['text']),
               effective_bg(rs, named, r'button\.suggested-action', base))
+    # CSS do Shell 42 (também usado no 43) e 44: toggle rápido ligado, texto x fundo.
+    for v in ('42', '44'):
+        named, rs = rules((d / 'gnome-shell' / v / 'gnome-shell.css').read_text())
+        sel = r'\.quick-toggle:checked'  # :hover/:active misturam o texto no fundo: fora do escopo (macos-dark 3,6:1)
+        check(f'shell {v} .quick-toggle:checked', effective_color(rs, named, sel, base, colors['text']), effective_bg(rs, named, sel, base))
     print(f'{d.name}: contraste ok' if not bad else '\n'.join(bad))
     return 1 if bad else 0
 

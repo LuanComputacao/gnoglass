@@ -36,10 +36,10 @@
 
   &:checked {
     background-color: $primary_color !important;
-    color: $light_fg_color;
+    color: $selected_fg_color;
 
     &:hover {
-      color: $light_fg_color;
+      color: $selected_fg_color;
       @if $shell_version == 'old' {
         background-color: mix($text_color, $primary_color, 6%) !important;
       } @else {
@@ -48,7 +48,7 @@
     }
 
     &:active {
-      color: $light_fg_color;
+      color: $selected_fg_color;
       @if $shell_version == 'old' {
         background-color: mix($text_color, $primary_color, 15%) !important;
       } @else {

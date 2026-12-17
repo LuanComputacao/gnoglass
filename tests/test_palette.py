@@ -19,6 +19,20 @@ class PaletteTest(unittest.TestCase):
             for key in ('base', 'mantle', 'crust', 'text', 'subtext', 'accent', 'onAccent'):
                 self.assertRegex(v[key].lower(), HEX, f"{v['id']}.{key}")
 
+    def test_dark_variants_have_dark_in_dir(self):
+        # pop-cosmic/pop-shell escolhem dark.css/light.css procurando estes tokens no nome do tema.
+        tokens = ('dark', 'adapta', 'plata', 'dracula')
+        for v in palette.load():
+            has = any(t in v['dir'].lower() for t in tokens)
+            self.assertEqual(has, v['mode'] == 'dark', f"{v['id']}: {v['dir']}")
+            if v['mode'] == 'dark':
+                self.assertIn('dark', v['dir'].lower(), v['id'])
+
+    def test_variants_js_dirs_match_palettes(self):
+        js = (ROOT / 'extension' / 'variants.js').read_text()
+        pairs = re.findall(r"id: '([^']+)', dir: '([^']+)'", js)
+        self.assertEqual(pairs, [(v['id'], v['dir']) for v in palette.load()])
+
     def test_contrast_known_values(self):
         self.assertAlmostEqual(palette.contrast('#ffffff', '#000000'), 21.0, places=2)
         self.assertAlmostEqual(palette.contrast('#ffffff', '#007aff'), 4.02, places=2)

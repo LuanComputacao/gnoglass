@@ -13,6 +13,7 @@ const {RoundedCorners} = Me.imports.roundedCorners;
 const THEMES_DIR = GLib.getenv('GLASS_THEME_THEMES_DIR') || GLib.build_filenamev([GLib.get_home_dir(), '.themes']);
 // let: o harness de tests/nested.sh reatribui os dois para exercitar o apply real.
 let NO_APPLY = GLib.getenv('GLASS_THEME_NO_APPLY') === '1';
+let WATCHDOG_SECONDS = parseInt(GLib.getenv('GLASS_THEME_WATCHDOG_SECONDS') || '120', 10); // teste: prazo curto
 let CLI = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'glass-theme']);
 const MANIFEST = GLib.build_filenamev([
     GLib.getenv('XDG_STATE_HOME') || GLib.build_filenamev([GLib.get_home_dir(), '.local', 'state']),
@@ -45,6 +46,7 @@ class GlassThemeExtension {
         this._gen = 0; // sobe a cada disable(): o resultado de um apply de antes dele é descartado
         this._pending = null;
         this._running = false;
+        this._watchdogs = new Set(); // vigias dos applies em andamento
     }
 
     enable() {
@@ -103,6 +105,8 @@ class GlassThemeExtension {
         // até ele sair, e _gen faz o resultado dele ser descartado.
         this._gen++;
         this._pending = null;
+        for (const clear of [...this._watchdogs])
+            clear();
         if (this._extSignal)
             Main.extensionManager.disconnect(this._extSignal);
         this._extSignal = 0;
@@ -301,7 +305,20 @@ class GlassThemeExtension {
         const gen = this._gen;
         this._pending = null;
         this._running = true;
+        // Vigia: um CLI travado não prende _running para sempre. Não mata o processo (R22); o _gen
+        // descarta o resultado tardio.
+        let watchdog = 0;
+        const clear = () => {
+            if (watchdog)
+                GLib.source_remove(watchdog);
+            watchdog = 0;
+            this._watchdogs.delete(clear);
+        };
+        let expired = false;
         const done = () => {
+            clear();
+            if (expired)
+                return false; // o vigia já soltou _running e seguiu a fila
             this._running = false;
             if (this._pending) {
                 this._runPending();
@@ -309,6 +326,18 @@ class GlassThemeExtension {
             }
             return gen === this._gen; // falso se houve disable() desde o início
         };
+        watchdog = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, WATCHDOG_SECONDS, () => {
+            watchdog = 0;
+            expired = true;
+            this._watchdogs.delete(clear);
+            this._gen++; // o resultado tardio deste apply é descartado
+            this._warnError(`glass-theme apply passou de ${WATCHDOG_SECONDS}s; seguindo sem esperar`);
+            this._running = false;
+            if (this._pending)
+                this._runPending();
+            return GLib.SOURCE_REMOVE;
+        });
+        this._watchdogs.add(clear);
         try {
             const proc = new Gio.Subprocess({argv: [CLI, 'apply', id], flags: Gio.SubprocessFlags.STDERR_PIPE});
             proc.init(null);
