@@ -228,7 +228,7 @@ Se um passo do `enable()` lançar, a extensão desfaz o que já fez (inclusive d
 | `tests/contrast` | texto/base, `dim_fg`/base e `onAccent`/`selected_bg` ≥ 4,5:1 nas 10 variantes, lendo `dist/<dir>/colors.json` | CI e local |
 | `tests/install.sh` | Roda `install` → `apply` (todas as variantes) → `uninstall` num ambiente isolado: `dbus-run-session` com `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` e `XDG_STATE_HOME` temporários (dconf e Flatpak isolados). Compara o estado antes e depois: configurações (com a diferença entre "valor do usuário" e "padrão") e árvore de arquivos. **Precisa ser idêntico.** Também cobre `install` repetido e `uninstall` repetido | CI e local |
 | `tests/gtk-shots.sh` | `gtk3-widget-factory` e `gtk4-widget-factory` no Xvfb, uma captura por variante, para revisão visual | Local |
-| `tests/nested.sh` + harnesses | Shell aninhado (mesmo mecanismo de `dev/nested.sh` da paleta) com barra, menu do sistema, calendário, notificação, OSD e dock, uma captura por variante; checagem de `JS ERROR` da extensão | Local, X11 |
+| `tests/nested.sh` + harnesses | Shell aninhado (mesmo mecanismo de `dev/nested.sh` da paleta) com barra, menu do sistema, calendário, notificação, OSD e dock, uma captura por variante; checagem de `JS ERROR` da extensão. Roda headless num monitor virtual (GPU quando há), sem janela na tela do usuário; o Shell grava as capturas. `GGC_ON_SCREEN=1` abre a janela aninhada para assistir | Local |
 
 **Limitação:** só o GNOME 42.9 está disponível localmente. O SCSS do Shell 44 é compilado no CI, mas a validação visual dele precisa de uma máquina ou VM com GNOME 44 antes de a fase 3 ser declarada pronta para o 44.
 

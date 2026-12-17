@@ -5,16 +5,18 @@
 # uso: bash tests/nested.sh tests/harness/shell.js
 # env: GGC_THEMES=id1,id2 limita as variantes; GGC_WITHOUT_POP=1 habilita só a glass-theme; SASSC=... para gerar dist/ se faltar.
 # saída: $ROOT/shots/*.png (ROOT impresso no fim) e as linhas GGC-* do log.
-# Requer sessão X11 (a captura usa "import" na janela do shell aninhado).
+# Padrão: Shell headless num monitor virtual (GPU quando há). Nenhuma janela aparece, nada toma o mouse ou o
+# teclado do usuário, e o próprio Shell grava as capturas (Shell.Screenshot).
+# GGC_ON_SCREEN=1: janela aninhada na sessão X11 atual, para assistir; a captura usa "import".
 set -u
 cd "$(dirname "$0")/.."
 HARNESS=${1:?uso: bash tests/nested.sh tests/harness/<nome>.js}
 UUID=glass-theme@luancomputacao
 SIZE=1344x756
-for bin in gnome-shell dbus-run-session xwininfo import convert glib-compile-schemas dconf; do
+for bin in gnome-shell dbus-run-session convert glib-compile-schemas dconf ${GGC_ON_SCREEN:+xwininfo import}; do
     command -v "$bin" >/dev/null || { echo "falta o programa: $bin" >&2; exit 1; }
 done
-[ -n "${DISPLAY:-}" ] || { echo "precisa de uma sessão X11 (DISPLAY vazio)" >&2; exit 1; }
+[ -z "${GGC_ON_SCREEN:-}" ] || [ -n "${DISPLAY:-}" ] || { echo "GGC_ON_SCREEN precisa de uma sessão X11" >&2; exit 1; }
 [ -d dist/Glass-macOS-Dark/gnome-shell/42 ] || ./build.sh || exit 1
 
 # 1. Raiz descartável: dconf, extensões e estado novos. Exportar ANTES do dbus-run-session.
@@ -25,6 +27,7 @@ export GLASS_THEME_THEMES_DIR=$PWD/dist GLASS_THEME_NO_APPLY=1 GLASS_THEME_ISOLA
 export REAL_BUS=${DBUS_SESSION_BUS_ADDRESS:-}
 export GIO_USE_VFS=local GVFS_DISABLE_FUSE=1  # sem gvfsd no barramento de teste (sobrevivia ao fim do teste)
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME" "$ROOT/shots"
+[ -n "${GGC_ON_SCREEN:-}" ] || export GGC_SHOT_DIR=$ROOT/shots
 
 # 2. Fundos desfocados (claro e escuro) atrás do Shell, para ver a translucidez.
 convert -size $SIZE xc:'#11111b' \
@@ -44,7 +47,10 @@ rm -f "$EXT/schemas/gschemas.compiled"
 glib-compile-schemas "$EXT/schemas/" || exit 1
 sed -i 's/^        _extension.enable();/        _extension.enable(); _testHarness();/' "$EXT/extension.js"
 grep -q '_testHarness();' "$EXT/extension.js" || { echo "não achei '_extension.enable();' em extension.js"; exit 1; }
-cat "$HARNESS" >> "$EXT/extension.js"
+# Cada log('GGC-SHOT x') do harness vira _ggcShot(...): loga e, no headless, o Shell grava a tela.
+sed -E "s/\blog\(([\x27\`])GGC-SHOT /_ggcShot(\1GGC-SHOT /g" "$HARNESS" >> "$EXT/extension.js"
+[ "$(grep -c 'GGC-SHOT ' "$HARNESS")" = "$(grep -c '_ggcShot(.GGC-SHOT ' "$EXT/extension.js")" ] || { echo "nem todo GGC-SHOT virou _ggcShot"; exit 1; }
+cat tests/harness/shot.js >> "$EXT/extension.js"
 
 # 4. Shell aninhado na sessão D-Bus própria. O bash -c confere o isolamento antes de gravar qualquer chave.
 LOG=$ROOT/shell.log
@@ -62,17 +68,19 @@ dbus-run-session -- bash -c '
         dconf write /org/gnome/shell/extensions/pop-cosmic/clock-alignment "\"RIGHT\""
     fi
     gsettings set org.gnome.shell disable-user-extensions false
-    MUTTER_DEBUG_DUMMY_MODE_SPECS=1344x756 exec gnome-shell --nested --wayland
+    if [ -n "${GGC_ON_SCREEN:-}" ]; then MUTTER_DEBUG_DUMMY_MODE_SPECS=1344x756 exec gnome-shell --nested --wayland
+    else exec gnome-shell --headless --wayland --virtual-monitor 1344x756; fi
 ' < /dev/null > "$LOG" 2>&1 &
 SPID=$!
 set +m
-trap 'kill -- -$SPID 2>/dev/null' EXIT INT TERM
+# espera o grupo inteiro sair (o Shell leva um instante para fechar); depois de 5 s, SIGKILL
+trap 'kill -- -$SPID 2>/dev/null; for _ in $(seq 50); do kill -0 -- -$SPID 2>/dev/null || break; sleep 0.1; done; kill -9 -- -$SPID 2>/dev/null' EXIT INT TERM
 
 # 5. Uma captura por marcador, até GGC-DONE (ou 5 min).
 WID=; n=0
 for _ in $(seq 3000); do
     mapfile -t names < <(grep -o 'GGC-SHOT [A-Za-z0-9_.-]*' "$LOG" | cut -d' ' -f2)
-    while [ $n -lt ${#names[@]} ]; do
+    while [ -n "${GGC_ON_SCREEN:-}" ] && [ $n -lt ${#names[@]} ]; do
         [ -n "$WID" ] || WID=$(xwininfo -root -tree | grep -E " ${SIZE}\+" | grep -v 'has no name' | head -1 | awk '{print $1}')
         import -window "$WID" "$ROOT/shots/${names[$n]}.png"
         n=$((n + 1))
