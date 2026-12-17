@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""glass-theme: instala, aplica, mostra o status e desinstala o tema, com backup e restauração exatos.
+
+Uso: glass-theme install | apply <id> | status | uninstall
+Saída: 0 ok, 1 uso, 2 dependência faltando, 3 variante não instalada ou desconhecida, 4 tema não instalado.
+"""
+import configparser, json, os, shutil, subprocess, sys
+from pathlib import Path
+
+UUID = 'glass-theme@luancomputacao'
+BUTTON_LAYOUT = "'close,minimize,maximize:appmenu'"
+MARKER = '/* Gerenciado por glass-theme. Restaurado por "glass-theme uninstall". */'
+KEYS = {'gtk': '/org/gnome/desktop/interface/gtk-theme',
+        'scheme': '/org/gnome/desktop/interface/color-scheme',
+        'buttons': '/org/gnome/desktop/wm/preferences/button-layout'}
+SCHEMA_KEYS = {'gtk': ('org.gnome.desktop.interface', 'gtk-theme'),
+               'scheme': ('org.gnome.desktop.interface', 'color-scheme'),
+               'buttons': ('org.gnome.desktop.wm.preferences', 'button-layout')}
+
+
+class Fail(Exception):
+    def __init__(self, msg, code=1):
+        super().__init__(msg)
+        self.code = code
+
+
+def paths():
+    home = Path(os.environ.get('HOME') or Path.home())
+    xdg = lambda var, default: Path(os.environ.get(var) or home / default)
+    cfg, data, state = xdg('XDG_CONFIG_HOME', '.config'), xdg('XDG_DATA_HOME', '.local/share'), xdg('XDG_STATE_HOME', '.local/state')
+    return {'home': home, 'themes': home / '.themes', 'bin': home / '.local' / 'bin' / 'glass-theme',
+            'gtk4': cfg / 'gtk-4.0', 'data': data / 'glass-theme', 'state': state / 'glass-theme',
+            'manifest': state / 'glass-theme' / 'manifest.json', 'backup': state / 'glass-theme' / 'backup',
+            'ext': data / 'gnome-shell' / 'extensions' / UUID,
+            'flatpak_global': data / 'flatpak' / 'overrides' / 'global'}
+
+
+SCRIPT = Path(__file__).resolve()
+REPO = SCRIPT.parent.parent
+
+
+def find_palettes(p):
+    cands = [os.environ.get('GLASS_THEME_PALETTES'), REPO / 'palettes.json', p['data'] / 'palettes.json']
+    for c in cands:
+        if c and Path(c).is_file():
+            return Path(c)
+    raise Fail('palettes.json não encontrado', 2)
+
+
+def load_variants(p):
+    return {v['id']: v for v in json.loads(find_palettes(p).read_text())['variants']}
+
+
+def sh(*cmd, check=True):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if check and r.returncode:
+        raise Fail(f'falhou: {" ".join(cmd)}: {r.stderr.strip()}')
+    return r.stdout
+
+
+def need_tools():
+    missing = [(t, pkg) for t, pkg in (('dconf', 'dconf-cli'), ('gsettings', 'libglib2.0-bin')) if not shutil.which(t)]
+    if missing:
+        raise Fail('dependência faltando: ' + ', '.join(t for t, _ in missing)
+                   + '. Instale: sudo apt install ' + ' '.join(pkg for _, pkg in missing), 2)
+
+
+def read_manifest(p):
+    try:
+        return json.loads(p['manifest'].read_text())
+    except FileNotFoundError:
+        return None
+
+
+def write_manifest(p, m):
+    p['manifest'].parent.mkdir(parents=True, exist_ok=True)
+    tmp = p['manifest'].with_suffix('.tmp')
+    tmp.write_text(json.dumps(m, indent=2, ensure_ascii=True) + '\n')
+    os.replace(tmp, p['manifest'])
+
+
+def track(p, m, path):
+    if str(path) not in m['created']:
+        m['created'].append(str(path))
+        write_manifest(p, m)
+
+
+def mkdirs(p, m, d):
+    """Cria d e registra no manifesto cada diretório que não existia, para o uninstall remover."""
+    missing = []
+    for a in [d, *d.parents]:
+        if a.exists():
+            break
+        missing.append(a)
+    for a in reversed(missing):
+        a.mkdir()
+        track(p, m, a)
+
+
+def copy_tree(p, m, src, dst):
+    mkdirs(p, m, dst.parent)
+    if not dst.exists():
+        track(p, m, dst)
+    shutil.copytree(src, dst, dirs_exist_ok=True, symlinks=True)
+
+
+def read_bytes_text(f):
+    return f.read_bytes().decode('utf-8', errors='surrogateescape')
+
+
+def cmd_install():
+    need_tools()
+    p = paths()
+    dist = Path(os.environ.get('GLASS_THEME_DIST') or REPO / 'dist')
+    themes = sorted(d for d in dist.glob('*') if d.is_dir()) if dist.is_dir() else []
+    if not themes:
+        raise Fail(f'{dist} não tem temas compilados; rode ./build.sh primeiro', 2)
+    palettes = find_palettes(p)
+    m = read_manifest(p)
+    if m is None:  # primeira instalação: backup do estado atual
+        m = {'version': 1, 'applied': None,
+             'dconf': {k: (sh('dconf', 'read', k).strip() or None) for k in KEYS.values()},
+             'moved': [], 'flatpak_global': None, 'created': []}
+        if shutil.which('flatpak'):
+            g = p['flatpak_global']
+            m['flatpak_global'] = {'existed': g.is_file(), 'content': read_bytes_text(g) if g.is_file() else None}
+        mkdirs(p, m, p['state'])
+        write_manifest(p, m)
+    for d in themes:
+        copy_tree(p, m, d, p['themes'] / d.name)
+    mkdirs(p, m, p['bin'].parent)
+    if SCRIPT != p['bin']:
+        if not p['bin'].exists():
+            track(p, m, p['bin'])
+        shutil.copy2(SCRIPT, p['bin'])
+    mkdirs(p, m, p['data'])
+    if palettes.resolve() != (p['data'] / 'palettes.json').resolve():
+        if not (p['data'] / 'palettes.json').exists():
+            track(p, m, p['data'] / 'palettes.json')
+        shutil.copy2(palettes, p['data'] / 'palettes.json')
+    ext = REPO / 'extension'
+    if ext.is_dir():
+        copy_tree(p, m, ext, p['ext'])
+        if (p['ext'] / 'schemas').is_dir():
+            r = subprocess.run(['glib-compile-schemas', str(p['ext'] / 'schemas')], capture_output=True, text=True)
+            if r.returncode:
+                print(f'aviso: glib-compile-schemas falhou: {r.stderr.strip()}', file=sys.stderr)
+    print(f'glass-theme instalado em {p["themes"]}. Aplique com: glass-theme apply <variante>')
+
+
+def flatpak_override(p, m, theme):
+    # Escreve o keyfile direto: `flatpak override` cria um repo/ extra em ~/.local/share/flatpak
+    # que o uninstall não saberia desfazer (R5). O backup exato está no manifesto.
+    mkdirs(p, m, p['flatpak_global'].parent)
+    kf = configparser.ConfigParser(interpolation=None, delimiters=('=',))
+    kf.optionxform = str
+    kf.read(p['flatpak_global'], encoding='utf-8')
+    for sec in ('Context', 'Environment'):
+        if not kf.has_section(sec):
+            kf.add_section(sec)
+    fs = [x for x in kf['Context'].get('filesystems', '').split(';') if x]
+    kf['Context']['filesystems'] = ';'.join(fs + [x for x in ('~/.themes:ro', 'xdg-config/gtk-4.0:ro') if x not in fs]) + ';'
+    kf['Environment']['GTK_THEME'] = theme
+    with open(p['flatpak_global'], 'w', encoding='utf-8') as fh:
+        kf.write(fh, space_around_delimiters=False)
+
+
+def cmd_apply(vid):
+    need_tools()
+    p = paths()
+    variants = load_variants(p)
+    if vid not in variants:
+        raise Fail(f'variante desconhecida: {vid}. Opções: {", ".join(variants)}', 3)
+    m = read_manifest(p)
+    if m is None:
+        raise Fail('tema não instalado: rode "glass-theme install" primeiro', 4)
+    v = variants[vid]
+    if not (p['themes'] / v['dir']).is_dir():
+        raise Fail(f'variante {vid} não instalada em {p["themes"]}: rode "glass-theme install"', 3)
+    css = p['gtk4'] / 'gtk.css'
+    if css.is_file() and MARKER not in css.read_text(errors='replace'):  # css do usuário: guarda uma vez
+        dest = p['backup'] / 'gtk-4.0' / 'gtk.css'
+        mkdirs(p, m, dest.parent)
+        shutil.move(css, dest)
+        m['moved'].append({'from': str(css), 'to': str(dest)})
+        write_manifest(p, m)
+    mkdirs(p, m, p['gtk4'])
+    css.write_text(f'{MARKER}\n@import url("file://{p["themes"]}/{v["dir"]}/gtk-4.0/gtk.css");\n')
+    scheme = 'prefer-dark' if v['mode'] == 'dark' else 'default'
+    for key, val in (('gtk', v['dir']), ('scheme', scheme), ('buttons', BUTTON_LAYOUT.strip("'"))):
+        sh('gsettings', 'set', *SCHEMA_KEYS[key], val)
+    if m.get('flatpak_global') is not None:
+        flatpak_override(p, m, v['dir'])
+    m['applied'] = vid
+    write_manifest(p, m)
+    print(f'variante {vid} aplicada ({v["dir"]})')
+
+
+def cmd_status():
+    p = paths()
+    m = read_manifest(p)
+    cur = sh('dconf', 'read', KEYS['gtk']).strip() if shutil.which('dconf') else ''
+    print(f'instalado: {"sim" if m else "não"}')
+    print(f'variante aplicada: {(m or {}).get("applied") or "nenhuma"}')
+    print(f'tema GTK atual: {cur or "(padrão)"}')
+    print(f'comando: {p["bin"] if p["bin"].is_file() else "não instalado"}')
+    print(f'extensão: {"instalada" if p["ext"].is_dir() else "não instalada"}')
+    print(f'manifesto: {p["manifest"]}')
+
+
+def cmd_uninstall():
+    p = paths()
+    m = read_manifest(p)
+    if m is None:
+        print('nada a desinstalar')
+        return
+    need_tools()
+    for key, old in m['dconf'].items():
+        sh('dconf', 'reset', key) if old is None else sh('dconf', 'write', key, old)
+    css = p['gtk4'] / 'gtk.css'
+    if css.is_file() and MARKER in css.read_text(errors='replace'):
+        css.unlink()
+    for mv in m['moved']:
+        if Path(mv['to']).exists():
+            shutil.move(mv['to'], mv['from'])
+    g = m.get('flatpak_global')
+    if g is not None:
+        if g['existed']:
+            p['flatpak_global'].write_bytes(g['content'].encode('utf-8', errors='surrogateescape'))
+        else:
+            p['flatpak_global'].unlink(missing_ok=True)
+    p['manifest'].unlink(missing_ok=True)
+    shutil.rmtree(p['backup'], ignore_errors=True)
+    for c in map(Path, reversed(m['created'])):  # filhos antes dos pais
+        if c.is_symlink() or c.is_file():
+            c.unlink()
+        elif c.is_dir():
+            if c.name.startswith('Glass-') or c.name == UUID:  # árvores que nós copiamos
+                shutil.rmtree(c)
+            else:
+                try:
+                    c.rmdir()  # só se vazio: não apaga o que o usuário pôs lá
+                except OSError:
+                    pass
+    print('glass-theme desinstalado; estado anterior restaurado')
+
+
+def main(argv):
+    cmds = {'install': (cmd_install, 0), 'apply': (cmd_apply, 1), 'status': (cmd_status, 0), 'uninstall': (cmd_uninstall, 0)}
+    if not argv or argv[0] not in cmds or len(argv) != cmds[argv[0]][1] + 1:
+        print(__doc__.strip().splitlines()[2], file=sys.stderr)
+        return 1
+    try:
+        cmds[argv[0]][0](*argv[1:])
+    except Fail as e:
+        print(f'erro: {e}', file=sys.stderr)
+        return e.code
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
