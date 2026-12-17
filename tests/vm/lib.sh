@@ -59,7 +59,7 @@ vm_start() {
     [ -n "${2:-}" ] && seed=(-drive "file=$2,if=virtio,format=raw,readonly=on")
     qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 6G \
         -drive "file=$1,if=virtio,format=qcow2,discard=unmap" "${seed[@]}" \
-        -device virtio-vga,xres=1344,yres=756 \
+        -device virtio-vga,xres=${VM_XRES:-1344},yres=${VM_YRES:-756} \
         -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$PORT-:22" -device virtio-net-pci,netdev=n0 \
         -qmp "unix:$SOCK,server,nowait" -display none -vnc "127.0.0.1:$VNC" \
         -serial "file:$SERIAL" -pidfile "$PIDF" -daemonize

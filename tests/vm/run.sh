@@ -2,7 +2,8 @@
 # Roda TODOS os testes do glass-theme numa VM descartável (overlay novo, apagado no fim).
 # uso: tests/vm/run.sh <f44|deb43|u42> [pasta-do-repo=este repo]
 # A sessão esperada: Wayland no f44 e no deb43, X11 (Xorg) no u42; sessão de outro tipo reprova (etapa g-session).
-# env: GGC_THEMES=id1,id2 limita o harness; SESSIONS=glass roda só um harness (shell glass corners); SKIP_TESTS=1 pula as etapas a-f; SESSION_TIMEOUT=segundos (padrão 300) do teste de sessão real.
+# env: GGC_THEMES=id1,id2 limita o harness; SESSIONS=glass roda só um harness (shell glass corners); SKIP_TESTS=1 pula as etapas a-f; SESSION_TIMEOUT=segundos (padrão 300) do teste de sessão real;
+#      MON_SCALE=2 VM_XRES=2688 VM_YRES=1512 sobe a VM Wayland com o monitor em escala 2 (monitors-2x.xml; só f44/deb43).
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 vm_config "${1:-}"
@@ -118,6 +119,11 @@ session() { # harness (shell|glass|corners)
     grep -q 'GGC-CHECK ok' "$live" && grep -q 'GGC-DONE' "$live" && [ $gerr = 0 ] && RES[e-$h]=0
     return 0
 }
+if [ "${MON_SCALE:-1}" = 2 ]; then  # monitor 2x (a sessão restart de cada harness lê o monitors.xml)
+    [ "${VM_XRES:-}" = 2688 ] || die "MON_SCALE=2 exige VM_XRES=2688 VM_YRES=1512 (o monitors-2x.xml é desse modo)"
+    vm_ssh 'mkdir -p ~/.config; cat > ~/.config/monitors.xml' < "$HERE/monitors-2x.xml"
+    echo "monitor em escala 2 (monitors-2x.xml, modo ${VM_XRES}x${VM_YRES})" | tee -a "$RUN/logs/env.log"
+fi
 SESSIONS=${SESSIONS:-shell glass corners}
 for h in $SESSIONS; do session $h; done
 
