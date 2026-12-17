@@ -73,7 +73,7 @@ fi
 # Erros do glass-theme: tests/vm/glass-errors.py (roda na VM) conta, no journal do gnome-shell em execução (PID atual),
 # os JS ERROR cuja entrada inteira (mensagem + pilha) cita glass-theme. Resultado em logs/<harness>-glass-errors.log.
 session() { # harness (shell|glass|corners)
-    local h=$1 old new i t0 t1 live n=0 names
+    local h=$1 old new i k t0 t1 live n=0 names
     live=$RUN/logs/$h-live.log
     mkdir -p "$RUN/shots/$h"
     vm_ssh "cd ~/glass-theme && GGC_THEMES='${GGC_THEMES:-}' bash -s $h" < "$HERE/session-prep.sh" > "$RUN/logs/$h-prep.log" 2>&1
@@ -98,9 +98,15 @@ session() { # harness (shell|glass|corners)
         echo "$h: tentativa $attempt sem sessão do glass" | tee -a "$RUN/logs/restart.log"
     done
     echo "$h: gnome-shell $old -> ${new:-?} após $((SECONDS - t0)) s" | tee -a "$RUN/logs/restart.log"
-    for ((i = 0; i < 150; i++)); do grep -q 'GGC-' "$live" && break; sleep 1; done  # SESSION_TIMEOUT só corre depois que o harness fala
-    t1=$SECONDS
+    # Shell morto (crash) encerra a espera na hora, em vez de esperar o timeout. kill -0 sai 1 se o processo
+    # sumiu; 255 é falha do ssh, que não conta como crash.
+    shell_dead() { [ -n "${new:-}" ] && { vm_ssh "kill -0 $new" 2>/dev/null; [ $? = 1 ]; }; }
+    for ((i = 0; i < 150; i++)); do grep -q 'GGC-' "$live" && break; ((i % 10 == 9)) && shell_dead && break; sleep 1; done  # SESSION_TIMEOUT só corre depois que o harness fala
+    t1=$SECONDS k=0
     while ((SECONDS - t1 < SESSION_TIMEOUT)); do
+        if ((++k % 30 == 0)) && shell_dead; then
+            echo "AVISO: o gnome-shell $new morreu antes do GGC-DONE (crash?)" | tee -a "$live"; break
+        fi
         mapfile -t names < <(grep -o 'GGC-SHOT [A-Za-z0-9_.-]*' "$live" | cut -d' ' -f2)
         while [ $n -lt ${#names[@]} ]; do
             vm_shot "$RUN/shots/$h/${names[$n]}.png" || echo "falhou a captura de ${names[$n]}" >&2
