@@ -33,16 +33,16 @@
 
   &:checked {
     background-color: $primary_color !important;
-    color: $light_fg_color;
+    color: $selected_fg_color;
 
     &:hover {
       background-color: mix($text_color, $primary_color, 6%) !important;
-      color: $light_fg_color;
+      color: $selected_fg_color;
     }
 
     &:active {
       background-color: mix($text_color, $primary_color, 15%) !important;
-      color: $light_fg_color;
+      color: $selected_fg_color;
     }
   }
 
