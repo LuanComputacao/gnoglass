@@ -1,0 +1,73 @@
+// Pop!_OS: as folhas do pop-cosmic, cosmic-dock e pop-shell entram depois da nossa,
+// então estas regras usam seletores mais específicos para seguir a paleta.
+
+$pop_edge: if($variant == 'light', rgba(black, 0.08), rgba(white, 0.12));
+
+// Cosmic Applications (diálogo de aplicativos)
+.modal-dialog.cosmic-applications-dialog {
+  background-color: transparentize($glass_base, 0.08);
+  border: 1px solid $pop_edge;
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+StLabel.cosmic-applications-folder-title,
+StLabel.cosmic-applications-available { color: $glass_text; }
+
+StIcon.cosmic-applications-icon { color: $glass_dim_fg; }
+
+StWidget.cosmic-applications-separator { background-color: $pop_edge; }
+
+StButton.cosmic-folder-edit-button {
+  background-color: $glass_mantle;
+  color: $glass_text;
+  border-radius: 12px;
+
+  &:hover, &:focus { background-color: $glass_selected_bg; color: $glass_on_accent; }
+}
+
+// Botões Workspaces e Applications da barra
+#panel .panel-button#panelWorkspaces,
+#panel .panel-button#panelApplications {
+  color: $glass_text;
+  border-radius: 6px;
+
+  &:hover, &:focus, &:overview, &:checked, &:active {
+    color: $glass_on_accent;
+    background-color: $glass_selected_bg;
+  }
+}
+
+// pop-shell: borda da janela ativa, sobreposição de tiling, busca e abas
+// A borda da janela ativa (hint-color-rgba) o pop-shell grava inline; quem a ajusta é o CLI (R20).
+
+StWidget.pop-shell-overlay { background-color: transparentize($glass_accent, 0.7); }
+
+StWidget.pop-shell-search-element:select {
+  background-color: $glass_selected_bg;
+  color: $glass_on_accent;
+  border-radius: 8px;
+}
+
+StWidget.pop-shell-tab.pop-shell-tab-active {
+  background-color: $glass_selected_bg;
+  color: $glass_on_accent;
+}
+
+StWidget.pop-shell-tab.pop-shell-tab-inactive {
+  background-color: $glass_base;
+  color: $glass_dim_fg;
+}
+
+StWidget.pop-shell-tab.pop-shell-tab-urgent {
+  background-color: #c00000;
+  color: #ffffff;
+}
+
+// cosmic-workspaces: miniaturas da visão geral (o indicador laranja do espaço ativo não cedeu a nenhum seletor testado)
+.workspace-thumbnails.vertical-overview.workspace-thumbnails,
+.workspace-thumbnails.workspace-thumbnails {
+  color: $glass_text;
+  background-color: transparentize($glass_base, 0.35);
+  border-radius: 18px;
+}

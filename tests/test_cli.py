@@ -6,7 +6,9 @@ CLI = REPO / 'bin' / 'glass-theme'
 ROOT = os.environ.get('GLASS_TEST_ROOT', '')
 KEYS = ['/org/gnome/desktop/interface/gtk-theme', '/org/gnome/desktop/interface/color-scheme',
         '/org/gnome/desktop/wm/preferences/button-layout',
-        '/org/gnome/shell/extensions/dash-to-dock/custom-background-color']
+        '/org/gnome/shell/extensions/dash-to-dock/custom-background-color',
+        '/org/gnome/shell/extensions/pop-shell/hint-color-rgba',
+        '/org/gnome/shell/extensions/pop-cosmic/clock-alignment']
 
 
 def setUpModule():
@@ -19,7 +21,7 @@ ENV = {}  # HOME e XDG_* do teste corrente (preenchido no setUp)
 
 
 def run(*args, check=True):
-    env = dict(os.environ, **ENV, GLASS_THEME_DIST=str(FAKE_DIST), GLASS_THEME_PALETTES=str(REPO / 'palettes.json'))
+    env = dict(os.environ, **ENV, GLASS_THEME_SYSTEM_EXT_DIR=str(SYS_EXT), GLASS_THEME_DIST=str(FAKE_DIST), GLASS_THEME_PALETTES=str(REPO / 'palettes.json'))
     return subprocess.run([str(CLI), *args], capture_output=True, text=True, env=env, check=check)
 
 
@@ -38,6 +40,7 @@ def snapshot():
 
 
 FAKE_DIST = Path(ROOT or tempfile.gettempdir()) / 'dist'
+SYS_EXT = Path(ROOT or tempfile.gettempdir()) / 'sysext'  # "/usr/share/gnome-shell/extensions" do teste
 
 
 def make_home(full=True):
@@ -64,11 +67,14 @@ class CliTest(unittest.TestCase):
         for k in KEYS:
             dconf('reset', k)
         shutil.rmtree(FAKE_DIST, ignore_errors=True)
+        shutil.rmtree(SYS_EXT, ignore_errors=True)
+        SYS_EXT.mkdir()
         for d in ('Glass-Latte', 'Glass-macOS-Dark'):
             for gtk in ('gtk-3.0', 'gtk-4.0'):
                 (FAKE_DIST / d / gtk).mkdir(parents=True)
                 (FAKE_DIST / d / gtk / 'gtk.css').write_text(f'/* {d} {gtk} */\n')
             (FAKE_DIST / d / 'index.theme').write_text('[Desktop Entry]\n')
+            (FAKE_DIST / d / 'colors.json').write_text('{"selected_bg": "#0975e3"}\n')
         # Estado "do usuário" antes de instalar.
         dconf('write', KEYS[0], "'Pop-dark'")
         dconf('write', KEYS[1], "'prefer-dark'")
@@ -100,6 +106,50 @@ class CliTest(unittest.TestCase):
         css = (self.gtk4 / 'gtk.css').read_text()
         self.assertIn('/.themes/Glass-Latte/gtk-4.0/gtk.css', css)
         self.assertIn('variante aplicada: latte', run('status').stdout)
+
+    def test_pop_shell_hint_color_roundtrip(self):
+        dconf('write', KEYS[4], "'rgb(111,0,198)'")  # valor do usuário
+        before = snapshot()
+        run('install'); run('apply', 'macos-dark')
+        self.assertEqual(dconf('read', KEYS[4]), "'rgb(9,117,227)'")  # selected_bg #0975e3
+        run('apply', 'latte'); run('uninstall')
+        self.assertEqual(dconf('read', KEYS[4]), "'rgb(111,0,198)'")
+        self.assertEqual(snapshot(), before)
+
+    def test_hint_color_without_prior_value_is_reset(self):
+        before = snapshot()
+        run('install'); run('apply', 'latte'); run('uninstall')
+        self.assertEqual(dconf('read', KEYS[4]), '')
+        self.assertEqual(snapshot(), before)
+
+    def test_pop_cosmic_clock_right_and_restore(self):
+        (SYS_EXT / 'pop-cosmic@system76.com').mkdir()
+        before = snapshot()  # clock-alignment vazio (padrão)
+        run('install'); run('apply', 'latte')
+        self.assertEqual(dconf('read', KEYS[5]), "'RIGHT'")
+        run('uninstall')
+        self.assertEqual(dconf('read', KEYS[5]), '')
+        self.assertEqual(snapshot(), before)
+
+    def test_pop_cosmic_preexisting_alignment_restored(self):
+        (SYS_EXT / 'pop-cosmic@system76.com').mkdir()
+        dconf('write', KEYS[5], "'LEFT'")
+        run('install'); run('apply', 'latte'); run('uninstall')
+        self.assertEqual(dconf('read', KEYS[5]), "'LEFT'")
+
+    def test_clock_untouched_without_pop_cosmic(self):
+        run('install'); run('apply', 'latte')
+        self.assertEqual(dconf('read', KEYS[5]), '')
+
+    def test_apply_after_install_from_older_manifest_backs_up_new_keys(self):
+        # manifesto sem as chaves novas (instalação anterior): o apply guarda o valor atual
+        import json
+        run('install')
+        mf = Path(ENV['XDG_STATE_HOME']) / 'glass-theme' / 'manifest.json'
+        m = json.loads(mf.read_text()); del m['dconf'][KEYS[4]]; mf.write_text(json.dumps(m))
+        dconf('write', KEYS[4], "'rgb(1,2,3)'")
+        run('apply', 'latte'); run('uninstall')
+        self.assertEqual(dconf('read', KEYS[4]), "'rgb(1,2,3)'")
 
     def test_install_twice_keeps_original_backup(self):
         before = snapshot()

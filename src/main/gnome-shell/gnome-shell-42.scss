@@ -1,0 +1,13 @@
+$GNOME_SHELL: 42;
+@import 'palette'; // gerado por build.sh (tools/palette.py scss)
+@import 'glass-options';
+
+@import '../../sass/variables';
+@import '../../sass/colors';
+$primary_color: $glass_selected_bg; // texto branco só sobre selected_bg (R11)
+@import '../../sass/gnome-shell/drawing';
+@import '../../sass/gnome-shell/widgets-42-0';
+@import '../../sass/gnome-shell/extensions-40-0';
+@import '../../sass/gnome-shell/glass';
+@import '../../sass/gnome-shell/dock';
+@import '../../sass/gnome-shell/pop';

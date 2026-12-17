@@ -1,0 +1,35 @@
+// Dock de vidro: Dash to Dock e Cosmic Dock (mesmos seletores). O Cosmic carrega a
+// folha dele depois da nossa; StWidget no fim do seletor sobe a especificidade.
+
+$dock_bg:   transparentize($glass_base, 0.35);
+$dock_edge: if($variant == 'light', rgba(black, 0.08), rgba(white, 0.12));
+
+@each $pos in (top, bottom, left, right) {
+  // Só o dock flutuante: raio e padding (o tema base usa padding !important, então este também).
+  #dashtodockContainer.#{$pos} #dash StWidget.dash-background,
+  #dashtodockContainer.shrink.#{$pos} #dash StWidget.dash-background {
+    border-radius: 18px;
+    padding: 4px !important; // #1068: o ícone não pode encostar na borda
+  }
+
+  // Cor e borda valem também no modo extended (largura toda). Limite: com "custom-background-color"
+  // ligado a extensão do dock grava a cor dela em estilo inline, que vence qualquer CSS (o CLI desliga).
+  #dashtodockContainer.#{$pos} #dash StWidget.dash-background,
+  #dashtodockContainer.extended.#{$pos} #dash StWidget.dash-background {
+    background-color: $dock_bg;
+    border: 1px solid $dock_edge;
+    box-shadow: none;
+  }
+
+  // Extended (ponta a ponta): devolve o raio e o padding do tema base, que a regra de cima não pode alterar.
+  #dashtodockContainer.extended.#{$pos} #dash StWidget.dash-background {
+    border-radius: 0;
+    padding: $dash_padding !important;
+  }
+}
+
+// Ponto de app aberto
+#dashtodockContainer #dash .app-well-app-running-dot,
+#dashtodockContainer #dash StWidget.focused .app-well-app-running-dot {
+  background-color: $glass_text;
+}
