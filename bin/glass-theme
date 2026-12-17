@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """glass-theme: instala, aplica, mostra o status e desinstala o tema, com backup e restauração exatos.
 
-Uso: glass-theme install | apply <id> | status | uninstall
-Saída: 0 ok, 1 uso, 2 dependência faltando, 3 variante não instalada ou desconhecida, 4 tema não instalado.
+Uso: glass-theme install | apply <id> | status | uninstall [--force]
+Saída: 0 ok, 1 uso ou erro inesperado (GLASS_THEME_DEBUG=1 mostra o traceback), 2 dependência faltando,
+3 variante não instalada ou desconhecida, 4 tema não instalado, 5 desinstalado, mas algum backup não pôde ser restaurado.
+uninstall --force: com o manifesto corrompido, restaura o que o manifest.orig.json e a pasta de backup permitirem.
 """
-import configparser, json, os, shutil, subprocess, sys
+import ast, configparser, contextlib, fcntl, hashlib, json, os, re, shutil, subprocess, sys, time, traceback
 from pathlib import Path
 
 UUID = 'glass-theme@luancomputacao'
@@ -19,6 +21,9 @@ KEYS = {'gtk': '/org/gnome/desktop/interface/gtk-theme',
         'hint': '/org/gnome/shell/extensions/pop-shell/hint-color-rgba',
         # Com o pop-cosmic ativo, é ele quem posiciona o relógio (e o banner); a extensão não mexe (R21).
         'clock': '/org/gnome/shell/extensions/pop-cosmic/clock-alignment'}
+CLOCK_RIGHT = '/org/gnome/shell/extensions/glass-theme/clock-right'
+EXT_SETTINGS = '/org/gnome/shell/extensions/glass-theme/'
+EXT_LISTS = ('/org/gnome/shell/enabled-extensions', '/org/gnome/shell/disabled-extensions')
 SCHEMA_KEYS = {'gtk': ('org.gnome.desktop.interface', 'gtk-theme'),
                'scheme': ('org.gnome.desktop.interface', 'color-scheme'),
                'buttons': ('org.gnome.desktop.wm.preferences', 'button-layout')}
@@ -73,9 +78,30 @@ def need_tools():
 
 def read_manifest(p):
     try:
-        return json.loads(p['manifest'].read_text())
+        m = json.loads(p['manifest'].read_text())
+        if not isinstance(m, dict):
+            raise ValueError('não é um objeto JSON')
+        return m
     except FileNotFoundError:
         return None
+    except ValueError as e:
+        raise Fail(f'manifesto corrompido: {p["manifest"]} ({e}). '
+                   'Para restaurar o que os backups permitirem, rode: glass-theme uninstall --force')
+
+
+@contextlib.contextmanager
+def locked(p):
+    """flock na pasta de estado: dois comandos que gravam o manifesto não correm juntos."""
+    try:
+        fd = os.open(p['state'], os.O_RDONLY)
+    except FileNotFoundError:  # shortcut: sem pasta de estado (1º install) não há o que travar; dois 1º installs simultâneos passam
+        yield
+        return
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
 
 
 def write_manifest(p, m):
@@ -103,11 +129,49 @@ def mkdirs(p, m, d):
         track(p, m, a)
 
 
-def copy_tree(p, m, src, dst):
+def claim(p, m, dst, kind):
+    """dst vai receber algo nosso. Se já existe e não foi criado por nós, vai para o backup (R18), como link se for link."""
+    if not os.path.lexists(dst) or str(dst) in m['created']:
+        return
+    dest, n = p['backup'] / kind / dst.name, 0
+    taken = {mv['to'] for mv in m['moved']}
+    while os.path.lexists(dest) or str(dest) in taken:
+        n += 1
+        dest = dest.with_name(f'{dst.name}.{n}')
+    mkdirs(p, m, dest.parent)
+    m['moved'].append({'from': str(dst), 'to': str(dest)})
+    write_manifest(p, m)  # registra antes de mover: uma interrupção não perde o arquivo
+    shutil.move(dst, dest)
+
+
+def copy_tree(p, m, src, dst, kind):
+    """Copia para ao lado e troca: o install repetido (upgrade) funciona com symlinks e nunca deixa a árvore pela metade."""
     mkdirs(p, m, dst.parent)
-    if not dst.exists():
-        track(p, m, dst)
-    shutil.copytree(src, dst, dirs_exist_ok=True, symlinks=True)
+    claim(p, m, dst, kind)
+    track(p, m, dst)
+    new, old = (dst.with_name(f'.{dst.name}.glass-{x}') for x in ('new', 'old'))
+    shutil.rmtree(new, ignore_errors=True)
+    shutil.copytree(src, new, symlinks=True)
+    if os.path.lexists(dst):
+        shutil.rmtree(old, ignore_errors=True)
+        os.rename(dst, old)
+        os.rename(new, dst)
+        shutil.rmtree(old)
+    else:
+        os.rename(new, dst)
+
+
+def put_file(p, m, src, dst, kind):
+    mkdirs(p, m, dst.parent)
+    claim(p, m, dst, kind)
+    track(p, m, dst)
+    tmp = dst.with_name(f'.{dst.name}.glass-new')
+    shutil.copy2(src, tmp)
+    os.replace(tmp, dst)
+
+
+def ORIG(p):
+    return p['manifest'].with_name('manifest.orig.json')
 
 
 def read_bytes_text(f):
@@ -126,27 +190,25 @@ def cmd_install():
     if m is None:  # primeira instalação: backup do estado atual
         m = {'version': 1, 'applied': None,
              'dconf': {k: (sh('dconf', 'read', k).strip() or None) for k in KEYS.values()},
-             'moved': [], 'flatpak_global': None, 'created': []}
+             'moved': [], 'flatpak_global': None, 'created': [],
+             'ext_lists': {k: (sh('dconf', 'read', k).strip() or None) for k in EXT_LISTS}}
         if shutil.which('flatpak'):
             g = p['flatpak_global']
             m['flatpak_global'] = {'existed': g.is_file(), 'content': read_bytes_text(g) if g.is_file() else None}
         mkdirs(p, m, p['state'])
         write_manifest(p, m)
+        shutil.copy2(p['manifest'], ORIG(p))  # cópia imutável: sobra para `uninstall --force` se o manifesto corromper
     for d in themes:
-        copy_tree(p, m, d, p['themes'] / d.name)
+        copy_tree(p, m, d, p['themes'] / d.name, 'themes')
     mkdirs(p, m, p['bin'].parent)
-    if SCRIPT != p['bin']:
-        if not p['bin'].exists():
-            track(p, m, p['bin'])
-        shutil.copy2(SCRIPT, p['bin'])
+    if SCRIPT != p['bin'].resolve():  # link do usuário para este mesmo script: deixa como está
+        put_file(p, m, SCRIPT, p['bin'], 'bin')
     mkdirs(p, m, p['data'])
     if palettes.resolve() != (p['data'] / 'palettes.json').resolve():
-        if not (p['data'] / 'palettes.json').exists():
-            track(p, m, p['data'] / 'palettes.json')
-        shutil.copy2(palettes, p['data'] / 'palettes.json')
+        put_file(p, m, palettes, p['data'] / 'palettes.json', 'data')
     ext = REPO / 'extension'
     if ext.is_dir():
-        copy_tree(p, m, ext, p['ext'])
+        copy_tree(p, m, ext, p['ext'], 'ext')
         if (p['ext'] / 'schemas').is_dir():
             r = subprocess.run(['glib-compile-schemas', str(p['ext'] / 'schemas')], capture_output=True, text=True)
             if r.returncode:
@@ -154,20 +216,60 @@ def cmd_install():
     print(f'glass-theme instalado em {p["themes"]}. Aplique com: glass-theme apply <variante>')
 
 
+def read_keyfile(path, text=None):
+    kf = configparser.ConfigParser(strict=False, interpolation=None, delimiters=('=',))
+    kf.optionxform = str
+    kf.read_string(text) if text is not None else kf.read(path, encoding='utf-8')
+    return kf
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
 def flatpak_override(p, m, theme):
     # Escreve o keyfile direto: `flatpak override` cria um repo/ extra em ~/.local/share/flatpak
     # que o uninstall não saberia desfazer (R5). O backup exato está no manifesto.
     mkdirs(p, m, p['flatpak_global'].parent)
-    kf = configparser.ConfigParser(strict=False, interpolation=None, delimiters=('=',))
-    kf.optionxform = str
-    kf.read(p['flatpak_global'], encoding='utf-8')
+    g, kf = m['flatpak_global'], read_keyfile(p['flatpak_global'])
     for sec in ('Context', 'Environment'):
         if not kf.has_section(sec):
             kf.add_section(sec)
     fs = [x for x in kf['Context'].get('filesystems', '').split(';') if x]
-    kf['Context']['filesystems'] = ';'.join(fs + [x for x in ('~/.themes:ro', 'xdg-config/gtk-4.0:ro') if x not in fs]) + ';'
+    new = [x for x in ('~/.themes:ro', 'xdg-config/gtk-4.0:ro') if x not in fs]
+    # Registra o que acrescentamos (B-I2): se o usuário mexer no arquivo depois, o uninstall tira só isto.
+    g['added_fs'] = g.get('added_fs', []) + [x for x in new if x not in g.get('added_fs', [])]
+    g.setdefault('prev_theme', kf['Environment'].get('GTK_THEME'))
+    write_manifest(p, m)
+    kf['Context']['filesystems'] = ';'.join(fs + new) + ';'
     kf['Environment']['GTK_THEME'] = theme
     with open(p['flatpak_global'], 'w', encoding='utf-8') as fh:
+        kf.write(fh, space_around_delimiters=False)
+    g['sha256'] = sha(p['flatpak_global'])
+
+
+def flatpak_unapply(f, g):
+    """O arquivo mudou depois do nosso apply: tira só o que nós acrescentamos e preserva o resto."""
+    if not f.is_file():
+        return
+    kf = read_keyfile(f)
+    if kf.has_section('Context') and kf.has_option('Context', 'filesystems'):
+        fs = [x for x in kf['Context']['filesystems'].split(';') if x and x not in g.get('added_fs', [])]
+        if fs:
+            kf['Context']['filesystems'] = ';'.join(fs) + ';'
+        else:
+            kf.remove_option('Context', 'filesystems')
+    if kf.has_section('Environment') and kf.has_option('Environment', 'GTK_THEME') and kf['Environment']['GTK_THEME'].startswith('Glass-'):
+        if g.get('prev_theme'):
+            kf['Environment']['GTK_THEME'] = g['prev_theme']
+        else:
+            kf.remove_option('Environment', 'GTK_THEME')
+    for sec in [s for s in kf.sections() if not kf.options(s)]:
+        kf.remove_section(sec)
+    if not kf.sections() and not g['existed']:
+        f.unlink()
+        return
+    with open(f, 'w', encoding='utf-8') as fh:
         kf.write(fh, space_around_delimiters=False)
 
 
@@ -203,16 +305,9 @@ def cmd_apply(vid):
     if not (p['themes'] / v['dir']).is_dir():
         raise Fail(f'variante {vid} não instalada em {p["themes"]}: rode "glass-theme install"', 3)
     css = p['gtk4'] / 'gtk.css'
-    if css.is_file() and MARKER not in css.read_text(errors='replace'):  # css do usuário (ou de outra ferramenta)
-        taken = {mv['to'] for mv in m['moved']}
-        dest, n = p['backup'] / 'gtk-4.0' / 'gtk.css', 0
-        while dest.exists() or str(dest) in taken:  # R18: nenhum backup sobrescreve outro
-            n += 1
-            dest = dest.with_name(f'gtk.css.{n}')
-        mkdirs(p, m, dest.parent)
-        m['moved'].append({'from': str(css), 'to': str(dest)})
-        write_manifest(p, m)  # registra antes de mover: uma interrupção não perde o arquivo
-        shutil.move(css, dest)
+    # css do usuário (ou de outra ferramenta); link (stow) também: vai para o backup como link, nunca escrevemos através dele
+    if css.is_symlink() or (css.is_file() and MARKER not in css.read_text(errors='replace')):
+        claim(p, m, css, 'gtk-4.0')
     mkdirs(p, m, p['gtk4'])
     css.write_text(f'{MARKER}\n@import url("file://{p["themes"]}/{v["dir"]}/gtk-4.0/gtk.css");\n')
     scheme = 'prefer-dark' if v['mode'] == 'dark' else 'default'
@@ -220,7 +315,7 @@ def cmd_apply(vid):
         sh('gsettings', 'set', *SCHEMA_KEYS[key], val)
     # dconf, não gsettings: funciona sem os schemas do dock e do pop-shell
     writes = [(KEYS['dock'], 'false'), (KEYS['hint'], selected_rgb(p, v))]
-    if pop_cosmic_present(p):
+    if pop_cosmic_present(p) and sh('dconf', 'read', CLOCK_RIGHT).strip() != 'false':  # o switch da extensão vale (A-M3)
         writes.append((KEYS['clock'], "'RIGHT'"))
     for key, val in writes:
         backup_key(m, key)
@@ -236,7 +331,11 @@ def cmd_apply(vid):
 
 def cmd_status():
     p = paths()
-    m = read_manifest(p)
+    try:
+        m = read_manifest(p)
+    except Fail as e:
+        m = None
+        print(f'aviso: {e}', file=sys.stderr)
     cur = sh('dconf', 'read', KEYS['gtk']).strip() if shutil.which('dconf') else ''
     print(f'instalado: {"sim" if m else "não"}')
     print(f'variante aplicada: {(m or {}).get("applied") or "nenhuma"}')
@@ -260,53 +359,170 @@ def prune(created):
                     pass
 
 
-def cmd_uninstall():
+def parse_strv(raw):
+    return ast.literal_eval(raw.replace('@as ', '')) if raw else []
+
+
+def disable_extension(p, m):
+    """Extensão ativa: desabilita no Shell (se estiver no barramento) antes de apagar os arquivos (B-I3, A-I3)."""
+    if str(p['ext']) not in m['created']:  # a pasta não é nossa: não mexemos
+        return
+    if shutil.which('gdbus'):
+        try:
+            # NameHasOwner não ativa nada: o nome org.gnome.Shell.Extensions é ativável (serviço gjs) e não queremos subir isso
+            has = subprocess.run(['gdbus', 'call', '--session', '--dest', 'org.freedesktop.DBus', '--object-path', '/org/freedesktop/DBus',
+                                  '--method', 'org.freedesktop.DBus.NameHasOwner', 'org.gnome.Shell'],
+                                 capture_output=True, text=True, timeout=20).stdout
+            if 'true' in has:  # sem o Shell no barramento (testes) fica só o caminho do dconf
+                r = subprocess.run(['gdbus', 'call', '--session', '--dest', 'org.gnome.Shell.Extensions',
+                                    '--object-path', '/org/gnome/Shell/Extensions',
+                                    '--method', 'org.gnome.Shell.Extensions.DisableExtension', UUID],
+                                   capture_output=True, text=True, timeout=20)
+                if r.returncode == 0:
+                    time.sleep(0.3)  # o Shell grava a lista pelo dconf-service
+        except subprocess.TimeoutExpired:
+            pass
+    # Decisão: o UUID sai das listas mesmo que já estivesse nelas antes do install, porque apagamos a extensão.
+    for key in EXT_LISTS:
+        cur = parse_strv(sh('dconf', 'read', key).strip())
+        new = [x for x in cur if x != UUID]
+        if new == cur:
+            continue
+        if new:
+            sh('dconf', 'write', key, str(new))
+        elif m.get('ext_lists', {}).get(key) is None:
+            sh('dconf', 'reset', key)
+        else:
+            sh('dconf', 'write', key, '@as []')
+    sh('dconf', 'reset', '-f', EXT_SETTINGS)
+
+
+def rebuild_manifest(p):
+    """uninstall --force com o manifesto ilegível: reconstrói o que manifest.orig.json e a pasta de backup permitem."""
+    m = {'version': 1, 'applied': None, 'dconf': {}, 'moved': [], 'flatpak_global': None, 'created': [], 'ext_lists': {}}
+    try:
+        orig = json.loads(ORIG(p).read_text())
+        m['dconf'], m['ext_lists'] = orig['dconf'], orig.get('ext_lists', {})
+        g = orig.get('flatpak_global')
+        if g is not None:  # sem o hash do apply: o uninstall cai no caminho cirúrgico, com o que o original permite deduzir
+            kf = read_keyfile(None, g['content'] or '')
+            fs = kf['Context'].get('filesystems', '').split(';') if kf.has_option('Context', 'filesystems') else []
+            m['flatpak_global'] = dict(g, sha256=None, prev_theme=kf['Environment'].get('GTK_THEME') if kf.has_section('Environment') else None,
+                                       added_fs=[x for x in ('~/.themes:ro', 'xdg-config/gtk-4.0:ro') if x not in fs])
+    except (OSError, ValueError, KeyError):
+        print('aviso: sem manifest.orig.json; as configurações do dconf e do Flatpak não serão restauradas', file=sys.stderr)
+    bases = {'gtk-4.0': p['gtk4'], 'themes': p['themes'], 'bin': p['bin'].parent, 'data': p['data'], 'ext': p['ext'].parent}
+    for kind, base in bases.items():
+        split = lambda b: (re.sub(r'\.\d+$', '', b.name), int(b.suffix[1:]) if re.search(r'\.\d+$', b.name) else 0)
+        for b in sorted((p['backup'] / kind).glob('*'), key=split) if (p['backup'] / kind).is_dir() else []:
+            m['moved'].append({'from': str(base / split(b)[0]), 'to': str(b)})
+    ours = [p['bin'], p['data'] / 'palettes.json', p['ext']]
+    try:
+        ours += [p['themes'] / v['dir'] for v in load_variants(p).values()]
+    except Fail:
+        pass
+    m['created'] = [str(c) for c in ours if os.path.lexists(c)]
+    m['created'] += [str(d) for d in [p['state'], *sorted(p['state'].rglob('*'))] if d.is_dir()]
+    return m
+
+
+def prune(created):
+    for c in map(Path, reversed(created)):  # filhos antes dos pais
+        if c.is_symlink() or c.is_file():
+            c.unlink()
+        elif c.is_dir():
+            if c.name.startswith('Glass-') or c.name == UUID:  # árvores que nós copiamos
+                shutil.rmtree(c)
+            else:
+                try:
+                    c.rmdir()  # só se vazio: não apaga o que o usuário pôs lá
+                except OSError:
+                    pass
+
+
+def is_ours_file(f):
+    return f.is_file() and not f.is_symlink() and MARKER in f.read_text(errors='replace')
+
+
+def cmd_uninstall(flag=None):
+    if flag not in (None, '--force'):
+        raise Fail('uso: glass-theme uninstall [--force]')
     p = paths()
-    m = read_manifest(p)
+    try:
+        m = read_manifest(p)
+    except Fail:
+        if flag != '--force':
+            raise
+        m = rebuild_manifest(p)
     if m is None:
         print('nada a desinstalar')
         return
     need_tools()
+    disable_extension(p, m)
     for key, old in m['dconf'].items():
         sh('dconf', 'reset', key) if old is None else sh('dconf', 'write', key, old)
     css = p['gtk4'] / 'gtk.css'
-    if css.is_file() and MARKER in css.read_text(errors='replace'):
+    if is_ours_file(css):
         css.unlink()
+    created, lost = list(m['created']), []
     for mv in reversed(m['moved']):  # R18: ordem reversa, sem sobrescrever
         src, dst = Path(mv['to']), Path(mv['from'])
-        if not src.exists():
+        if not os.path.lexists(src):  # lexists: um link do usuário quebrado no backup (stow) também volta
+            lost.append(mv['to'])
             continue
         dst.parent.mkdir(parents=True, exist_ok=True)
-        if dst.exists() and MARKER not in dst.read_text(errors='replace'):
+        if str(dst) in created:  # o nosso ocupa o lugar do original (tema, extensão): sai antes de devolver o dele
+            prune([str(dst)])
+            created.remove(str(dst))
+        if os.path.lexists(dst) and not is_ours_file(dst):
             side, n = dst.with_name(dst.name + '.glass-backup'), 0
-            while side.exists():
+            while os.path.lexists(side):
                 n += 1
                 side = dst.with_name(f'{dst.name}.glass-backup.{n}')
             print(f'aviso: {dst} já existia; a cópia anterior foi guardada em {side}', file=sys.stderr)
             dst = side
         shutil.move(src, dst)
     g = m.get('flatpak_global')
-    if g is not None:
-        if g['existed']:
-            p['flatpak_global'].write_bytes(g['content'].encode('utf-8', errors='surrogateescape'))
-        else:
-            p['flatpak_global'].unlink(missing_ok=True)
-    prune(m['created'])
+    if g is not None and 'sha256' in g:  # sem sha256, o apply nunca escreveu o arquivo
+        f = p['flatpak_global']
+        if sha(f) == g['sha256']:  # não mudou desde o nosso apply: restaura o backup exato
+            if g['existed']:
+                f.write_bytes(g['content'].encode('utf-8', errors='surrogateescape'))
+            else:
+                f.unlink(missing_ok=True)
+        else:  # o usuário (ou o Flatseal) mexeu: preserva o dele
+            flatpak_unapply(f, g)
+    prune(created)
     p['manifest'].unlink(missing_ok=True)  # por último: se algo falhou antes, dá para tentar de novo
-    prune(m['created'])  # agora a pasta do estado está vazia
+    ORIG(p).unlink(missing_ok=True)
+    prune(created)  # agora a pasta do estado está vazia
+    if lost:
+        print('aviso: backups não encontrados, não restaurados: ' + ', '.join(lost), file=sys.stderr)
+        print('glass-theme desinstalado, mas parte do estado anterior não pôde ser restaurada')
+        raise Fail('', 5)
     print('glass-theme desinstalado; estado anterior restaurado')
 
 
 def main(argv):
     cmds = {'install': (cmd_install, 0), 'apply': (cmd_apply, 1), 'status': (cmd_status, 0), 'uninstall': (cmd_uninstall, 0)}
-    if not argv or argv[0] not in cmds or len(argv) != cmds[argv[0]][1] + 1:
+    if argv in (['-h'], ['--help']):
+        print(__doc__.strip())
+        return 0
+    if not argv or argv[0] not in cmds or not (len(argv) == cmds[argv[0]][1] + 1 or argv == ['uninstall', '--force']):
         print(__doc__.strip().splitlines()[2], file=sys.stderr)
         return 1
     try:
-        cmds[argv[0]][0](*argv[1:])
+        with locked(paths()) if argv[0] != 'status' else contextlib.nullcontext():
+            cmds[argv[0]][0](*argv[1:])
     except Fail as e:
-        print(f'erro: {e}', file=sys.stderr)
+        if str(e):
+            print(f'erro: {e}', file=sys.stderr)
         return e.code
+    except Exception as e:  # bug nosso ou ambiente estranho: uma linha, sem traceback, a menos que se peça
+        if os.environ.get('GLASS_THEME_DEBUG') == '1':
+            traceback.print_exc()
+        print(f'erro inesperado: {type(e).__name__}: {e} (GLASS_THEME_DEBUG=1 mostra o traceback)', file=sys.stderr)
+        return 1
     return 0
 
 

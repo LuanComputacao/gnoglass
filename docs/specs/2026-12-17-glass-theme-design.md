@@ -125,6 +125,7 @@ glass-theme install            build (se preciso) + copia dist/ para ~/.themes +
 glass-theme apply <id>         aplica a variante no sistema
 glass-theme status             variante aplicada, estado do backup, o que está instalado
 glass-theme uninstall          restaura o estado anterior e remove só o que é nosso
+glass-theme uninstall --force  com o manifesto corrompido: restaura o que os backups permitirem
 ```
 
 Princípios:
@@ -140,14 +141,21 @@ No primeiro `install`, antes de qualquer mudança, ele grava `~/.local/state/gla
   - `org.gnome.desktop.wm.preferences button-layout`.
 
   Para cada chave, o manifesto guarda **se havia valor do usuário** (`dconf read`): o `uninstall` repõe o valor ou faz `gsettings reset`, deixando o dconf como estava.
-- **Arquivos:** o que já existia em `~/.config/gtk-4.0/` (`gtk.css` e `gtk-dark.css`) é **movido** para `~/.local/state/glass-theme/backup/`, nunca apagado.
-- **Flatpak:** o conteúdo anterior de `~/.local/share/flatpak/overrides/global`, ou a anotação de que ele não existia.
+- **Arquivos:** o `~/.config/gtk-4.0/gtk.css` que já existia é **movido** para `~/.local/state/glass-theme/backup/`, nunca apagado; se for um link simbólico (GNU stow), o próprio link é movido e volta como link. O CLI não toca no `gtk-dark.css` (suposto: o GTK4 só carrega o `gtk.css` do usuário para o tema; o CLI é a fonte da verdade). O mesmo backup vale para um `Glass-*`, `~/.local/bin/glass-theme`, `palettes.json` ou pasta da extensão que já existissem antes e **não** foram instalados por nós.
+- **Flatpak:** o conteúdo anterior de `~/.local/share/flatpak/overrides/global`, ou a anotação de que ele não existia. O `apply` guarda também o hash do que escreveu, o que acrescentou ao `filesystems` e o `GTK_THEME` anterior.
+- **Extensão:** o valor original de `enabled-extensions` e `disabled-extensions`, e uma cópia imutável do manifesto (`manifest.orig.json`).
 - **O que criamos:** a lista de arquivos e pastas (`~/.themes/Glass-*`, `~/.local/bin/glass-theme`, o `gtk.css` nosso).
 
 Regras:
-- **`install` repetido não refaz o backup**, para preservar o estado original. Ele só atualiza os arquivos do tema.
+- **`install` repetido não refaz o backup**, para preservar o estado original. Ele atualiza o tema, o comando, a paleta e a extensão (upgrade): copia para uma pasta ao lado e troca, o que funciona com os symlinks do `dist/`.
 - **`uninstall`** restaura as configurações, os arquivos movidos e o Flatpak, e remove só o que está na lista do que criamos. Por fim apaga o manifesto.
+  - **Extensão ativa:** antes de apagar os arquivos, se o Shell estiver no barramento, chama `org.gnome.Shell.Extensions.DisableExtension` e espera; tira o UUID de `enabled-extensions` e `disabled-extensions` (mesmo que já estivesse lá antes do `install`, porque apagamos a extensão; a chave volta a "sem valor" se era o único item e não havia valor antes) e roda `dconf reset -f /org/gnome/shell/extensions/glass-theme/`. Sem o Shell no barramento, só o dconf. Se a pasta da extensão já existia antes e não é nossa, nada disso é feito.
+  - **Flatpak:** se o `overrides/global` é idêntico ao que escrevemos, volta o backup exato. Se o usuário mexeu depois (por exemplo no Flatseal), o `uninstall` tira só o que acrescentamos (`~/.themes:ro`, `xdg-config/gtk-4.0:ro`, o `GTK_THEME` Glass-*, que volta ao valor anterior) e preserva o resto.
+  - Só diz "estado anterior restaurado" se tudo foi restaurado; backup que sumiu vira aviso e saída 5.
 - **Se algo falhar no meio**, o manifesto continua lá e o `uninstall` pode ser repetido.
+- **Manifesto corrompido:** `status`, `apply`, `install` e `uninstall` dizem o caminho e sugerem `glass-theme uninstall --force`, que reconstrói o que dá a partir do `manifest.orig.json` (dconf e Flatpak originais) e da pasta de backup. Limite: pastas vazias que criamos podem sobrar.
+- **Trava:** `install`, `apply` e `uninstall` pegam um `flock` na pasta de estado; dois comandos não gravam o manifesto ao mesmo tempo.
+- **Saídas:** 0 ok, 1 uso ou erro inesperado (uma linha; `GLASS_THEME_DEBUG=1` mostra o traceback), 2 dependência faltando, 3 variante não instalada ou desconhecida, 4 tema não instalado, 5 desinstalado com restauração parcial. Tudo também no `--help`.
 
 ### 5.2 `apply <id>`
 
@@ -158,6 +166,8 @@ Regras:
 | Claro/escuro | `color-scheme` = `prefer-dark` ou `default`, conforme o `mode` | Ao vivo nos apps que respeitam |
 | Botões | `button-layout` = `close,minimize,maximize:appmenu` | Ao vivo |
 | Flatpak | `flatpak override --user`: leitura de `~/.themes` e `xdg-config/gtk-4.0`, mais `GTK_THEME=<dir>`. Pulado se o Flatpak não estiver instalado | Ao reabrir o app |
+
+Com o `pop-cosmic` presente, o `apply` só grava `clock-alignment` = `RIGHT` se `clock-right` da extensão não for `false`.
 
 O `apply` grava a variante aplicada no manifesto (`status` a mostra) e falha com mensagem clara se a variante não estiver instalada.
 
