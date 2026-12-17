@@ -30,11 +30,13 @@ app.connect('activate', () => {
     win.present();
 
     GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => {
-        let nested = 0, dropdown = null, warning = false, hscroll = false, switches = 0;
+        let nested = 0, dropdown = null, warning = false, hscroll = false, switches = 0, clockSwitch = null, popNote = false;
         const labels = [];
         walk(widget, w => {
             if (w instanceof Gtk.Switch) switches++;
             if (w instanceof Gtk.Label) labels.push(w.get_label());
+            if (w instanceof Gtk.Label && w.get_label().includes('No Pop!_OS')) popNote = true;
+            if (w instanceof Gtk.Box && w.get_first_child()?.get_label?.() === 'Relógio à direita da barra') clockSwitch = w.get_last_child();
             if (w instanceof Gtk.ScrolledWindow && w.get_height() > 0) nested++;
             if (w instanceof Gtk.DropDown) dropdown = w;
             if (w instanceof Gtk.Label && w.get_label().includes('User Themes')) warning = true;
@@ -50,6 +52,7 @@ app.connect('activate', () => {
         for (const l of ['Vidro fosco', 'Animações líquidas'])
             print(labels.includes(l) ? `switch "${l}": sim` : `PREFS-CHECK FALHOU: falta o switch "${l}"`);
         print(`aviso User Themes: ${warning ? 'sim' : 'não'}`);
+        print(`relógio: switch ${clockSwitch.sensitive ? 'sensível' : 'insensível'}, nota do Pop: ${popNote ? 'sim' : 'não'}`);
         print(nested ? `PREFS-CHECK FALHOU: ${nested} rolagem(ns) aninhada(s)` : 'sem rolagem aninhada');
         print(hscroll ? 'PREFS-CHECK FALHOU: rolagem horizontal' : 'sem rolagem horizontal');
         const snap = new Gtk.Snapshot();

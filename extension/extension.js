@@ -11,11 +11,14 @@ const {RoundedCorners} = Me.imports.roundedCorners;
 
 // Os testes apontam para dist/ e desligam o CLI; no uso normal vale ~/.themes.
 const THEMES_DIR = GLib.getenv('GLASS_THEME_THEMES_DIR') || GLib.build_filenamev([GLib.get_home_dir(), '.themes']);
-const NO_APPLY = GLib.getenv('GLASS_THEME_NO_APPLY') === '1';
-const CLI = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'glass-theme']);
+// let: o harness de tests/nested.sh reatribui os dois para exercitar o apply real.
+let NO_APPLY = GLib.getenv('GLASS_THEME_NO_APPLY') === '1';
+let CLI = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'glass-theme']);
 const MANIFEST = GLib.build_filenamev([
     GLib.getenv('XDG_STATE_HOME') || GLib.build_filenamev([GLib.get_home_dir(), '.local', 'state']),
     'glass-theme', 'manifest.json']);
+const POP_COSMIC = 'pop-cosmic@system76.com';
+const COSMIC_WORKSPACES = 'cosmic-workspaces@system76.com';
 
 // Avisos no máximo uma vez por sessão do Shell: sobrevivem a disable()/enable() (bloqueio de tela).
 let _warnedMissing = false;
@@ -34,8 +37,12 @@ class GlassThemeExtension {
         this._clock = null;
         this._clockIdle = 0;
         this._startupId = 0;
-        this._cancellable = null;
         this._variantSignal = 0;
+        this._monitor = null;
+        this._monitorId = 0;
+        this._extSignal = 0;
+        this._popStyled = [];
+        this._gen = 0; // sobe a cada disable(): o resultado de um apply de antes dele é descartado
         this._pending = null;
         this._running = false;
     }
@@ -43,7 +50,15 @@ class GlassThemeExtension {
     enable() {
         this._settings = ExtensionUtils.getSettings();
         this._prevStylesheet = Main.getThemeStylesheet();
-        this._cancellable = new Gio.Cancellable();
+        try {
+            this._enable();
+        } catch (e) {
+            this.disable(); // o Shell não chama disable() de quem lançou no enable(): desfaz o que já foi feito
+            throw e;
+        }
+    }
+
+    _enable() {
         // Sinais antes de qualquer retorno antecipado: instalar o tema depois e trocar a variante
         // nas prefs tem de funcionar sem reabilitar a extensão.
         this._variantSignal = this._settings.connect('changed::variant', () => this._onVariantChanged());
@@ -55,13 +70,26 @@ class GlassThemeExtension {
         ];
 
         // O CLI manda: se o terminal aplicou outra variante, a extensão a adota (sem reaplicar nem
-        // disparar o apply). Manifesto ausente (CLI não instalado ou desinstalado) = nada a reconciliar.
+        // disparar o apply), agora e a cada mudança do manifesto. Manifesto ausente (CLI não
+        // instalado ou desinstalado) = nada a reconciliar.
         const manifest = this._readManifest();
-        if (manifest?.applied && manifest.applied !== this._variant() && VARIANTS.some(v => v.id === manifest.applied)) {
-            GObject.signal_handler_block(this._settings, this._variantSignal);
-            this._settings.set_string('variant', manifest.applied);
-            GObject.signal_handler_unblock(this._settings, this._variantSignal);
+        this._adoptManifest(manifest);
+        try {
+            this._monitor = Gio.File.new_for_path(MANIFEST).monitor_file(Gio.FileMonitorFlags.NONE, null);
+            this._monitorId = this._monitor.connect('changed', () => {
+                if (this._adoptManifest(this._readManifest()) && this._loadTheme())
+                    this._decorate();
+            });
+        } catch (e) {
+            logError(e, 'glass-theme: monitor do manifesto'); // sem monitor, o apply do terminal só vale no próximo enable()
         }
+        // O estado do pop-cosmic e do cosmic-workspaces muda ao vivo (o usuário os liga e desliga).
+        this._extSignal = Main.extensionManager.connect('extension-state-changed', (_m, ext) => {
+            if (ext.uuid === COSMIC_WORKSPACES)
+                this._syncPop();
+            if (ext.uuid === POP_COSMIC)
+                this._syncClock();
+        });
 
         if (!this._loadTheme())
             return;
@@ -71,9 +99,18 @@ class GlassThemeExtension {
     }
 
     disable() {
-        this._cancellable?.cancel();
-        this._cancellable = null;
+        // O apply em andamento não é morto (deixaria o CLI pela metade): _running segura o próximo
+        // até ele sair, e _gen faz o resultado dele ser descartado.
+        this._gen++;
         this._pending = null;
+        if (this._extSignal)
+            Main.extensionManager.disconnect(this._extSignal);
+        this._extSignal = 0;
+        if (this._monitorId)
+            this._monitor.disconnect(this._monitorId);
+        this._monitor?.cancel();
+        this._monitor = null;
+        this._monitorId = 0;
         for (const id of this._signals)
             this._settings.disconnect(id);
         this._signals = [];
@@ -94,13 +131,56 @@ class GlassThemeExtension {
         this._themeLoaded = false;
         this._prevStylesheet = null;
         this._settings = null;
+        this._unstylePop();
     }
 
     _decorate() {
+        this._syncPop();
         this._syncEffects();
         this._syncBlur();
         this._syncClock();
         this._syncCorners();
+    }
+
+    _extOn(uuid) {
+        return Main.extensionManager.lookup(uuid)?.state === ExtensionUtils.ExtensionState.ENABLED;
+    }
+
+    // Miniaturas da visão geral do cosmic-workspaces (caixa e indicador laranja do espaço ativo) na cor
+    // do tema. A folha da extensão vence a do tema em toda propriedade em comum, com qualquer
+    // especificidade e até com !important, então a cor vai em estilo linha, só com ele ativo.
+    _syncPop() {
+        this._unstylePop();
+        if (!this._themeLoaded || !this._extOn(COSMIC_WORKSPACES))
+            return;
+        const box = Main.overview._overview?._controls?._thumbnailsBox;
+        const dir = VARIANTS.find(v => v.id === this._variant())?.dir;
+        let c = null;
+        try {
+            c = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([THEMES_DIR, dir, 'colors.json']))[1]));
+        } catch (e) {
+            return; // sem colors.json o laranja do Pop fica
+        }
+        if (!box)
+            return;
+        const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(', ');
+        box.set_style(`color: ${c.text}; background-color: rgba(${rgb(c.base)}, 0.65); border-radius: 18px;`);
+        this._popStyled = [box];
+        if (box._indicator) {
+            box._indicator.set_style(`border-color: ${c.selected_bg};`);
+            this._popStyled.push(box._indicator);
+        }
+    }
+
+    _unstylePop() {
+        for (const actor of this._popStyled) {
+            try {
+                actor.set_style(null);
+            } catch (e) {
+                // o ator já foi destruído (o cosmic-workspaces foi desligado)
+            }
+        }
+        this._popStyled = [];
     }
 
     // Construtor à prova de exceção: uma falha nos cantos não derruba o resto da extensão.
@@ -176,6 +256,18 @@ class GlassThemeExtension {
         return true;
     }
 
+    // Adota a variante que o CLI aplicou, sem disparar o apply. Verdadeiro se a variante mudou.
+    // Com um apply nosso em andamento o manifesto é regravado com a variante antiga: não reverte.
+    _adoptManifest(manifest) {
+        const applied = manifest?.applied;
+        if (this._running || this._pending || !applied || applied === this._variant() || !VARIANTS.some(v => v.id === applied))
+            return false;
+        GObject.signal_handler_block(this._settings, this._variantSignal);
+        this._settings.set_string('variant', applied);
+        GObject.signal_handler_unblock(this._settings, this._variantSignal);
+        return true;
+    }
+
     _readManifest() {
         try {
             const [ok, bytes] = GLib.file_get_contents(MANIFEST);
@@ -198,7 +290,7 @@ class GlassThemeExtension {
     _apply(id, reloadAfter) {
         if (NO_APPLY)
             return false;
-        this._pending = {id, reloadAfter};
+        this._pending = {id, reloadAfter: reloadAfter || !!this._pending?.reloadAfter}; // o pedido novo não cancela o recarregamento do velho
         if (!this._running)
             this._runPending();
         return true;
@@ -206,6 +298,7 @@ class GlassThemeExtension {
 
     _runPending() {
         const {id, reloadAfter} = this._pending;
+        const gen = this._gen;
         this._pending = null;
         this._running = true;
         const done = () => {
@@ -214,12 +307,13 @@ class GlassThemeExtension {
                 this._runPending();
                 return false;
             }
-            return !!this._settings; // falso depois do disable()
+            return gen === this._gen; // falso se houve disable() desde o início
         };
         try {
             const proc = new Gio.Subprocess({argv: [CLI, 'apply', id], flags: Gio.SubprocessFlags.STDERR_PIPE});
-            proc.init(this._cancellable);
-            proc.communicate_utf8_async(null, this._cancellable, (p, res) => {
+            proc.init(null);
+            // Sem cancellable: o processo sai sozinho, e _running só cai depois disso (um apply por vez).
+            proc.communicate_utf8_async(null, null, (p, res) => {
                 try {
                     const [, , stderr] = p.communicate_utf8_finish(res);
                     if (!done())
@@ -231,13 +325,17 @@ class GlassThemeExtension {
                         this._warnError(stderr.trim() || 'glass-theme apply falhou');
                     }
                 } catch (e) {
-                    if (done() && !e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+                    if (done())
                         this._warnError(e.message);
                 }
             });
         } catch (e) {
-            done();
-            this._warnError(`Não consegui rodar glass-theme: ${e.message}`);
+            // Sem o CLI o Shell ainda troca de CSS: carrega direto do tema instalado.
+            if (done()) {
+                this._warnError(`Não consegui rodar glass-theme: ${e.message}`);
+                if (reloadAfter && this._loadTheme())
+                    this._decorate();
+            }
         }
     }
 
@@ -273,9 +371,9 @@ class GlassThemeExtension {
             this._restoreClock();
             return;
         }
-        if (this._clock)
-            return;
         if (Main.layoutManager._startingUp) {
+            if (this._clock)
+                return;
             if (!this._startupId)
                 this._startupId = Main.layoutManager.connect('startup-complete', () => {
                     Main.layoutManager.disconnect(this._startupId);
@@ -287,7 +385,12 @@ class GlassThemeExtension {
         }
         // Com o pop-cosmic ativo, quem posiciona o relógio (e o banner) é ele, via
         // clock-alignment, que o CLI grava; mover à mão quebra o banner e o indicatorPad (R21).
-        if (Main.extensionManager.lookup('pop-cosmic@system76.com')?.state === ExtensionUtils.ExtensionState.ENABLED)
+        // Ligado depois de nós, ele já pôs o relógio onde quer: soltamos sem devolver ao lugar antigo.
+        if (this._extOn(POP_COSMIC)) {
+            this._restoreClock(false);
+            return;
+        }
+        if (this._clock)
             return;
         const container = Main.panel.statusArea.dateMenu?.container;
         const parent = container?.get_parent();
@@ -321,7 +424,7 @@ class GlassThemeExtension {
         box.insert_child_at_index(container, 0);
     }
 
-    _restoreClock() {
+    _restoreClock(reinsert = true) {
         if (this._startupId) {
             Main.layoutManager.disconnect(this._startupId);
             this._startupId = 0;
@@ -335,6 +438,8 @@ class GlassThemeExtension {
         const {container, parent, index, parentSet} = this._clock;
         this._clock = null;
         container.disconnect(parentSet);
+        if (!reinsert)
+            return;
         container.get_parent()?.remove_child(container);
         parent.insert_child_at_index(container, index);
     }

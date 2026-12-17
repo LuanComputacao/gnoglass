@@ -1,6 +1,6 @@
 /* exported init, buildPrefsWidget */
 
-const {Gio, Gtk} = imports.gi;
+const {Gio, GLib, Gtk} = imports.gi;
 const ExtensionUtils = imports.misc.extensionUtils;
 const Me = ExtensionUtils.getCurrentExtension();
 const {VARIANTS} = Me.imports.variants;
@@ -16,6 +16,14 @@ function _userThemesActive() {
     if (!source?.lookup('org.gnome.shell.extensions.user-theme', true) || !source.lookup('org.gnome.shell', true))
         return false;
     return new Gio.Settings({schema_id: 'org.gnome.shell'}).get_strv('enabled-extensions').includes(USER_THEME_UUID);
+}
+
+// Como o CLI (pop_cosmic_present): a pasta da extensão no sistema ou na do usuário. A GLASS_THEME_SYSTEM_EXT_DIR
+// é a do teste. Este processo não enxerga o estado ao vivo da extensão, então vale a instalação.
+function _popCosmicPresent() {
+    const dirs = [GLib.getenv('GLASS_THEME_SYSTEM_EXT_DIR') || '/usr/share/gnome-shell/extensions',
+        GLib.build_filenamev([GLib.get_user_data_dir(), 'gnome-shell', 'extensions'])];
+    return dirs.some(d => GLib.file_test(GLib.build_filenamev([d, 'pop-cosmic@system76.com']), GLib.FileTest.IS_DIR));
 }
 
 function _row(title, control) {
@@ -79,6 +87,17 @@ function buildPrefsWidget() {
         const sw = new Gtk.Switch();
         settings.bind(key, sw, 'active', Gio.SettingsBindFlags.DEFAULT);
         root.append(_row(label, sw));
+        if (key === 'clock-right' && _popCosmicPresent()) {
+            // No Pop quem posiciona o relógio é o pop-cosmic: este switch não teria efeito.
+            sw.sensitive = false;
+            const note = new Gtk.Label({
+                label: 'No Pop!_OS vale a configuração de alinhamento do relógio do próprio Pop.',
+                halign: Gtk.Align.START,
+                wrap: true,
+            });
+            note.add_css_class('dim-label');
+            root.append(note);
+        }
     }
 
     const spin = Gtk.SpinButton.new_with_range(0, 24, 1);
