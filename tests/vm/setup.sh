@@ -1,7 +1,7 @@
 #!/bin/bash
 # Cria a base provisionada de uma VM descartável: baixa e confere a imagem oficial, gera a chave ssh e o seed
-# do cloud-init, provisiona (pacotes, login automático Wayland) e deixa $VMROOT/<vm>-base.qcow2.
-# uso: tests/vm/setup.sh <f44|deb43>      (refazer: apague <vm>-base.qcow2)
+# do cloud-init, provisiona (pacotes, login automático; Wayland, ou Xorg no u42) e deixa $VMROOT/<vm>-base.qcow2.
+# uso: tests/vm/setup.sh <f44|deb43|u42>      (refazer: apague <vm>-base.qcow2)
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 vm_config "${1:-}"
@@ -18,6 +18,7 @@ curl -fsSL -o "$SUMS_FILE" "$BASE_URL/$SUMS_FILE"
 [ -s "$IMG_FILE" ] || curl -fsSL --retry 3 -C - -o "$IMG_FILE" "$BASE_URL/$IMG_FILE"
 case $VM in
 f44) grep "($IMG_FILE)" "$SUMS_FILE" | sha256sum -c - ;;
+u42) grep " \*\?$IMG_FILE\$" "$SUMS_FILE" | sha256sum -c - ;;
 *) grep " $IMG_FILE\$" "$SUMS_FILE" | sha512sum -c - ;;
 esac
 cd - >/dev/null

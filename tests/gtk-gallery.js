@@ -1,5 +1,5 @@
 // Galeria mínima para capturas do tema (usada por tests/gtk-shots.sh quando não há widget-factory).
-// uso: gjs tests/gtk-gallery.js 3.0|4.0
+// uso: gjs tests/gtk-gallery.js 3.0|4.0 [square|animate]   (square: sem barra de título nem decoração, quinas quadradas; animate: redesenha a janela inteira a cada quadro)
 const ver = ARGV[0] || '3.0';
 imports.gi.versions.Gtk = ver;
 const { Gtk, GLib } = imports.gi;
@@ -20,7 +20,8 @@ const header = new Gtk.HeaderBar();
 if (G4) header.set_title_widget(new Gtk.Label({ label: 'Glass' }));
 else { header.set_title('Glass'); header.set_show_close_button(true); }
 header.set_decoration_layout('close,minimize,maximize:');
-win.set_titlebar(header);
+if (ARGV[1] === 'square') win.set_decorated(false);
+else win.set_titlebar(header);
 
 // Coluna de controles
 const col = vbox();
@@ -92,6 +93,7 @@ if (G4) { body.append(list); body.append(nb); } else { body.pack_start(list, fal
 if (G4) win.set_child(body); else win.add(body);
 
 entry.select_region(0, 5);
+if (ARGV[1] === 'animate') win.add_tick_callback(() => { pb.set_fraction((GLib.get_monotonic_time() % 2e6) / 2e6); win.queue_draw(); return GLib.SOURCE_CONTINUE; });
 const loop = new GLib.MainLoop(null, false);
 if (G4) {
   win.connect('close-request', () => { loop.quit(); return false; });

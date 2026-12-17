@@ -1,10 +1,10 @@
 # Parte comum (sourced pelos provision.sh de cada distro): sessão automática do usuário glass.
-# Login automático Wayland, sem bloqueio de tela nem idle, tudo no dconf DA VM.
-glass_gnome_config() { # <caminho do daemon.conf do GDM>
+# Login automático (Wayland; o 2º argumento false dá sessão Xorg), sem bloqueio de tela nem idle, tudo no dconf DA VM.
+glass_gnome_config() { # <caminho do daemon.conf do GDM> [true|false = WaylandEnable]
     mkdir -p "$(dirname "$1")" /etc/dconf/profile /etc/dconf/db/local.d
     cat > "$1" <<CONF
 [daemon]
-WaylandEnable=true
+WaylandEnable=${2:-true}
 AutomaticLoginEnable=true
 AutomaticLogin=glass
 CONF

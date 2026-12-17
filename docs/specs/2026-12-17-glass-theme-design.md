@@ -186,12 +186,13 @@ Configurações (`org.gnome.shell.extensions.glass-theme`):
 
 **Convívio com o Pop:** `pop-cosmic`, `cosmic-dock` e `pop-shell` carregam folhas de estilo próprias. As sobreposições ficam em `src/shell/_pop.scss`, compilado junto com o CSS do Shell, e as capturas no shell aninhado verificam (seção 8). Se a User Themes estiver ativa, a extensão avisa nas preferências que as duas disputam o tema do Shell.
 
-**Cantos arredondados (fase 5):**
-- A técnica é a máscara GLSL da paleta (`RoundedMaskEffect`, copiada, não compartilhada), aplicada a cada `Meta.WindowActor`.
-- A máscara usa o **retângulo do quadro** (`get_frame_rect`) dentro da área do ator, que nas janelas GTK inclui a sombra.
-- Ignora janelas maximizadas e em tela cheia.
-- Riscos: memória de vídeo por janela, sombras das janelas sem CSD e tiling do Pop Shell.
-- A fase começa com um teste de viabilidade. Se o resultado não for bom (artefatos ou desempenho), o plano B é remover a opção e recomendar a extensão livre "Rounded Window Corners", que suporta GNOME 40 a 44.
+**Cantos arredondados (fase 5, aprovada no teste de viabilidade; ver `docs/decisions/rounded-corners.md`):**
+- A técnica é a máscara GLSL da paleta (`RoundedMaskEffect`, copiada, não compartilhada), em `extension/roundedCorners.js`. O efeito vai no **ator da superfície** (primeiro filho do `Meta.WindowActor`), não no ator da janela: a sombra que o Mutter desenha em janelas sem CSD fica de fora.
+- A máscara usa o **retângulo do quadro** (`get_frame_rect`) relativo ao do buffer (`get_buffer_rect`) e corta **só os quatro quadrados das quinas**; tudo fora do quadro passa intacto, então a sombra que o GTK desenha no próprio buffer continua. No lugar do recorte entra o pixel de sombra logo fora da quina, para a sombra acompanhar o arco.
+- Ignora janelas em qualquer estado maximizado (inclui meia tela ladrilhada) e em tela cheia (o efeito é removido e volta ao restaurar). Só `NORMAL`, `DIALOG` e `MODAL_DIALOG`. A área da máscara é o tamanho do FBO do efeito (buffer em px do palco mais a folga de 3 px do Clutter no Shell 42, ver a decisão) (certo em X11 e em Wayland, escalas 1 e 2); o raio vira px de palco pela escala do cliente no Wayland (`buffer_rect` / tamanho da superfície) e pela escala do monitor em X11.
+- Liga e desliga pela chave `round-windows`; o raio (`corner-radius`) vale ao vivo.
+- Limites conhecidos: a borda de foco do Pop Shell é outro ator e não é cortada (ver a decisão). O X11 foi verificado só como cliente do Xwayland (shell aninhado e VMs Wayland); a sessão Xorg real fica para a VM `u42`. Custos de GPU: perda de culling das janelas atrás de uma mascarada e um FBO por janela mascarada, refeito a cada redesenho; medidos com uma janela em redesenho contínuo (razão 0,999 no aninhado, limitado pelo vsync).
+- Plano B, se um teste futuro reprovar: remover o código e a opção, e recomendar a extensão livre "Rounded Window Corners" (GNOME 40 a 44) nas preferências.
 
 ## 7. Integração com a paleta (fase 4)
 

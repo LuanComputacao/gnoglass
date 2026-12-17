@@ -1,4 +1,4 @@
-# Funções comuns de tests/vm. Use com: source "$(dirname "$0")/lib.sh"; vm_config <f44|deb43>
+# Funções comuns de tests/vm. Use com: source "$(dirname "$0")/lib.sh"; vm_config <f44|deb43|u42>
 VMROOT=${GLASS_VM_ROOT:-/media/luancomputacao/workspace/glass-vm}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # A raiz do host está cheia: nada vai para /tmp nem /var/tmp.
@@ -31,7 +31,12 @@ vm_config() {
         IMG_FILE=debian-12-genericcloud-amd64.qcow2
         BASE_URL=https://cloud.debian.org/images/cloud/bookworm/latest
         SUMS_FILE=SHA512SUMS ;;
-    *) die "VM desconhecida: ${1:-} (use f44 ou deb43)" ;;
+    u42)  # Ubuntu 22.04 (GNOME 42) em sessão Xorg: o host real do usuário (Pop!_OS 22.04, X11)
+        PORT=2242 VNC=42 DISK=12G NEED_GB=5
+        IMG_FILE=jammy-server-cloudimg-amd64.img
+        BASE_URL=https://cloud-images.ubuntu.com/jammy/current
+        SUMS_FILE=SHA256SUMS ;;
+    *) die "VM desconhecida: ${1:-} (use f44, deb43 ou u42)" ;;
     esac
     DL=$VMROOT/dl-$VM BASE=$VMROOT/$VM-base.qcow2
     SOCK=$VMROOT/$VM.qmp PIDF=$VMROOT/$VM.pid SERIAL=$VMROOT/$VM-serial.log
@@ -54,7 +59,7 @@ vm_start() {
     [ -n "${2:-}" ] && seed=(-drive "file=$2,if=virtio,format=raw,readonly=on")
     qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 6G \
         -drive "file=$1,if=virtio,format=qcow2,discard=unmap" "${seed[@]}" \
-        -device virtio-vga,xres=1344,yres=756 \
+        -device virtio-vga,xres=${VM_XRES:-1344},yres=${VM_YRES:-756} \
         -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$PORT-:22" -device virtio-net-pci,netdev=n0 \
         -qmp "unix:$SOCK,server,nowait" -display none -vnc "127.0.0.1:$VNC" \
         -serial "file:$SERIAL" -pidfile "$PIDF" -daemonize
