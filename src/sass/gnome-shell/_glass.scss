@@ -1,0 +1,58 @@
+// Visual macOS do Shell: barra translúcida, superfícies de vidro e cantos arredondados.
+// O desfoque vem da extensão (Shell.BlurEffect); aqui só entram cor e forma.
+// Vem depois dos widgets e antes de dock/pop, e por isso ganha deles em igualdade.
+
+$glass_surface: transparentize($glass_base, 0.08);
+$glass_edge:    if($variant == 'light', rgba(black, 0.08), rgba(white, 0.12));
+
+#panel {
+  background-color: transparentize($glass_base, 0.35);
+  color: $glass_text;
+  box-shadow: none;
+
+  .panel-corner {
+    -panel-corner-background-color: transparent;
+    -panel-corner-border-color: transparent;
+  }
+}
+
+// Menus e popovers
+.popup-menu-boxpointer { -arrow-border-radius: 14px; }
+
+.popup-menu-content {
+  background-color: $glass_surface;
+  border: 1px solid $glass_edge;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(black, 0.18);
+}
+
+// Calendário, notificações, OSD e Configurações rápidas (Shell 43+)
+.datemenu-popover {
+  border-radius: 18px !important;
+}
+
+.quick-settings {
+  background-color: $glass_surface;
+  border: 1px solid $glass_edge;
+  border-radius: 18px !important;
+}
+
+.notification-banner {
+  background-color: $glass_surface;
+  border: 1px solid $glass_edge;
+  border-radius: 14px;
+}
+
+.osd-window {
+  background-color: $glass_surface;
+  border: 1px solid $glass_edge;
+  border-radius: 18px;
+}
+
+// Destaque: texto claro só sobre selected_bg (contraste >= 4,5)
+.popup-menu-item:focus,
+.popup-menu-item:hover,
+.popup-menu-item:selected {
+  color: $glass_on_accent !important;
+  background-color: $glass_selected_bg !important;
+}

@@ -19,6 +19,20 @@ for id in "${ids[@]}"; do
     cp -r src/assets/gtk/scalable "$dir/$gtk/assets/"
     cp src/assets/gtk/titlebutton/*.svg "$dir/$gtk/assets/"
   done
+  # GNOME Shell: 42 (também serve ao 43) e 44. Os SVG com cor de destaque embutida
+  # (checkbox, toggle, more-results) são recoloridos com selected_bg; nada de PNG.
+  mode=$(python3 tools/palette.py get "$id" mode)
+  sel=$(python3 -c "import json;print(json.load(open('$dir/colors.json'))['selected_bg'])")
+  for v in 42 44; do
+    assets=$dir/gnome-shell/$v/assets; mkdir -p "$assets"
+    "$SASSC" -t expanded -I "$tmp" -I src/sass "src/main/gnome-shell/gnome-shell-$v.scss" "$dir/gnome-shell/$v/gnome-shell.css" ||
+      { echo "erro do sassc em $id (gnome-shell $v)" >&2; exit 1; }
+    cp src/assets/gnome-shell/common-assets/*.svg "$assets/"
+    cp src/assets/gnome-shell/assets-$([ "$mode" = dark ] && echo Dark || echo Light)/*.svg "$assets/"
+    for f in checkbox toggle-on more-results; do
+      sed "s/#0860f2/$sel/Ig" "src/assets/gnome-shell/theme/$f.svg" > "$assets/$f.svg"
+    done
+  done
   label=$(python3 tools/palette.py get "$id" label)
   printf '[Desktop Entry]\nType=X-GNOME-Metatheme\nName=%s\nComment=Glass — %s\nEncoding=UTF-8\n\n[X-GNOME-Metatheme]\nGtkTheme=%s\nMetacityTheme=%s\nButtonLayout=close,minimize,maximize:appmenu\n' \
     "$(basename "$dir")" "$label" "$(basename "$dir")" "$(basename "$dir")" > "$dir/index.theme"
