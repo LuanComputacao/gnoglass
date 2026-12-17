@@ -157,7 +157,7 @@ $dark_5: #000000;
 
 @if $gnome_version == 'old' or $accent_type == 'fixed' {
   @define-color accent_bg_color #{$primary_color};
-  @define-color accent_fg_color #{$light_fg_color};
+  @define-color accent_fg_color #{$selected_fg_color};
   @define-color accent_color #{$primary_color};
 
   // destructive-action buttons

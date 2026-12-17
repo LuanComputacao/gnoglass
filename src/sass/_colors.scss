@@ -16,28 +16,18 @@
 }
 
 // base options
-@import 'theme-options-temp';
-@import 'gtk-base-temp';
+@import 'glass-options';
 
 // colors palette
 @import 'colors-palette';
 
-// Base colors
-$base_color:                        if($variant == 'light', #ffffff, if($darker == 'true', #1f1f1f, #242424));
-$text_color:                        if($variant == 'light', #363636, #dadada);
-$bg_color:                          if($variant == 'light', #f5f5f5, if($darker == 'true', #282828, #333333));
-$fg_color:                          if($variant == 'light', #242424, #dedede);
-$alt_fg_color:                      if($variant == 'light', #424242, #afafaf);
-$hint_fg_color:                     if($variant == 'light', #565656, #999999);
-
-@if $scheme == 'nord' {
-  $base_color:                      if($variant == 'light', #fbfcfd, if($darker == 'true', #1d2025, #252932));
-  $text_color:                      if($variant == 'light', #2b303b, #d3d7df);
-  $bg_color:                        if($variant == 'light', #f3f4f6, if($darker == 'true', #23272f, #2b303b));
-  $fg_color:                        if($variant == 'light', #1e222a, #d9dce3);
-  $alt_fg_color:                    if($variant == 'light', #383f4d, #a2abbc);
-  $hint_fg_color:                   if($variant == 'light', #495265, #8994a9);
-}
+// Base colors (vêm da paleta: $glass_* é gerado por tools/palette.py)
+$base_color:                        $glass_base;
+$text_color:                        $glass_text;
+$bg_color:                          $glass_base;
+$fg_color:                          $glass_text;
+$alt_fg_color:                      mix($glass_text, $glass_dim_fg, 50%);
+$hint_fg_color:                     $glass_dim_fg;
 
 //insensitive state derived colors
 $disabled_fg_color:                 if($variant == 'light', rgba($fg_color, 0.45), rgba($fg_color, 0.35));
@@ -61,48 +51,15 @@ $light_visit_color:                 rgba($light_fg_color, 0.12);
 $light_divider_color:               rgba($light_fg_color, 0.1);
 $light_fill_color:                  rgba($light_fg_color, 0.05);
 
-$selected_fg_color:                 $light_fg_color;
-$selected_bg_color:                 if($scheme == 'nord', $nord_color_default, $theme_color_default);
-
-@if $theme == 'blue' {
-  $selected_bg_color:               if($scheme == 'nord', $nord_color_blue, $theme_color_blue);
-}
-
-@if $theme == 'purple' {
-  $selected_bg_color:               if($scheme == 'nord', $nord_color_purple, $theme_color_purple);
-}
-
-@if $theme == 'pink' {
-  $selected_bg_color:               if($scheme == 'nord', $nord_color_pink, $theme_color_pink);
-}
-
-@if $theme == 'red' {
-  $selected_bg_color:               if($scheme == 'nord', $nord_color_red, $theme_color_red);
-}
-
-@if $theme == 'orange' {
-  $selected_bg_color:               if($scheme == 'nord', $nord_color_orange, $theme_color_orange);
-}
-
-@if $theme == 'yellow' {
-  $selected_bg_color:               if($scheme == 'nord', $nord_color_yellow, $theme_color_yellow);
-}
-
-@if $theme == 'green' {
-  $selected_bg_color:               if($scheme == 'nord', $nord_color_green, $theme_color_green);
-}
-
-@if $theme == 'grey' {
-  $selected_bg_color:               if($scheme == 'nord', $nord_color_grey, $theme_color_grey);
-}
-
-$primary_color:                     $selected_bg_color;
+$selected_fg_color:                 $glass_on_accent;
+$selected_bg_color:                 $glass_selected_bg;
+$primary_color:                     $glass_accent;
 
 $selected_borders_color:            darken($selected_bg_color, 10%);
 $borders_color:                     if($variant == 'light', rgba(black, 0.12), rgba(white, 0.12));
 $light_borders_color:               if($variant == 'light', rgba(black, 0.08), rgba(white, 0.10));
 $dark_borders_color:                if($variant == 'light', rgba(black, 0.08), rgba(black, 0.15));
-$solid_borders_color:               if($variant == 'light', gtkmix(black, $base_color, 12%), gtkmix(white, $base_color, 12%));
+$solid_borders_color:               mix($glass_crust, $glass_base, 60%);
 $dark_solid_borders_color:          if($variant == 'light', gtkmix(black, $base_color, 12%), gtkmix(white, $base_color, 15%));
 $highlight_color:                   if($variant == 'light', rgba(white, 0.15), rgba(white, 0.1));
 
@@ -114,86 +71,45 @@ $alt_dark_bg_color:                 rgba(black, 0.3);
 $solid_bg_color:                    if($variant == 'light', #eeeeee, #555555);
 $alt_solid_bg_color:                if($variant == 'light', #c0c0c0, #242424);
 
-@if $scheme == 'nord' {
-  $solid_bg_color:                  if($variant == 'light', #eaecf0, #464f62);
-  $alt_solid_bg_color:              if($variant == 'light', #b6bdca, #1e222a);
-}
-
 // Link colors
-$link_color:                        if($scheme == 'nord', #5e81ac, #3484e2);
+$link_color:                        $glass_accent;
 $link_visited_color:                if($variant == 'light', lighten($text_color, 10%), darken($text_color, 15%));
 
 // Theme colors
 $selection_mode_bg:                 gtkmix(white, $selected_bg_color, 25%);
-$warning_color:                     if($scheme == 'nord', $nord_color_orange, $theme_color_orange);
-$error_color:                       if($scheme == 'nord', $nord_color_red, $theme_color_red);
-$success_color:                     if($scheme == 'nord', $nord_color_green, $theme_color_green);
-$destructive_color:                 if($scheme == 'nord', $nord_color_red, $theme_color_red);
-$suggested_color:                   if($scheme == 'nord', $nord_color_blue, $theme_color_blue);
+$warning_color:                     $theme_color_orange;
+$error_color:                       $theme_color_red;
+$success_color:                     $theme_color_green;
+$destructive_color:                 $theme_color_red;
+$suggested_color:                   $glass_accent;
 
-$progress_color:                    $selected_bg_color;
-$drop_target_color:                 if($scheme == 'nord', $nord_color_orange, $theme_color_orange);
+$progress_color:                    $glass_accent;
+$drop_target_color:                 $warning_color;
 
 // Headerbar colors
-$header_bg:                         if($variant == 'light', #ffffff, if($darker == 'true', #1e1e1e, #373737));
-$header_highlight:                  if($variant == 'dark', if($darker == 'true', #242424, #434343), #f5f5f5); // For metacity
-$header_fg:                         if($variant == 'light', #575757, #FDFDFD);
+$header_bg:                         $glass_mantle;
+$header_highlight:                  mix(white, $glass_mantle, 8%); // For metacity
+$header_fg:                         $glass_text;
 
-@if $scheme == 'nord' {
-  $header_bg:                       if($variant == 'light', #fbfcfd, if($darker == 'true', #191c23, #2e3440));
-  $header_highlight:                if($variant == 'dark', if($darker == 'true', #1e222a, #383f4e), #f3f4f7); // For metacity
-  $header_fg:                       if($variant == 'light', #57647f, #f8f9fc);
-}
-
-$dark_header_bg:                    if($trans == 'true', rgba($base_color, 0.96), $base_color);
+$dark_header_bg:                    $glass_mantle;
 $header_bg_backdrop:                if($variant == 'light', gtkmix(black, $header_bg, 2%), gtkmix(black, $header_bg, 1%));
 $header_border:                     if($variant == 'light', gtkmix(black, $header_bg, 12%), gtkmix(black, $header_bg, 75%));
 $header_border_backdrop:            if($variant == 'light', gtkmix(black, $header_bg, 8%), gtkmix(black, $header_bg, 45%));
 
 // Sidebar colors
-$dark_sidebar_bg: white;
 $opacity: 0.96;
-
-@if $trans=='true' {
-  @if $variant=='light' {
-    $dark_sidebar_bg:                 rgba(if($scheme == 'nord', #eeeff2, #f0f0f0), $opacity);
-  } @else {
-    @if $scheme == 'nord' {
-      $dark_sidebar_bg:               rgba(if($darker == 'true', #22262e, #2b303b), $opacity);
-    } @else {
-      $dark_sidebar_bg:               rgba(if($darker == 'true', #282828, #333333), $opacity);
-    }
-  }
-} @else {
-  @if $variant=='light' {
-    $dark_sidebar_bg:                 if($scheme == 'nord', #eeeff2, #f0f0f0);
-  } @else {
-    @if $scheme == 'nord' {
-      $dark_sidebar_bg:               if($darker == 'true', #22262e, #2b303b);
-    } @else {
-      $dark_sidebar_bg:               if($darker == 'true', #282828, #333333);
-    }
-  }
-}
+$dark_sidebar_bg:                   $glass_mantle;
 
 $dark_sidebar_fg:                   $text_color;
 $dark_sidebar_border:               if($variant == 'light', $solid_borders_color, gtkmix(black, $dark_sidebar_bg, 75%));
 $sidebar_theme_color:               gtkalpha(currentColor, 0.15);
 
 //dialog
-$dialog_bg_color:                   if($variant == 'light', $bg_color, $base_color);
-
-@if $trans=='true' {
-  $dialog_bg_color:                 if($variant == 'light', gtkalpha($bg_color, $opacity), gtkalpha($base_color, $opacity));
-}
+$dialog_bg_color:                   $base_color;
 
 //OSD colors
-$osd_fg_color:                      if($scheme == 'nord', #dadada, #d3d7df);
-$solid_osd_bg_color:                if($darker == 'true', #1a1a1a, #2a2a2a);
-
-@if $scheme == 'nord' {
-  $solid_osd_bg_color:              if($darker == 'true', #16191e, #222730);
-}
+$osd_fg_color:                      #d3d7df;
+$solid_osd_bg_color:                #2a2a2a;
 
 $osd_bg_color:                      if($trans == 'true', rgba($solid_osd_bg_color, $opacity), $solid_osd_bg_color);
 
@@ -222,20 +138,8 @@ $submenu_bg_color:                  if($variant == 'light', rgba(white, 1), rgba
   $submenu_bg_color:                if($variant == 'light', rgba(white, 0.75), rgba(white, 0.15));
 }
 
-@if $scheme == 'nord' {
-  $submenu_bg_color:                  if($variant == 'light', rgba(#fbfcfd, 1), rgba(#fbfcfd, 0.1));
-
-  @if $trans=='true' {
-    $submenu_bg_color:                if($variant == 'light', rgba(#fbfcfd, 0.75), rgba(#464f60, 0.75));
-  }
-}
-
-// Panel colors
-$panel_bg:                          if($variant == 'light', #f1f1f1, if($darker == 'true', #1f1f1f, #2a2a2a));
-
-@if $scheme == 'nord' {
-  $panel_bg:                        if($variant == 'light', #f0f1f4, if($darker == 'true', #1a1d24, #222730));
-}
+// Panel colors (GNOME Shell, Task 5)
+$panel_bg:                          $glass_mantle;
 
 @if $trans == 'true' {
   $panel_bg:                        if($variant == 'light', rgba(white, $panel_opacity/2 + 0.08), rgba(black, $panel_opacity));
@@ -243,35 +147,18 @@ $panel_bg:                          if($variant == 'light', #f1f1f1, if($darker 
   @if $panel_font == 'black' {
     $panel_bg:                      if($variant == 'light', rgba(white, $panel_opacity/2 + 0.08), rgba(black, $panel_opacity/2));
   }
-
-  @if $scheme == 'nord' {
-    $panel_bg:                      if($variant == 'light', rgba(#9da8be, $panel_opacity/2 + 0.12), rgba(#1a1d23, $panel_opacity + 0.08));
-  }
 }
 
-$panel_text:                        if($variant == 'light', #363636, white);
-
-@if $scheme == 'nord' {
-  $panel_text:                      if($variant == 'light', #2d333f, #fbfcfd);
-}
-
+$panel_text:                        $glass_text;
 $panel_fg:                          if($trans == 'true' and $panel_font == 'white', white, $panel_text);
 $panel_track:                       if(($trans == 'false' or $panel_font == 'black') and $variant == 'light', rgba(black, 0.15), rgba(white, 0.28));
 $panel_divider:                     if(($trans == 'false' or $panel_font == 'black') and $variant == 'light', rgba(black, 0.08), rgba(white, 0.15));
 
-$dash_fg:                           if($variant == 'light', black, white);
-$dash_bg:                           if($variant == 'light', rgba(#d1d1d1, $panel_opacity + 0.33), rgba(if($darker == 'true', #1f1f1f, #222222), $panel_opacity/2 + 0.6));
+$dash_fg:                           $glass_text;
+$dash_bg:                           rgba($glass_mantle, $panel_opacity + 0.33);
 
 @if $trans == 'true' and $panel_font == 'black' {
-  $dash_bg:                         if($variant == 'light', rgba(#d1d1d1, $panel_opacity/2 + 0.08), rgba(if($darker == 'true', #1f1f1f, #222222), $panel_opacity + 0.15));
-}
-
-@if $scheme == 'nord' {
-  $dash_bg:                         if($variant == 'light', rgba(#9da8be, $panel_opacity + 0.33), rgba(if($darker == 'true', #1a1d24, #1d2027), $panel_opacity/2 + 0.6));
-
-  @if $trans == 'true' and $panel_font == 'black' {
-    $dash_bg:                       if($variant == 'light', rgba(#9da8be, $panel_opacity/2 + 0.28), rgba(if($darker == 'true', #1a1d24, #1d2027), $panel_opacity + 0.15));
-  }
+  $dash_bg:                         rgba($glass_mantle, $panel_opacity + 0.15);
 }
 
 // Entry colors
@@ -280,11 +167,10 @@ $entry_border:                      $borders_color;
 $entry_highlight:                   gtkalpha($selection_mode_bg, 0.75);
 
 // Button colors
-$button_bg:                         if($variant == 'light', white, #656565);
+$button_bg:                         if($variant == 'light', white, mix(white, $glass_base, 12%));
 
-@if $scheme == 'nord' {
-  $button_bg:                       if($variant == 'light', #fbfcfd, #556075);
-}
+// Slider (escala): círculo claro com borda, independente do destaque
+$slider_bg:                         if($variant == 'light', #ffffff, mix(white, $glass_base, 85%));
 
 $button_border:                     $borders_color;
 

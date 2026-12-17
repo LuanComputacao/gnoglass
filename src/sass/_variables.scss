@@ -1,5 +1,4 @@
-@import 'theme-options-temp';
-@import 'gtk-base-temp';
+@import 'glass-options';
 
 // Function to convert px values to em
 @function to_em($input, $base: 16px) {

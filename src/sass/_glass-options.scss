@@ -1,0 +1,29 @@
+// Opções fixas do Glass. Substituem os antigos theme-options-temp e gtk-base-temp,
+// que o instalador do WhiteSur gerava a cada build.
+
+// Base
+$laptop: 'false';
+$trans: 'false';
+$theme: 'default';
+$scheme: 'standard';
+$gnome_version: 'old'; // GTK 4.6/4.10 (Shell 42-44) não entendem var() nem color-mix (GTK >= 4.16)
+$accent_type: 'default';
+
+// Nautilus
+$sidebar_size: 200px;
+$nautilus_style: 'stable';
+
+// GNOME Shell (usadas a partir da Task 5)
+$panel_opacity: 0.15;
+$showapps_button: 'bigsur';
+$panel_size: 'default';
+$font_size: 'normal';
+$activities: 'default';
+$panel_font: 'white';
+$scale: 'default';
+$shell_version: 'old';
+
+// Janelas
+$max_window_style: 'square';
+$monterey: 'false';
+$darker: 'false';

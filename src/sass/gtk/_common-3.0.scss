@@ -874,7 +874,7 @@ button {
   .osd .linked:not(.vertical):not(.path-bar) > &:hover:not(:checked):not(:active) + &:not(:checked):not(:active) { box-shadow: none; }
 
   // Suggested and Destructive Action buttons
-  @each $b_type, $b_color, $b_fg in (suggested-action, $suggested_color, $light_fg_color),
+  @each $b_type, $b_color, $b_fg in (suggested-action, $suggested_color, $selected_fg_color),
                                     (destructive-action, $destructive_color, $light_fg_color) {
     &.#{$b_type} {
       @include button(suggested_destructive, $b_color, $b_fg);
@@ -1206,9 +1206,7 @@ combobox {
 
   button.combo arrow {
     @include button(active);
-    -gtk-icon-source: -gtk-scaled(
-                       url("assets/combobox-arrow-dark.png"),
-                       url("assets/combobox-arrow-dark@2.png"));
+    -gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
     min-height: 16px;
     min-width: $menuitem_size - 10px;
     padding: 0;
@@ -1243,18 +1241,14 @@ combobox {
     arrow {
       background-color: transparent;
       box-shadow: none;
-      -gtk-icon-source: -gtk-scaled(
-                         url("assets/combobox-arrow#{$asset_suffix}.png"),
-                         url("assets/combobox-arrow#{$asset_suffix}@2.png"));
+      -gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
     }
 
     &:checked, &:active {
       arrow {
         border-radius: 0;
         background-color: transparent;
-        -gtk-icon-source: -gtk-scaled(
-                           url("assets/combobox-arrow-dark.png"),
-                           url("assets/combobox-arrow-dark@2.png"));
+        -gtk-icon-source: -gtk-icontheme("pan-down-symbolic");
       }
     }
   }
@@ -3016,15 +3010,15 @@ scale {
 
   // The slider is inside the trough, negative margin to make it bigger
   slider {
-    min-height: 15px;
-    min-width: 15px;
-    margin: -7px;
+    min-height: 20px;
+    min-width: 20px;
+    margin: -9px;
   }
 
   // Click-and-hold the slider to activate
   &.fine-tune {
     // Make the trough grow in fine-tune mode
-    slider { margin: -4px; }
+    slider { margin: -6px; }
 
     fill,
     highlight,
@@ -3089,30 +3083,28 @@ scale {
   }
 
   slider {
-    $_slider_border: $borders_color;
-
-    background-color: $selected_fg_color;
-    border: 1px solid $_slider_border;
+    background-color: $slider_bg;
+    border: 1px solid $solid_borders_color;
     border-radius: 100%;
-    box-shadow: $shadow_2;
+    box-shadow: 0 1px 2px rgba(black, 0.2);
     background-clip: padding-box;
     transition: $button_transition;
     transition-property: background, border;
 
     &:hover {
-      background-color: lighten($selected_fg_color, 3%);
-      border-color: $_slider_border;
-      box-shadow: $shadow_0;
+      background-color: lighten($slider_bg, 3%);
+      border-color: $selected_bg_color;
     }
 
     &:active {
-      background-color: $selected_fg_color;
-      border-color: $_slider_border;
-      box-shadow: $shadow_3;
+      background-color: $slider_bg;
+      border-color: $selected_bg_color;
     }
 
     &:disabled {
-      background-color: darken($selected_fg_color, 5%);
+      background-color: darken($slider_bg, 5%);
+      border-color: $selected_bg_color;
+      box-shadow: none;
     }
 
     // Selected list-row and infobar sliders
@@ -3141,17 +3133,17 @@ scale {
     .osd & {
       background-clip: border-box;
       background-color: $selected_fg_color;
-      border-color: $_slider_border;
+      border-color: $solid_borders_color;
 
       &:hover {
         background-color: lighten($selected_fg_color, 3%);
-        border-color: $_slider_border;
+        border-color: $solid_borders_color;
         box-shadow: $shadow_0;
         }
 
       &:active {
         background-color: darken($selected_fg_color, 3%);
-        border-color: $_slider_border;
+        border-color: $solid_borders_color;
         box-shadow: $shadow_3;
       }
     }
@@ -3199,92 +3191,6 @@ scale {
     }
 
     &.fine-tune indicator { min-width: ($_marks_length - 1px); }
-  }
-
-  // *WARNING* scale with marks madness following
-
-  // FIXME: OSD and selected list rows missing, I don't feel like adding the other 144 assets needed for those...
-//  $suffix: if($variant == 'light', '', '-dark');
-
-  @each $dir_class, $dir_infix in ('horizontal', 'horz'),
-                                  ('vertical', 'vert') {
-    @each $marks_infix, $marks_class in ('scale-has-marks-above', 'marks-before:not(.marks-after)'),
-                                        ('scale-has-marks-below', 'marks-after:not(.marks-before)') {
-      @each $state, $state_infix in ('', ''),
-                                    (':hover', '-hover'),
-                                    (':active', '-active'),
-                                    (':disabled', '-insensitive') {
-        &.#{$dir_class}.#{$marks_class} {
-
-          slider {
-            &#{$state} {
-              // an asymmetric slider asset is used here, so the margins are uneven, the smaller
-              // margin is set on the point side.
-              margin: -10px;
-              $_scale_asset: 'assets/slider-#{$dir_infix}-#{$marks_infix}#{$state_infix}';
-              border-style: none;
-              border-radius: 0;
-
-              background-color: transparent;
-              background-image: -gtk-scaled(url('#{$_scale_asset}.png'), url('#{$_scale_asset}@2.png'));
-
-              $_scale_slider_bg_pos: bottom;
-
-              @if $dir_class == 'horizontal' {
-                min-height: 26px;
-                min-width: 24px;
-
-                @if $marks_infix == 'scale-has-marks-above' {
-                  margin-top: -14px;
-
-                  $_scale_slider_bg_pos: top;
-                }
-
-                @else { margin-bottom: -14px; }
-              }
-
-              @else {
-                min-height: 24px;
-                min-width: 26px;
-
-                @if $marks_infix == 'scale-has-marks-above' {
-                  margin-left: -14px;
-
-                  $_scale_slider_bg_pos: left bottom;
-                }
-
-                @else {
-                  margin-right: -14px;
-
-                  $_scale_slider_bg_pos: right bottom;
-                }
-              }
-
-              background-position: $_scale_slider_bg_pos;
-              background-repeat: no-repeat;
-              box-shadow: none;
-            }
-          }
-
-          &.fine-tune slider {
-            // bigger negative margins to make the trough grow here as well
-            margin: -7px;
-
-            @if $dir_class == 'horizontal' {
-              @if $marks_infix == 'scale-has-marks-above' { margin-top: -11px; }
-
-              @else { margin-bottom: -11px; }
-            }
-
-            @else {
-              @if $marks_infix == 'scale-has-marks-above' { margin-left: -11px; }
-
-              @else { margin-right: -11px; }
-            }
-          }
-        }
-      }
-    }
   }
 }
 
@@ -3701,7 +3607,7 @@ messagedialog { // Message Dialog styling
       }
 
       // Suggested and Destructive Action buttons
-      @each $b_type, $b_color, $b_fg in (suggested-action, $suggested_color, $light_fg_color),
+      @each $b_type, $b_color, $b_fg in (suggested-action, $suggested_color, $selected_fg_color),
                                         (destructive-action, $destructive_color, $light_fg_color) {
         &.#{$b_type} {
           @include button(suggested_destructive, $b_color, $b_fg);
@@ -4414,45 +4320,45 @@ headerbar {
     padding: 0 10px;
   }
 
+  // Semáforo: círculos coloridos; o glifo (SVG) aparece ao passar o mouse na headerbar.
   button.titlebutton {
     &.close, &.maximize, &.minimize {
-      min-width: 16px;
-      min-height: 16px;
-      margin: 0 1px;
+      min-width: 14px;
+      min-height: 14px;
+      margin: 0 3px;
       padding: 0;
+      border-radius: 100%;
       background-position: center;
       background-repeat: no-repeat;
-      background-size: 16px 16px;
+      background-size: 14px 14px;
 
       &, &:hover, &:focus, &:active, &:backdrop {
         @include button(undecorated);
         color: transparent;
-      }
-
-      &:backdrop { opacity: 1; }
-    }
-
-    // Load png assets for each button
-    @each $k in ('close', 'maximize', 'minimize') {
-      @each $l, $m in ('',''), (':backdrop','-backdrop'), (':backdrop:hover','-backdrop-hover'), (':hover','-hover'), (':active','-active') {
-        &.#{$k}#{$l} {
-          background-image: -gtk-scaled(url('windows-assets/titlebutton-#{$k}#{$m}#{$asset_suffix}.png'),
-                                        url('windows-assets/titlebutton-#{$k}#{$m}#{$asset_suffix}@2.png'));
-        }
+        border-radius: 100%;
       }
     }
+
+    &.close { &, &:hover, &:focus, &:active { background-color: #ff5f57; } }
+    &.minimize { &, &:hover, &:focus, &:active { background-color: #febc2e; } }
+    &.maximize { &, &:hover, &:focus, &:active { background-color: #28c840; } }
+
+    &.close:backdrop, &.minimize:backdrop, &.maximize:backdrop {
+      background-color: rgba(128, 128, 128, 0.35);
+      opacity: 1;
+    }
+  }
+
+  // GTK3 não aplica :hover ao headerbar (widget sem janela): o glifo aparece no botão sob o mouse.
+  button.titlebutton {
+    &.close:hover:not(:backdrop) { background-image: url("assets/close-symbolic.svg"); }
+    &.minimize:hover:not(:backdrop) { background-image: url("assets/minimize-symbolic.svg"); }
+    &.maximize:hover:not(:backdrop) { background-image: url("assets/maximize-symbolic.svg"); }
   }
 
   .fullscreen &,
   .maximized & {
-    button.titlebutton {
-      @each $l, $m in ('',''), (':backdrop','-backdrop'), (':backdrop:hover','-backdrop-hover'), (':hover','-hover'), (':active','-active') {
-        &.maximize#{$l} {
-          background-image: -gtk-scaled(url('windows-assets/titlebutton-restore#{$m}#{$asset_suffix}.png'),
-                                        url('windows-assets/titlebutton-restore#{$m}#{$asset_suffix}@2.png'));
-        }
-      }
-    }
+    button.titlebutton.maximize:hover:not(:backdrop) { background-image: url("assets/restore-symbolic.svg"); }
   }
 }
 

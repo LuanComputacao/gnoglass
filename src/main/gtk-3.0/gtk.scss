@@ -1,0 +1,10 @@
+@import 'palette'; // gerado por build.sh (tools/palette.py scss)
+@import 'glass-options';
+
+@import '../../sass/variables';
+@import '../../sass/colors';
+@import '../../sass/gtk/drawing-3.0';
+@import '../../sass/gtk/common-3.0';
+@import '../../sass/gtk/apps-3.0';
+@import '../../sass/gtk/colors-public';
+@import '../../sass/gtk/colors-other';
