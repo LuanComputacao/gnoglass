@@ -49,7 +49,7 @@ function _testHarness() {
         dock.set_boolean('extend-height', false);
         Main.layoutManager._backgroundGroup.add_child(cover);
         check(e._themeLoaded, 'extensão não carregou o tema ao habilitar (dist/ instalado?)');
-        check(e._blur !== null, 'sem BlurEffect na barra');
+        check(e._blur !== null || e._effects?._surfaces.has('panel-blur'), 'sem desfoque na barra');
         const container = Main.panel.statusArea.dateMenu.container;
         const popActive = Main.extensionManager.lookup('pop-cosmic@system76.com')?.state === ExtensionUtils.ExtensionState.ENABLED;
         log(`GGC-INFO pop-cosmic ${popActive ? 'ativo: relógio por ele (clock-alignment=RIGHT)' : 'ausente: relógio pela extensão'}`);
@@ -119,7 +119,7 @@ function _testHarness() {
         e.enable();
         check(e._settings.get_string('variant') === 'latte', 'enable #2: não adotou a variante aplicada pelo CLI');
         check(sheetPath() === e._cssPath('latte'), 'enable #2: folha de estilo não é a da variante adotada');
-        check(e._blur !== null, 'enable #2: sem blur');
+        check(e._blur !== null || e._effects?._surfaces.has('panel-blur'), 'enable #2: sem desfoque');
         if (!popActive)
             check(Main.panel._rightBox.get_child_at_index(0) === container, 'enable #2: relógio fora do começo da direita');
         else

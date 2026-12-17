@@ -1,0 +1,54 @@
+// Efeitos Liquid Glass: vidro fosco e pílula de seleção. As camadas (desfoque, tinta, borda
+// especular, pílula) são criadas pela extensão (extension/glass.js e effects.js); aqui entram só
+// cor e forma. Vem por último, depois de dock e pop, e usa !important onde precisa vencê-los.
+
+// 80% de base sobre o desfoque: com um fundo de pior caso (preto atrás do menu claro, branco atrás
+// do escuro) o texto ainda fica perto de 4,5:1.
+$glass_tint: transparentize($glass_base, 0.2);
+
+// Hover suave nos controles do Shell (St anima a mudança de pseudo-classe).
+.popup-menu-item,
+.button,
+.panel-button,
+.quick-toggle,
+.quick-menu-toggle,
+.system-menu-action { transition-duration: 150ms; }
+
+// Superfície com vidro: o fundo opaco do tema sairia por cima do desfoque. A tinta e a borda
+// passam a ser desenhadas pela camada .glass-tint, acima do desfoque.
+.glass-active {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+
+.glass-bp.quick-settings {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+
+.glass-tint {
+  background-color: $glass_tint;
+  border: 1px solid $glass_edge;
+}
+
+// Borda especular: 1px de luz no topo, acompanhando o raio da superfície.
+.glass-rim { border-top: 1px solid rgba(255, 255, 255, 0.35); }
+
+// Seleção líquida: a pílula fica atrás dos itens e o hover do próprio item fica transparente.
+// O texto claro (on_accent) só vale sobre a pílula (selected_bg), por isso a classe glass-pill-on,
+// que a extensão põe no item quando o líquido já chegou a ele.
+.glass-pill {
+  background-color: $glass_selected_bg;
+  border-radius: 8px;
+}
+
+.glass-liquid-menu .popup-menu-item {
+  &:focus, &:hover, &:selected, &:active {
+    background-color: transparent !important;
+    color: $alt_fg_color !important;
+  }
+
+  &.glass-pill-on {
+    color: $glass_on_accent !important;
+  }
+}

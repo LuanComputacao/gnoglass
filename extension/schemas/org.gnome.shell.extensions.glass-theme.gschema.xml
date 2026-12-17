@@ -35,5 +35,15 @@
       <default>true</default>
       <summary>Desfoque atrás da barra</summary>
     </key>
+    <key name="liquid-glass" type="b">
+      <default>true</default>
+      <summary>Vidro fosco</summary>
+      <description>Desfoque real, cantos arredondados e borda especular nas superfícies do Shell.</description>
+    </key>
+    <key name="liquid-animations" type="b">
+      <default>true</default>
+      <summary>Animações líquidas</summary>
+      <description>Menus que abrem com mola e seleção líquida nos menus.</description>
+    </key>
   </schema>
 </schemalist>
