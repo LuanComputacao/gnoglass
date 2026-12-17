@@ -1,6 +1,6 @@
 // Harness de tests/nested.sh para os cantos arredondados (Task 6). Fundo listrado preto e branco no
 // window_group, atrás das janelas: quina quadrada ou halo aparecem a olho nu nas capturas ampliadas.
-// Abre uma janela GTK3, uma GTK4 e uma sem CSD (xterm X11 quando existe; senão a galeria GTK3 com GTK_CSD=0),
+// Abre uma janela GTK3, uma GTK4 e uma sem CSD (xterm X11 quando existe; senão a galeria GTK3 undecorated, argumento `square`),
 // mais extras até 10 janelas. Captura cada janela sozinha com os cantos ligados e desligados, maximizada,
 // em tela cheia, com raio 24 e redimensionada, e mede o tempo de 60 quadros da animação da visão geral
 // (3 vezes com e 3 sem, em ordem alternada).

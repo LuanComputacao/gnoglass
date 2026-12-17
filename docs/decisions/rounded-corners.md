@@ -44,6 +44,15 @@ Ressalva: o nested é limitado pelo vsync (cerca de 16 ms por quadro), então o 
 - **Pop Shell:** a borda de foco (`hint-color-rgba`) é um ator separado, que a máscara não corta. Ela sobra com o raio dela (padrão 5) e deixa uma cunha de fundo de 2 a 3 px entre ela e o arco de 12 px. Mudar `active-hint-border-radius` com a janela já aberta não alterou a borda na captura (`crop-pop-hint-r5.png` e `crop-pop-hint-r14.png` iguais); não investiguei se vale só para janelas novas. Fica como limite conhecido.
 - **Tiling:** janelas lado a lado do Pop Shell continuam arredondadas (só maximizada e tela cheia desligam). Não foi medido o recorte de uma janela ladrilhada com a borda de foco ligada além do que está nas capturas.
 
+## VMs (sessão real Wayland, Xwayland)
+
+`tests/vm/run.sh` ganhou a sessão `corners` (instala o `xterm` na VM descartável, usa os widget-factory reais). Resultado, tudo PASS (build, palette, cli, gtk-shots, prefs, shell, glass, corners; `GGC-CHECK ok`, zero `JS ERROR` da glass-theme):
+
+- Fedora 38 / GNOME 44 (`f44`), commit `45a2811f`; a sessão `corners` rodou de novo em `04fc71ad`. Capturas: `task-6-shots/vm-f44/`.
+- Debian 12 / GNOME 43 (`deb43`), idem. Capturas: `task-6-shots/vm-deb43/`.
+
+O xterm X11 real (moldura do Mutter) fica com as quinas de baixo redondas nas duas versões (`vm-*/crop-cmp-x11.png`, esquerda sem e direita com a máscara). Nas VMs o FPS é só informativo (llvmpipe), sem critério. Os widget-factory nas VMs abrem maiores que a tela de 1344x756, então os cantos de baixo deles ficam fora da captura; os cantos GTK foram avaliados no host.
+
 ## O que o host não cobre
 
 O Xwayland do shell aninhado isolado não atende clientes X11: sem `systemd` no barramento isolado o Shell falha em "iniciar os serviços X11" e o cliente fica preso no `connect()`. Um dublê de `org.freedesktop.systemd1` resolve esse passo, mas o Xwayland continuou sem aceitar conexões, e deixei de lado. No host a janela sem CSD é a galeria GTK3 sem decoração (`gtk-gallery.js 3.0 square`); o X11 de verdade (xterm) roda nas VMs, sessão real Wayland com Xwayland.
