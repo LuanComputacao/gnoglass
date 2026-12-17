@@ -216,7 +216,7 @@ Se um passo do `enable()` lançar, a extensão desfaz o que já fez (inclusive d
   - nas preferências (outro processo), em `GLib.get_user_data_dir()/gnome-shell/extensions/<uuid>/schemas` e `/usr/share/gnome-shell/extensions/<uuid>/schemas`.
 
   A opção só aparece se o schema for achado.
-- **Com a opção ligada,** trocar o tema na paleta escreve a `variant` da glass-theme com o mesmo id. O mesmo vale no `enable()`, se a `variant` divergir do tema da paleta.
+- **Com a opção ligada,** trocar o tema na paleta escreve a `variant` da glass-theme com o mesmo id. Ligar a opção também sincroniza. O `enable()` não sincroniza: no desbloqueio, isso desfaria um `glass-theme apply` feito no terminal, conforme a ordem das extensões.
 - **Coerência das cores:** um teste em `dev/` compara `themes.js` com `../glass-theme/palettes.json` quando o projeto estiver ao lado, e falha se as cores divergirem ou se o arquivo não tiver o formato `{"variants": [...]}`. O teste de integração é `GGC_GLASS=1 dev/nested.sh dev/harness/sync.js` (as duas extensões no layout real, dconf isolado, sem `GSETTINGS_SCHEMA_DIR`) mais `dev/prefs.sh` (o switch aparece).
 
 ## 8. Testes
