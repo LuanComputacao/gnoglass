@@ -118,6 +118,17 @@ function _testHarness() {
         check(near(tw, sh[0]) && near(th, sh[1]), `${tag} ${label}: superfície em px de palco ${tw}x${th} != área da máscara`);
         check(near(sh[3], f.x - b.x) && near(sh[4], f.y - b.y) && near(sh[5], f.width) && near(sh[6], f.height), `${tag} ${label}: quadro da máscara fora do frame_rect`);
         check(near(sh[2], radius), `${tag} ${label}: raio ${sh[2]}, esperava ${radius}`);
+        // O que chegou ao shader (espaço do FBO): área = FBO medido, raio = raio / k e folga de 2 px em cima e à esquerda
+        // (a regra do Clutter, round(W)+3 de FBO com a origem da superfície a alvo - ceil(W+0,75)); o pixel da quina julga.
+        const ap = entry.effect.applied, [ok, fw, fh] = entry.effect.get_target_size();
+        const k = tw / entry.surface.get_size()[0];
+        check(ok && ap, `${tag} ${label}: uniforms não escritos (applied ${ap}, FBO ${ok})`);
+        if (ok && ap) {
+            check(near(ap[0], fw) && near(ap[1], fh), `${tag} ${label}: área aplicada ${ap[0]}x${ap[1]} != FBO ${fw}x${fh}`);
+            check(Math.abs(ap[2] - radius / k) <= 0.01, `${tag} ${label}: raio aplicado ${ap[2]}, esperava ${radius / k}`);
+            check(Math.abs(ap[3] - (f.x - b.x) / k - 2) <= 0.01 && Math.abs(ap[4] - (f.y - b.y) / k - 2) <= 0.01,
+                `${tag} ${label}: folga do FBO ${ap[3] - (f.x - b.x) / k}, ${ap[4] - (f.y - b.y) / k}, esperava 2, 2`);
+        }
     };
     // Espera n quadros pintados do palco (no llvmpipe uma troca de raio ou de tamanho leva vários).
     const frames = n => {
@@ -329,6 +340,40 @@ function _testHarness() {
         e._settings.set_int('corner-radius', 12);
     });
     at(300, () => shapeOk('x11', 'raio12'));
+    // N5: com a janela parada e quadros pintados, os uniforms não são reescritos (o array `applied` é o mesmo objeto);
+    // depois de mudar o raio são reescritos uma vez.
+    const stable = {};
+    at(300, () => { stable.ap = actorOf('x11') && e._corners._windows.get(actorOf('x11')).effect.applied; });
+    frames(30);
+    at(300, () => {
+        const ef = e._corners._windows.get(actorOf('x11')).effect;
+        check(stable.ap && ef.applied === stable.ap, 'uniforms reescritos com a janela parada (alocação por pintura)');
+        e._settings.set_int('corner-radius', 7);
+    });
+    frames(3);
+    at(300, () => {
+        const ef = e._corners._windows.get(actorOf('x11')).effect;
+        check(ef.applied && ef.applied !== stable.ap && Math.abs(ef.applied[2] - 7) < 0.01, `uniforms não reescritos com o raio novo (applied ${ef.applied})`);
+        e._settings.set_int('corner-radius', 12);
+    });
+    frames(3);
+    // N3: a máscara é reaplicada quando a janela entra em outro monitor e quando os monitores/escala mudam. Estraga a forma
+    // à mão e emite o sinal: sem o gancho ela fica estragada. (A troca real de monitor/escala não dá para simular no
+    // shell aninhado de um monitor só: só o gancho é testado, o resultado de uma escala nova fica suposto.)
+    for (const [name, emit] of [['window-entered-monitor', () => global.display.emit('window-entered-monitor', 0, winOf('x11'))],
+        ['monitors-changed', () => Main.layoutManager.emit('monitors-changed')]]) {
+        at(300, () => {
+            const ef = e._corners._windows.get(actorOf('x11')).effect;
+            ef.setShape(1, 1, 1, [0, 0, 1, 1], 1);
+            emit();
+        });
+        frames(3);
+        at(300, () => {
+            const ef = e._corners._windows.get(actorOf('x11')).effect;
+            check(ef._shape.width > 100, `${name}: máscara não reaplicada (forma ${ef._shape.width}x${ef._shape.height})`);
+            shapeOk('x11', name);
+        });
+    }
     // Pixel na quina, só nas quinas sem botões: sem CSD / xterm em cima-direita e embaixo-direita (a esquerda do xterm tem a barra de rolagem); GTK3 embaixo-esquerda e
     // embaixo-direita. Raio 12 e, de novo, 24, cada uma depois de um quadro novo.
     const px = gallery('3.0') ? 'px' : 'gtk3';

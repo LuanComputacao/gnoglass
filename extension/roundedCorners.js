@@ -6,14 +6,28 @@
 // A sombra do Mutter (janelas sem CSD) não é filha da superfície e também não é tocada.
 
 const {Gio, GLib, GObject, Meta, Shell} = imports.gi;
+const Main = imports.ui.main;
 
 const WINDOW_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG];
 
 const RoundedMaskEffect = GObject.registerClass({GTypeName: 'GlassThemeWindowMask'},
 class RoundedMaskEffect extends Shell.GLSLEffect {
+    // Medidas em px de palco (buffer, raio, quadro); `k` é quantos px de palco vale uma unidade da superfície (2 num cliente
+    // Wayland em escala 2 no modo físico, onde o Mutter amplia a superfície por um child transform; 1 nos demais).
+    setShape(width, height, radius, frame, k) {
+        const o = this._shape;
+        if (o && o.width === width && o.height === height && o.radius === radius && o.k === k && o.frame.every((v, i) => v === frame[i]))
+            return; // nada mudou: os uniforms e o quadro pintado continuam valendo
+        this._shape = {width, height, radius, frame, k};
+        this.applied = null; // força reescrever os uniforms na próxima pintura
+        this.queue_repaint(); // sem isso a janela parada continua com a máscara antiga até redesenhar
+    }
+
     vfunc_build_pipeline() {
+        this._locations = null; // pipeline novo: as locations e os valores antigos não valem mais
+        this.applied = null;
         this.add_glsl_snippet(Shell.SnippetHook.FRAGMENT,
-            'uniform vec3 area;\nuniform vec4 frame;\n', // largura e altura do buffer, raio; x, y, largura, altura do quadro (todos em px de palco)
+            'uniform vec3 area;\nuniform vec4 frame;\n', // largura e altura do FBO, raio; x, y, largura, altura do quadro (todos em unidades do FBO)
             'vec2 p = cogl_tex_coord_in[0].xy * area.xy - frame.xy;\n' +
             'vec2 half_size = frame.zw * 0.5;\n' +
             'vec2 q = abs(p - half_size) - (half_size - area.z);\n' +
@@ -31,28 +45,31 @@ class RoundedMaskEffect extends Shell.GLSLEffect {
             false);
     }
 
-    // Medidas em px de palco (buffer, raio, quadro); `k` é quantos px de palco vale uma unidade da superfície (2 num cliente
-    // Wayland em escala 2 no modo físico, onde o Mutter amplia a superfície por um child transform; 1 nos demais).
-    setShape(width, height, radius, frame, k) {
-        this._shape = {width, height, radius, frame, k};
-        this.queue_repaint(); // sem isso a janela parada continua com a máscara antiga até redesenhar
-    }
-
-    // O shader trabalha no espaço do FBO do efeito, que é o da superfície (unidades da superfície, sem o child transform) e
-    // sai um pouco maior que ela: 603x373 para 600x370 no Shell 42, e as coordenadas de textura 0..1 cobrem o FBO inteiro.
-    // Área, raio e quadro passam a esse espaço (dividindo por k) com a folga maior em cima e à esquerda (3 px no 42: 2 e 1,
-    // medido no check de pixel dos cantos); sem folga a conta é a de antes.
+    // O shader trabalha no espaço do FBO do efeito: unidades da superfície (sem o child transform), com as coordenadas de
+    // textura 0..1 cobrindo o FBO inteiro. Área, raio e quadro passam a esse espaço dividindo por `k`, mais a folga do FBO.
+    //
+    // Folga: o Clutter (_clutter_actor_box_enlarge_for_effects, clutter-actor.c, igual do 42 ao 44) amplia a caixa de uma
+    // superfície em [0, W] para x2 = ceil(W + 0.75) e x1 = x2 - round(W) - 3; o FBO tem então round(W) + 3 de largura e a
+    // origem da superfície cai a -x1 = alvo - ceil(W + 0.75) dele (2 à esquerda e 1 à direita para W inteiro, o que o check
+    // de pixel mediu: 3,50 contra 3,51). Vale só com a superfície a partir de 0; uma subsuperfície Wayland fora do quadro
+    // principal estende o volume de pintura e desloca a máscara (limite conhecido).
+    //
+    // Os uniforms só são reescritos depois de setShape ou de um pipeline novo: o FBO só muda de tamanho junto com a forma (o
+    // tamanho da superfície dispara _update), então nada é lido, alocado nem escrito nas pinturas seguintes.
     vfunc_paint_target(node, paintContext) {
         const s = this._shape;
-        if (s) {
+        if (s && !this.applied) {
             const k = s.k;
+            const W = s.width / k, H = s.height / k;
             const [ok, tw, th] = this.get_target_size();
-            const w = ok ? tw : s.width / k, h = ok ? th : s.height / k;
-            const dx = Math.ceil((w - s.width / k) / 2), dy = Math.ceil((h - s.height / k) / 2);
-            const frame = [s.frame[0] / k + dx, s.frame[1] / k + dy, s.frame[2] / k, s.frame[3] / k];
-            this.set_uniform_float(this.get_uniform_location('area'), 3, [w, h, s.radius / k]);
-            this.set_uniform_float(this.get_uniform_location('frame'), 4, frame);
-            this.applied = [w, h, s.radius / k, ...frame]; // o que foi pro shader (o harness confere)
+            const w = ok ? tw : W, h = ok ? th : H;
+            const frame = [s.frame[0] / k + w - Math.ceil(W + 0.75), s.frame[1] / k + h - Math.ceil(H + 0.75), s.frame[2] / k, s.frame[3] / k];
+            const area = [w, h, s.radius / k];
+            this._locations ??= [this.get_uniform_location('area'), this.get_uniform_location('frame')];
+            this.set_uniform_float(this._locations[0], 3, area);
+            this.set_uniform_float(this._locations[1], 4, frame);
+            if (ok) // sem tamanho do FBO ainda: escreve com o da forma e tenta de novo na pintura seguinte
+                this.applied = [...area, ...frame]; // o que foi pro shader; o harness confere
         }
         super.vfunc_paint_target(node, paintContext);
     }
@@ -75,6 +92,10 @@ var RoundedCorners = class RoundedCorners {
             // Rede de segurança: o ator pode ainda não ter superfície em window-created.
             [global.window_manager, global.window_manager.connect('map', (wm, actor) => this._track(actor.meta_window))],
             [settings, settings.connect('changed::corner-radius', () => this._updateAll())],
+            // A escala do raio de um cliente X11 vem do monitor, e a janela não muda de tamanho ao trocar de monitor nem
+            // quando a escala muda (Configurações > Telas): sem isso a máscara fica com a escala antiga.
+            [global.display, global.display.connect('window-entered-monitor', (d, monitor, win) => this._updateWindow(win))],
+            [Main.layoutManager, Main.layoutManager.connect('monitors-changed', () => this._updateAll())],
         ];
         for (const actor of global.get_window_actors())
             this._track(actor.meta_window);
@@ -123,6 +144,12 @@ var RoundedCorners = class RoundedCorners {
             return;
         entry.surface.remove_effect(entry.effect);
         entry.effect = null;
+    }
+
+    _updateWindow(win) {
+        const actor = win?.get_compositor_private();
+        if (actor && this._windows.has(actor))
+            this._update(actor);
     }
 
     _updateAll() {
