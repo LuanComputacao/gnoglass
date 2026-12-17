@@ -5,7 +5,8 @@ REPO = Path(__file__).resolve().parents[1]
 CLI = REPO / 'bin' / 'glass-theme'
 ROOT = os.environ.get('GLASS_TEST_ROOT', '')
 KEYS = ['/org/gnome/desktop/interface/gtk-theme', '/org/gnome/desktop/interface/color-scheme',
-        '/org/gnome/desktop/wm/preferences/button-layout']
+        '/org/gnome/desktop/wm/preferences/button-layout',
+        '/org/gnome/shell/extensions/dash-to-dock/custom-background-color']
 
 
 def setUpModule():
@@ -95,6 +96,7 @@ class CliTest(unittest.TestCase):
         self.assertEqual(dconf('read', KEYS[0]), "'Glass-Latte'")
         self.assertEqual(dconf('read', KEYS[1]), "'default'")
         self.assertEqual(dconf('read', KEYS[2]), "'close,minimize,maximize:appmenu'")
+        self.assertEqual(dconf('read', KEYS[3]), 'false')
         css = (self.gtk4 / 'gtk.css').read_text()
         self.assertIn('/.themes/Glass-Latte/gtk-4.0/gtk.css', css)
         self.assertIn('variante aplicada: latte', run('status').stdout)

@@ -12,7 +12,9 @@ BUTTON_LAYOUT = "'close,minimize,maximize:appmenu'"
 MARKER = '/* Gerenciado por glass-theme. Restaurado por "glass-theme uninstall". */'
 KEYS = {'gtk': '/org/gnome/desktop/interface/gtk-theme',
         'scheme': '/org/gnome/desktop/interface/color-scheme',
-        'buttons': '/org/gnome/desktop/wm/preferences/button-layout'}
+        'buttons': '/org/gnome/desktop/wm/preferences/button-layout',
+        # Cosmic Dock/Dash to Dock: com cor própria ele pinta o fundo inline e esconde o vidro do tema.
+        'dock': '/org/gnome/shell/extensions/dash-to-dock/custom-background-color'}
 SCHEMA_KEYS = {'gtk': ('org.gnome.desktop.interface', 'gtk-theme'),
                'scheme': ('org.gnome.desktop.interface', 'color-scheme'),
                'buttons': ('org.gnome.desktop.wm.preferences', 'button-layout')}
@@ -193,6 +195,7 @@ def cmd_apply(vid):
     scheme = 'prefer-dark' if v['mode'] == 'dark' else 'default'
     for key, val in (('gtk', v['dir']), ('scheme', scheme), ('buttons', BUTTON_LAYOUT.strip("'"))):
         sh('gsettings', 'set', *SCHEMA_KEYS[key], val)
+    sh('dconf', 'write', KEYS['dock'], 'false')  # dconf, não gsettings: funciona sem o schema do dock
     if m.get('flatpak_global') is not None:
         flatpak_override(p, m, v['dir'])
     m['applied'] = vid
