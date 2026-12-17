@@ -276,6 +276,7 @@ function _testHarness() {
             if (ok)
                 log(`GGC-RECT ${id} alttab ${rect(altTab._switcherList).join(' ')}`);
         });
+        at(1000, () => log(`GGC-INFO alt-tab ${id}: visível=${altTab?.visible} mapeado=${altTab?.mapped} opacidade=${altTab?.opacity} lista=${altTab?._switcherList?.mapped}/${altTab?._switcherList?.opacity} vidro=${[...(e._effects?._surfaces?.values() ?? [])].filter(x => x._actor === altTab?._switcherList).map(x => x._glass?.mapped)}`));
         shot(`${id}-9-alttab`);
         at(300, () => {
             altTab?.fadeAndDestroy();
