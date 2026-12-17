@@ -251,3 +251,36 @@ Cada fase termina usável e testada. As fases 1 a 3 entregam valor mesmo sem as 
 ## 12. Fora do escopo (por ora)
 
 Firefox, tela de login, GTK2, outros desktops, ícones, cursor e fonte (pacotes de terceiros, como os ícones WhiteSur e a fonte Inter, ficam a critério do usuário), menu global, ampliação de ícones no dock e GNOME fora do intervalo 42 a 44.
+
+## 13. Efeitos Liquid Glass (adendo, aprovado em 2026-12-17)
+
+O usuário escolheu "Shell + transições GTK". Os apps GTK ficam sem translucidez, ou seja, sem desfoque atrás das janelas: isso continua **fora do escopo**.
+
+- **Vidro fosco no Shell.** A técnica é a mesma da paleta (`gnome-gui-control`, `docs/LAYOUT.md` §3.2): desfoque real recortado nos cantos arredondados, mais a borda especular. Superfícies:
+  - barra superior;
+  - menus `BoxPointer`: menus da barra, configurações rápidas (`aggregateMenu` no 42, `quickSettings` no 43/44) e calendário;
+  - banners de notificação;
+  - OSD de volume e brilho;
+  - Alt+Tab;
+  - fundo do dock.
+
+  O desfoque só existe enquanto a superfície está visível.
+- **Animações** (`St.Settings.get().enable_animations` é respeitado):
+  - os menus abrem com mola, em escala e opacidade, e fecham com um fade curto;
+  - seleção líquida nos menus: a pílula estica até o próximo item e balança ao assentar, com a geometria de `liquid.js` da paleta, tanto com o mouse quanto com o teclado;
+  - o OSD entra com mola;
+  - transições de hover no CSS do Shell (`transition-duration`).
+- **GTK3/GTK4.** Só CSS: transições de 150 a 250 ms em botões, linhas, check, radio, switch (o botão desliza com leve overshoot), entry e abas. O GTK já desliga as transições quando as animações estão desativadas.
+- **Chaves novas** (schema da extensão):
+  - `liquid-glass` (b, `true`): vidro fosco;
+  - `liquid-animations` (b, `true`): mola e seleção líquida.
+
+  As duas viram switches nas preferências e valem ao vivo.
+- **`disable()`.** Desfaz tudo: protótipos restaurados, efeitos e pílulas removidos, sinais desconectados. O ciclo enable→disable→enable não deixa resto.
+- **Testes.** Num harness aninhado sobre um fundo listrado, conferir:
+  - que o desfoque aparece sob cada superfície;
+  - que os cantos não ficam quadrados nem com halo;
+  - que a pílula se move;
+  - a taxa de quadros na abertura de menu, com e sem efeitos;
+  - que não há `JS ERROR`;
+  - que nada sobra depois do `disable()`.
