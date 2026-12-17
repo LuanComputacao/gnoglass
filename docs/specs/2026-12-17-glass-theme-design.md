@@ -210,9 +210,13 @@ Se um passo do `enable()` lançar, a extensão desfaz o que já fez (inclusive d
 ## 7. Integração com a paleta (fase 4)
 
 - A paleta ganha os temas `macos-graphite-light` e `macos-graphite-dark`: `themes.js`, bloco CSS, schema e README. O teste visual é o `dev/harness/themes.js`, e as cores são as da seção 4.2.
-- A paleta ganha a configuração `apply-to-system` (bool, padrão `false`) e a opção "Aplicar tema ao sistema" nas preferências. A opção só aparece se o schema `org.gnome.shell.extensions.glass-theme` existir (`Gio.SettingsSchemaSource.lookup`).
-- **Com a opção ligada,** trocar o tema na paleta escreve a `variant` da glass-theme com o mesmo id.
-- **Coerência das cores:** um teste em `dev/` compara `themes.js` com `../glass-theme/palettes.json` quando o projeto estiver ao lado, e falha se as cores divergirem.
+- A paleta ganha a configuração `apply-to-system` (bool, padrão `false`) e a opção "Aplicar tema ao sistema" nas preferências. O schema da glass-theme só existe na pasta da extensão (`schemas/`), não no source padrão, então `SettingsSchemaSource.get_default().lookup` devolve `null`. A busca é por `Gio.SettingsSchemaSource.new_from_directory`:
+  - no Shell, em `Main.extensionManager.lookup('glass-theme@luancomputacao').dir/schemas`;
+  - nas preferências (outro processo), em `GLib.get_user_data_dir()/gnome-shell/extensions/<uuid>/schemas` e `/usr/share/gnome-shell/extensions/<uuid>/schemas`.
+
+  A opção só aparece se o schema for achado.
+- **Com a opção ligada,** trocar o tema na paleta escreve a `variant` da glass-theme com o mesmo id. O mesmo vale no `enable()`, se a `variant` divergir do tema da paleta.
+- **Coerência das cores:** um teste em `dev/` compara `themes.js` com `../glass-theme/palettes.json` quando o projeto estiver ao lado, e falha se as cores divergirem ou se o arquivo não tiver o formato `{"variants": [...]}`. O teste de integração é `GGC_GLASS=1 dev/nested.sh dev/harness/sync.js` (as duas extensões no layout real, dconf isolado, sem `GSETTINGS_SCHEMA_DIR`) mais `dev/prefs.sh` (o switch aparece).
 
 ## 8. Testes
 
