@@ -55,6 +55,36 @@ def effective_bg(rs, named, sel_re, bg):
     return out
 
 
+def shell_accent(d, v, colors, base):
+    """Varre toda regra do CSS do Shell cujo fundo e do accent (contraste com o accent < 1,3 ou == selected_bg) e confere
+    color x background-color e selected-color x selection-background-color/selected-background-color.
+    Fora do teste (limites): :grayed (tecla indisponivel, equivale a disabled), .window-close/.screenshot-ui-close-button (vermelho fixo, nao accent; branco sobre ele < 4,5 e outro assunto), regra sem `color` proprio (a cor herdada nao e confiavel), :insensitive/:disabled,
+    fundos que nao sao cor solida/rgba (transparent, gradient, RGB(#x, n%), gray), `color` em outra regra do cascade."""
+    named, rs = rules((d / 'gnome-shell' / v / 'gnome-shell.css').read_text())
+    out, seen = [], 0
+    pairs = (('color', 'background-color'), ('selected-color', 'selection-background-color'),
+             ('selected-color', 'selected-background-color'))
+    for sel, body in rs:
+        sels = [s.strip() for s in sel.split(',') if not re.search(r':(insensitive|disabled|grayed)|window-close|close-button', s)]
+        if not sels: continue
+        icon = any(re.search(r'StIcon|-icon|\.icon', s) for s in sels)
+        for fp, bp in pairs:
+            f, b = decl(body, fp), decl(body, bp)
+            if not (f and b): continue
+            try:
+                bgc = parse_color(b.replace('!important', ''), base, named)
+                fgc = parse_color(f.replace('!important', ''), bgc, named)
+            except (AssertionError, KeyError, ValueError, TypeError):
+                continue
+            if not (palette.contrast(bgc, colors['accent']) < 1.3 or bgc == colors['selected_bg'].lower()): continue
+            seen += 1
+            r, need = palette.contrast(fgc, bgc), 3.0 if icon else AA
+            if r < need:
+                out.append(f"{d.name} shell {v} [{fp}/{bp}] {' | '.join(sels)[:80]}: {r:.2f}:1 < {need} ({fgc} sobre {bgc})")
+    assert seen, f'{d.name} shell {v}: nenhuma regra de accent encontrada (criterio quebrado)'
+    return out
+
+
 def main(d):
     d = Path(d)
     colors = json.loads((d / 'colors.json').read_text())
@@ -89,6 +119,8 @@ def main(d):
                 [r'\.quick-menu-toggle \.quick-toggle-arrow:checked' + s for s in ('', ':hover', ':active')]
         for sel in sels:
             check(f'shell {v} {sel}', effective_color(rs, named, sel, base, colors['text']), effective_bg(rs, named, sel, base))
+    for v in ('42', '44'):
+        bad += shell_accent(d, v, colors, base)
     print(f'{d.name}: contraste ok' if not bad else '\n'.join(bad))
     return 1 if bad else 0
 

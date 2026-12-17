@@ -289,7 +289,7 @@
   StEntry {
     selection-background-color: $primary_color;
     selected-background-color: $primary_color;
-    selected-color: white;
+    selected-color: $selected_fg_color;
     border-radius: $circular_radius;
     caret-color: $light_fg_color;
 

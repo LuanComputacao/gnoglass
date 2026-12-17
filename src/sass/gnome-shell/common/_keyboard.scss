@@ -37,7 +37,7 @@ $default_key_bg_color: if($variant=='light', darken($solid_osd_bg_color, 11%), l
   min-width: $key_size;
   border-radius: $mn_radius;
   border: none;
-  color: $alt_fg_color;
+  color: $fg_color; // $alt_fg_color dava 4,4:1 no Grafite escuro
   background-color: $solid_bg_color;
   box-shadow: 0 1px 3px rgba(black, 0.15);
 
@@ -55,21 +55,17 @@ $default_key_bg_color: if($variant=='light', darken($solid_osd_bg_color, 11%), l
     box-shadow: 0 2px 3px rgba(black, 0.15);
 
     &:focus, &:hover { color: $fg_color; background-color: lighten($alt_solid_bg_color, 10%); }
-    &:checked, &:active { color: $fg_color; background-color: darken($alt_solid_bg_color, 10%); }
+    // light: escurecer 10% deixa o texto em 3,3:1 (Latte); pressionada clareia
+    &:checked, &:active { color: $fg_color; background-color: if($variant == 'light', lighten($alt_solid_bg_color, 6%), darken($alt_solid_bg_color, 10%)); }
   }
 
   &.enter-key { // enter key is suggested-action
-    color: $light_fg_color;
+    color: $selected_fg_color;
     background-color: $primary_color;
     box-shadow: 0 2px 3px rgba(black, 0.15);
 
-    @if $shell_version == 'old' {
-      &:focus, &:hover { color: $light_fg_color; background-color: lighten($primary_color, 5%); }
-      &:checked, &:active { color: $light_fg_color; background-color: darken($primary_color, 10%); }
-    } @else {
-      &:focus, &:hover { color: $light_fg_color; background-color: st-lighten($primary_color, 5%); }
-      &:checked, &:active { color: $light_fg_color; background-color: st-darken($primary_color, 10%); }
-    }
+    &:focus, &:hover { color: $selected_fg_color; background-color: accent_shift($primary_color, 6%); }
+    &:checked, &:active { color: $selected_fg_color; background-color: accent_shift($primary_color, 12%); }
   }
 
   &.shift-key-uppercase {
