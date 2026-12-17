@@ -93,7 +93,7 @@ def mkdirs(p, m, d):
             break
         missing.append(a)
     for a in reversed(missing):
-        a.mkdir()
+        a.mkdir(exist_ok=True)  # write_manifest pode já ter criado a pasta do estado
         track(p, m, a)
 
 
@@ -152,7 +152,7 @@ def flatpak_override(p, m, theme):
     # Escreve o keyfile direto: `flatpak override` cria um repo/ extra em ~/.local/share/flatpak
     # que o uninstall não saberia desfazer (R5). O backup exato está no manifesto.
     mkdirs(p, m, p['flatpak_global'].parent)
-    kf = configparser.ConfigParser(interpolation=None, delimiters=('=',))
+    kf = configparser.ConfigParser(strict=False, interpolation=None, delimiters=('=',))
     kf.optionxform = str
     kf.read(p['flatpak_global'], encoding='utf-8')
     for sec in ('Context', 'Environment'):
@@ -178,12 +178,16 @@ def cmd_apply(vid):
     if not (p['themes'] / v['dir']).is_dir():
         raise Fail(f'variante {vid} não instalada em {p["themes"]}: rode "glass-theme install"', 3)
     css = p['gtk4'] / 'gtk.css'
-    if css.is_file() and MARKER not in css.read_text(errors='replace'):  # css do usuário: guarda uma vez
-        dest = p['backup'] / 'gtk-4.0' / 'gtk.css'
+    if css.is_file() and MARKER not in css.read_text(errors='replace'):  # css do usuário (ou de outra ferramenta)
+        taken = {mv['to'] for mv in m['moved']}
+        dest, n = p['backup'] / 'gtk-4.0' / 'gtk.css', 0
+        while dest.exists() or str(dest) in taken:  # R18: nenhum backup sobrescreve outro
+            n += 1
+            dest = dest.with_name(f'gtk.css.{n}')
         mkdirs(p, m, dest.parent)
-        shutil.move(css, dest)
         m['moved'].append({'from': str(css), 'to': str(dest)})
-        write_manifest(p, m)
+        write_manifest(p, m)  # registra antes de mover: uma interrupção não perde o arquivo
+        shutil.move(css, dest)
     mkdirs(p, m, p['gtk4'])
     css.write_text(f'{MARKER}\n@import url("file://{p["themes"]}/{v["dir"]}/gtk-4.0/gtk.css");\n')
     scheme = 'prefer-dark' if v['mode'] == 'dark' else 'default'
@@ -208,6 +212,20 @@ def cmd_status():
     print(f'manifesto: {p["manifest"]}')
 
 
+def prune(created):
+    for c in map(Path, reversed(created)):  # filhos antes dos pais
+        if c.is_symlink() or c.is_file():
+            c.unlink()
+        elif c.is_dir():
+            if c.name.startswith('Glass-') or c.name == UUID:  # árvores que nós copiamos
+                shutil.rmtree(c)
+            else:
+                try:
+                    c.rmdir()  # só se vazio: não apaga o que o usuário pôs lá
+                except OSError:
+                    pass
+
+
 def cmd_uninstall():
     p = paths()
     m = read_manifest(p)
@@ -220,28 +238,28 @@ def cmd_uninstall():
     css = p['gtk4'] / 'gtk.css'
     if css.is_file() and MARKER in css.read_text(errors='replace'):
         css.unlink()
-    for mv in m['moved']:
-        if Path(mv['to']).exists():
-            shutil.move(mv['to'], mv['from'])
+    for mv in reversed(m['moved']):  # R18: ordem reversa, sem sobrescrever
+        src, dst = Path(mv['to']), Path(mv['from'])
+        if not src.exists():
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if dst.exists() and MARKER not in dst.read_text(errors='replace'):
+            side, n = dst.with_name(dst.name + '.glass-backup'), 0
+            while side.exists():
+                n += 1
+                side = dst.with_name(f'{dst.name}.glass-backup.{n}')
+            print(f'aviso: {dst} já existia; a cópia anterior foi guardada em {side}', file=sys.stderr)
+            dst = side
+        shutil.move(src, dst)
     g = m.get('flatpak_global')
     if g is not None:
         if g['existed']:
             p['flatpak_global'].write_bytes(g['content'].encode('utf-8', errors='surrogateescape'))
         else:
             p['flatpak_global'].unlink(missing_ok=True)
-    p['manifest'].unlink(missing_ok=True)
-    shutil.rmtree(p['backup'], ignore_errors=True)
-    for c in map(Path, reversed(m['created'])):  # filhos antes dos pais
-        if c.is_symlink() or c.is_file():
-            c.unlink()
-        elif c.is_dir():
-            if c.name.startswith('Glass-') or c.name == UUID:  # árvores que nós copiamos
-                shutil.rmtree(c)
-            else:
-                try:
-                    c.rmdir()  # só se vazio: não apaga o que o usuário pôs lá
-                except OSError:
-                    pass
+    prune(m['created'])
+    p['manifest'].unlink(missing_ok=True)  # por último: se algo falhou antes, dá para tentar de novo
+    prune(m['created'])  # agora a pasta do estado está vazia
     print('glass-theme desinstalado; estado anterior restaurado')
 
 

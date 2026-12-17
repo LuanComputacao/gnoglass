@@ -14,8 +14,11 @@ def setUpModule():
         raise RuntimeError('rode via tests/run-cli-tests.sh (ambiente isolado)')
 
 
+ENV = {}  # HOME e XDG_* do teste corrente (preenchido no setUp)
+
+
 def run(*args, check=True):
-    env = dict(os.environ, GLASS_THEME_DIST=str(FAKE_DIST), GLASS_THEME_PALETTES=str(REPO / 'palettes.json'))
+    env = dict(os.environ, **ENV, GLASS_THEME_DIST=str(FAKE_DIST), GLASS_THEME_PALETTES=str(REPO / 'palettes.json'))
     return subprocess.run([str(CLI), *args], capture_output=True, text=True, env=env, check=check)
 
 
@@ -25,7 +28,7 @@ def dconf(*args):
 
 def snapshot():
     files = {}
-    for p in sorted(Path(os.environ['HOME']).rglob('*')):
+    for p in sorted(Path(ENV['HOME']).rglob('*')):
         if p.is_file() and 'dconf' not in p.parts:
             files[str(p)] = hashlib.sha256(p.read_bytes()).hexdigest()
         elif p.is_dir():
@@ -36,8 +39,27 @@ def snapshot():
 FAKE_DIST = Path(ROOT or tempfile.gettempdir()) / 'dist'
 
 
+def make_home(full=True):
+    """HOME descartável por teste. O dconf é o da sessão D-Bus do runner (um só db, em
+    $XDG_CONFIG_HOME/dconf do runner); o link .config/dconf o torna visível ao CLI, e as 3 chaves
+    são zeradas no setUp/tearDown. full=False: sem ~/.local/{share,state} nem ~/.config/gtk-4.0."""
+    home = Path(tempfile.mkdtemp(prefix='t', dir=ROOT)) / 'home'
+    (home / '.config').mkdir(parents=True)
+    shared = Path(os.environ['XDG_CONFIG_HOME']) / 'dconf'
+    shared.mkdir(parents=True, exist_ok=True)
+    (home / '.config' / 'dconf').symlink_to(shared)
+    if full:
+        (home / '.local' / 'share').mkdir(parents=True)
+        (home / '.local' / 'state').mkdir(parents=True)
+    ENV.clear()
+    ENV.update(HOME=str(home), XDG_CONFIG_HOME=str(home / '.config'), XDG_DATA_HOME=str(home / '.local' / 'share'),
+               XDG_STATE_HOME=str(home / '.local' / 'state'))
+    return home
+
+
 class CliTest(unittest.TestCase):
     def setUp(self):
+        self.home = make_home()
         for k in KEYS:
             dconf('reset', k)
         shutil.rmtree(FAKE_DIST, ignore_errors=True)
@@ -49,12 +71,15 @@ class CliTest(unittest.TestCase):
         # Estado "do usuário" antes de instalar.
         dconf('write', KEYS[0], "'Pop-dark'")
         dconf('write', KEYS[1], "'prefer-dark'")
-        gtk4 = Path(os.environ['XDG_CONFIG_HOME']) / 'gtk-4.0'
-        gtk4.mkdir(parents=True, exist_ok=True)
-        (gtk4 / 'gtk.css').write_text('/* css do usuário */\n')
+        self.gtk4 = self.home / '.config' / 'gtk-4.0'
+        self.gtk4.mkdir(parents=True, exist_ok=True)
+        (self.gtk4 / 'gtk.css').write_text('/* css do usuário */\n')
+        self.flatpak_global = self.home / '.local' / 'share' / 'flatpak' / 'overrides' / 'global'
 
     def tearDown(self):
         run('uninstall', check=False)
+        for k in KEYS:
+            dconf('reset', k)
 
     def test_roundtrip_restores_exact_state(self):
         before = snapshot()
@@ -70,7 +95,7 @@ class CliTest(unittest.TestCase):
         self.assertEqual(dconf('read', KEYS[0]), "'Glass-Latte'")
         self.assertEqual(dconf('read', KEYS[1]), "'default'")
         self.assertEqual(dconf('read', KEYS[2]), "'close,minimize,maximize:appmenu'")
-        css = (Path(os.environ['XDG_CONFIG_HOME']) / 'gtk-4.0' / 'gtk.css').read_text()
+        css = (self.gtk4 / 'gtk.css').read_text()
         self.assertIn('/.themes/Glass-Latte/gtk-4.0/gtk.css', css)
         self.assertIn('variante aplicada: latte', run('status').stdout)
 
@@ -97,12 +122,52 @@ class CliTest(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('flatpak'), 'flatpak ausente')
     def test_flatpak_override_restored(self):
-        global_file = Path(os.environ['XDG_DATA_HOME']) / 'flatpak' / 'overrides' / 'global'
+        global_file = self.flatpak_global
         existed = global_file.exists()
         run('install'); run('apply', 'latte')
         self.assertIn('GTK_THEME=Glass-Latte', global_file.read_text())
         run('uninstall')
         self.assertEqual(global_file.exists(), existed)
+
+    @unittest.skipUnless(shutil.which('flatpak'), 'flatpak ausente')
+    def test_flatpak_preexisting_keyfile_restored_exactly(self):
+        # comentário, CRLF e chave duplicada (o GKeyFile aceita; o configparser estrito não)
+        raw = b'[Context]\r\n# meu comentario\r\nfilesystems=home;\r\nfilesystems=host;\r\n\r\n[Environment]\r\nFOO=bar\r\n'
+        self.flatpak_global.parent.mkdir(parents=True)
+        self.flatpak_global.write_bytes(raw)
+        before = snapshot()
+        run('install'); run('apply', 'latte')
+        self.assertIn('GTK_THEME=Glass-Latte', self.flatpak_global.read_text())
+        run('uninstall')
+        self.assertEqual(self.flatpak_global.read_bytes(), raw)
+        self.assertEqual(snapshot(), before)
+
+    def test_roundtrip_without_xdg_state_dirs(self):
+        shutil.rmtree(self.home / '.local')
+        shutil.rmtree(self.gtk4)
+        before = snapshot()
+        run('install'); run('apply', 'macos-dark'); run('apply', 'latte')
+        run('uninstall')
+        self.assertEqual(snapshot(), before)
+
+    def test_gtk_css_replaced_between_applies(self):
+        css = self.gtk4 / 'gtk.css'
+        css.write_text('ORIGINAL')
+        run('install'); run('apply', 'macos-dark')
+        css.write_text('GRADIENCE')  # outra ferramenta reescreve o arquivo
+        run('apply', 'latte')
+        r = run('uninstall')
+        self.assertEqual(css.read_text(), 'GRADIENCE')
+        self.assertEqual((self.gtk4 / 'gtk.css.glass-backup').read_text(), 'ORIGINAL')
+        self.assertIn('gtk.css.glass-backup', r.stderr)
+
+    def test_uninstall_survives_deleted_gtk4_dir(self):
+        before = snapshot()
+        run('install'); run('apply', 'latte')
+        shutil.rmtree(self.gtk4)
+        run('uninstall')
+        self.assertEqual((self.gtk4 / 'gtk.css').read_text(), '/* css do usuário */\n')
+        self.assertFalse(Path(ENV['XDG_STATE_HOME'], 'glass-theme').exists())
 
 
 if __name__ == '__main__':
