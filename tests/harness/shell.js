@@ -40,8 +40,16 @@ function _testHarness() {
     };
     const shot = name => at(1300, () => log(`GGC-SHOT ${name}`));
 
-    let focusItem = null;
+    let focusItem = null, qsToggle = null, qsItem = null;
     const sys = () => Main.panel.statusArea.quickSettings ?? Main.panel.statusArea.aggregateMenu;
+    const quick = Number(imports.misc.config.PACKAGE_VERSION.split('.')[0]) >= 43;
+    // Assinatura visual do nó de tema (fundo, texto, borda, contorno, sombra): o destaque precisa mudá-la.
+    const sig = n => {
+        const sh = n.get_box_shadow();
+        return [n.get_background_color(), n.get_foreground_color(), n.get_border_color(0), n.get_outline_color()]
+            .map(c => c.to_string()).concat(n.get_outline_width(), sh ? `${sh.color.to_string()} ${sh.blur} ${sh.spread}` : '').join('|');
+    };
+    const pillOf = item => [...e._effects._menus.values()].map(en => en.pill).find(pl => pl?._host.contains(item));
     at(4000, () => {
         // Só no dconf isolado: dock flutuante com o fundo vindo do tema (o padrão do Cosmic Dock
         // grava uma cor opaca em estilo inline, que nenhum CSS vence).
@@ -81,25 +89,21 @@ function _testHarness() {
             // 43/44: o menu é o Quick Settings, sem itens de texto, então vai um toggle (.quick-toggle).
             const walk = a => a.get_children().flatMap(c => [c, ...walk(c)]);
             const all = walk(Main.uiGroup);
-            const quick = Number(imports.misc.config.PACKAGE_VERSION.split('.')[0]) >= 43;
             const item = quick
                 ? all.find(a => a.has_style_class_name?.('quick-toggle') && a.mapped)
                 : all.find(a => a.has_style_class_name?.('popup-menu-item') && a.mapped &&
                     walk(a).some(c => c.text === 'Lock'));
             check(item, quick ? 'toggle do Quick Settings não achado para testar o destaque' : 'item "Lock" não achado para testar o destaque');
             focusItem = null;
-            // Assinatura visual do nó de tema (fundo, texto, borda, contorno, sombra): o foco precisa mudá-la.
-            const sig = n => {
-                const sh = n.get_box_shadow();
-                return [n.get_background_color(), n.get_foreground_color(), n.get_border_color(0), n.get_outline_color()]
-                    .map(c => c.to_string()).concat(n.get_outline_width(), sh ? `${sh.color.to_string()} ${sh.blur} ${sh.spread}` : '').join('|');
-            };
+            item?.remove_style_pseudo_class('focus'); // o mesmo ator volta em cada variante, ainda com o foco da anterior
             const before = item ? sig(item.get_theme_node()) : '';
             item?.add_style_pseudo_class('focus'); // setActive() perde o foco antes da captura
             if (item) {
                 check(item.has_style_pseudo_class('focus'), `${id}: o estado de foco não foi aplicado ao item`);
-                // Em menu de vidro o destaque é a pílula da extensão (o item fica transparente); fora dele, o tema.
-                const pill = (a => { while (a && !a.has_style_class_name?.('glass-liquid-menu')) a = a.get_parent(); return !!a; })(item);
+                // Item de menu (.popup-menu-item) em menu de vidro: o destaque é a pílula da extensão (o item fica
+                // transparente). Fora dele, e no toggle do Quick Settings, que a pílula não segue, o tema.
+                const pill = item.has_style_class_name('popup-menu-item') &&
+                    (a => { while (a && !a.has_style_class_name?.('glass-liquid-menu')) a = a.get_parent(); return !!a; })(item);
                 if (pill)
                     focusItem = item; // o destaque é da pílula: conferido no passo seguinte
                 else
@@ -112,14 +116,14 @@ function _testHarness() {
             if (!focusItem)
                 return;
             focusItem.active = true;
-            const pill = [...e._effects._menus.values()].map(en => en.pill).find(pl => pl?._host.contains(focusItem));
+            const pill = pillOf(focusItem);
             check(pill?._item === focusItem, `${id}: ativar o item não levou a pílula até ele`);
         });
         // O ponteiro do shell aninhado pode ativar outro item: a pílula tem de estar sobre o item dela, seja qual for.
         at(1200, () => {
             if (!focusItem)
                 return;
-            const pill = [...e._effects._menus.values()].map(en => en.pill).find(pl => pl?._host.contains(focusItem));
+            const pill = pillOf(focusItem);
             const target = pill?._item;
             const r = a => { const x = a.get_transformed_extents(); return [x.origin.x, x.origin.y, x.size.width, x.size.height]; };
             const [px, py, pw, ph] = pill ? r(pill._pill) : [0, 0, 0, 0];
@@ -128,6 +132,35 @@ function _testHarness() {
                 `${id}: a pílula não está sobre o item dela (pílula ${px},${py} ${pw}x${ph}; item ${ix},${iy} ${iw}x${ih})`);
             check(target?.has_style_class_name('glass-pill-on'), `${id}: o item da pílula não tem glass-pill-on`);
             focusItem = null;
+        });
+        // 43/44: submenu do Quick Settings (Wi-Fi, Bluetooth, perfil de energia). Abrir um liga o "dim" do BoxPointer,
+        // que com o vidro derrubava o Shell; o item dele (fora do menu de vidro, que a pílula não segue) tem destaque.
+        at(200, () => {
+            if (!quick)
+                return;
+            qsToggle = new imports.ui.quickSettings.QuickMenuToggle({});
+            sys().menu.addItem(qsToggle);
+            qsItem = new imports.ui.popupMenu.PopupMenuItem('Glass');
+            qsToggle.menu.addMenuItem(qsItem);
+            qsToggle.menu.open(false); // liga o "dim" (efeito offscreen) no BoxPointer do Quick Settings
+            const fx = sys().menu._boxPointer.get_effects().map(f => f.name);
+            check(!fx.includes('glass-skip') || fx[0] === 'glass-skip', `${id}: o glass-skip não é o efeito mais externo do Quick Settings (${fx})`);
+        });
+        at(500, () => {
+            if (!qsItem)
+                return;
+            const before = sig(qsItem.get_theme_node());
+            qsItem.active = true;
+            check(pillOf(qsItem)?._item === qsItem || sig(qsItem.get_theme_node()) !== before,
+                `${id}: item de submenu do Quick Settings ativo sem destaque`);
+        });
+        if (quick)
+            shot(`${id}-2c-qs-submenu`);
+        at(200, () => {
+            qsToggle?.menu.close(false);
+            qsToggle?.menu.destroy();
+            qsToggle?.destroy();
+            qsToggle = qsItem = null;
         });
         at(200, () => { sys().menu.close(); Main.panel.statusArea.dateMenu.menu.open(); });
         shot(`${id}-3-calendar`);

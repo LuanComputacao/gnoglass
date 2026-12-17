@@ -158,7 +158,12 @@ var GlassSurface = class GlassSurface {
         this._skipped = blur ? [...(skip ?? [actor]), this._anchor] : [];
         this._skipEffects = this._skipped.map(a => {
             const effect = new SkipInClone({name: 'glass-skip'});
+            // Primeiro da lista = o mais externo. Um efeito offscreen anterior (o "dim" do Quick Settings 43/44,
+            // ligado ao abrir um submenu) rodaria antes dele dentro do clone e reentraria no próprio FBO: segfault.
+            const others = a.get_effects();
+            others.forEach(o => a.remove_effect(o));
             a.add_effect(effect);
+            others.forEach(o => a.add_effect(o));
             return effect;
         });
         if (follow)
