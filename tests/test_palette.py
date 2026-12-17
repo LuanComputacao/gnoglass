@@ -31,6 +31,17 @@ class PaletteTest(unittest.TestCase):
             self.assertGreaterEqual(palette.contrast(d['onAccent'], d['selected_bg']), 4.5, v['id'])
             self.assertEqual(d['accent'], v['accent'].lower(), 'accent must never change')
 
+    def test_glass_dim_fg_meets_aa_on_both_worst_backdrops(self):
+        # Fundo efetivo do vidro: tinta (GLASS_TINT_ALPHA) sobre o desfoque de preto puro ou de
+        # branco puro (escurecido pelo brilho). Calculado aqui à parte, sem os helpers do palette.
+        a, br = palette.GLASS_TINT_ALPHA, palette.GLASS_BRIGHTNESS
+        for v in palette.load():
+            d = palette.derive(v)
+            base = [int(d['base'][i:i + 2], 16) for i in (1, 3, 5)]
+            for behind in (0, 255 * br):
+                bg = '#%02x%02x%02x' % tuple(round(a * c + (1 - a) * behind) for c in base)
+                self.assertGreaterEqual(palette.contrast(d['glass_dim_fg'], bg), 4.5, f"{v['id']} sobre {behind}")
+
     def test_only_failing_colors_are_adjusted(self):
         by_id = {v['id']: palette.derive(v) for v in palette.load()}
         self.assertEqual(by_id['mocha']['selected_bg'], '#cba6f7')        # 8.07, untouched
@@ -41,7 +52,8 @@ class PaletteTest(unittest.TestCase):
     def test_scss_and_cli(self):
         text = palette.scss(palette.load()[7])
         self.assertIn("$variant: 'dark';", text)
-        for var in ('$glass_base', '$glass_selected_bg', '$glass_dim_fg', '$glass_on_accent'):
+        for var in ('$glass_base', '$glass_selected_bg', '$glass_dim_fg', '$glass_glass_dim_fg',
+                    '$glass_tint_alpha', '$glass_on_accent'):
             self.assertIn(var, text)
         out = subprocess.run([sys.executable, str(ROOT / 'tools/palette.py'), 'json', 'macos-light'],
                              capture_output=True, text=True, check=True).stdout

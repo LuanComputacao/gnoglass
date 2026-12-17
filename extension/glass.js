@@ -117,6 +117,13 @@ var GlassSurface = class GlassSurface {
         });
         this._layers = [];
 
+        if (blur && tint) {
+            // A sombra do tema, desenhada pelo St, também cai por dentro de uma caixa transparente e
+            // escurece o vidro: sai do ator (.glass-active) e vai para uma camada abaixo do desfoque,
+            // que a esconde por dentro e a deixa só do lado de fora.
+            this._shadowLayer = new St.Widget({name: 'glass-shadow', style_class: 'glass-shadow'});
+            this._layers.push(this._shadowLayer);
+        }
         if (blur) {
             this._glass = new Clutter.Actor({name: 'glass-blur-layer', clip_to_allocation: true});
             // uiGroup, não window_group: o Clone escala a fonte para o tamanho dele e o window_group é 0x0.
@@ -203,6 +210,7 @@ var GlassSurface = class GlassSurface {
         // Com raio 0 a SDF dá 0 em todo o interior e o alfa fica em 0,5: o piso de 1px mantém 1.
         this._mask?.setShape(w, h, Math.max(radius, 1));
         const style = `border-radius: ${radius}px;`;
+        this._shadowLayer?.set_style(style);
         this._tintLayer?.set_style(style);
         this._rim?.set_style(style);
     }

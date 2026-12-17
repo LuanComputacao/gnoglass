@@ -2,11 +2,9 @@
 // especular, pílula) são criadas pela extensão (extension/glass.js e effects.js); aqui entram só
 // cor e forma. Vem por último, depois de dock e pop, e usa !important onde precisa vencê-los.
 
-// 90% de base sobre o desfoque. Medido (Task 10, rodada 1): o texto dos itens (mix do texto com o
-// dim) passa de 4,5:1 em todas as variantes, até com preto puro atrás de menu claro e branco puro
-// atrás de menu escuro. O texto dim puro (hint) passa só em Macchiato e Mocha; nas macOS e Latte só
-// passaria com a tinta quase opaca (4,7:1 já sobre a base sem vidro), então fica abaixo (relatório).
-$glass_tint: transparentize($glass_base, 0.1);
+// Tinta sobre o desfoque. A opacidade vem de tools/palette.py ($glass_tint_alpha), que também
+// deriva $glass_glass_dim_fg: o texto dim com 4,5:1 contra a tinta sobre preto e sobre branco puros.
+$glass_tint: transparentize($glass_base, 1 - $glass_tint_alpha);
 
 // Hover suave nos controles do Shell (St anima a mudança de pseudo-classe).
 .popup-menu-item,
@@ -21,7 +19,10 @@ $glass_tint: transparentize($glass_base, 0.1);
 .glass-active {
   background-color: transparent !important;
   border-color: transparent !important;
+  box-shadow: none !important; // vai para .glass-shadow, abaixo do desfoque
 }
+
+.glass-shadow { box-shadow: 0 4px 12px rgba(black, 0.2); }
 
 .glass-bp.quick-settings {
   background-color: transparent !important;
@@ -53,4 +54,26 @@ $glass_tint: transparentize($glass_base, 0.1);
   &.glass-pill-on {
     color: $glass_on_accent !important;
   }
+}
+
+// Texto dim (hint) dentro do vidro: a base efetiva é a tinta sobre o fundo, não a base opaca do tema,
+// então usa a cor derivada para isso. Seletores espelham os do tema, com .glass-active na frente
+// (mais específicos, e este arquivo vem por último); fora do vidro nada muda.
+.glass-active {
+  .message-secondary-bin > .event-time,
+  .message-content,
+  .message-body,
+  .calendar .calendar-day-with-events,
+  .calendar .calendar-day-with-events.calendar-work-day,
+  .calendar .calendar-week-number,
+  .events-button .events-box,
+  .events-button .events-list,
+  .events-button .event-time,
+  .world-clocks-button .world-clocks-city,
+  .world-clocks-button .world-clocks-time,
+  .world-clocks-button .world-clocks-timezone,
+  .weather-button .weather-header.location,
+  .switcher-arrow { color: $glass_glass_dim_fg; }
+
+  .calendar .calendar-day-heading { color: $glass_glass_dim_fg !important; }
 }
