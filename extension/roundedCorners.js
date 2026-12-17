@@ -5,7 +5,7 @@
 // e deixa passar tudo o que está fora dele: a sombra que o GTK desenha no próprio buffer fica intacta.
 // A sombra do Mutter (janelas sem CSD) não é filha da superfície e também não é tocada.
 
-const {GLib, GObject, Meta, Shell} = imports.gi;
+const {Gio, GLib, GObject, Meta, Shell} = imports.gi;
 
 const WINDOW_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG];
 
@@ -31,22 +31,28 @@ class RoundedMaskEffect extends Shell.GLSLEffect {
             false);
     }
 
-    setShape(width, height, radius, frame) {
-        this._shape = {width, height, radius, frame};
+    // Medidas em px de palco (buffer, raio, quadro); `k` é quantos px de palco vale uma unidade da superfície (2 num cliente
+    // Wayland em escala 2 no modo físico, onde o Mutter amplia a superfície por um child transform; 1 nos demais).
+    setShape(width, height, radius, frame, k) {
+        this._shape = {width, height, radius, frame, k};
         this.queue_repaint(); // sem isso a janela parada continua com a máscara antiga até redesenhar
     }
 
-    // O Clutter pinta a superfície num FBO um pouco maior que o buffer (603x373 para 600x370 no Shell 42) e as coordenadas
-    // de textura 0..1 cobrem o FBO inteiro. A área e o quadro passam a ser os do FBO, com a folga maior em cima e à
-    // esquerda (3 px no Shell 42: 2 e 1, medido no check de pixel dos cantos); sem folga a conta é a de antes.
+    // O shader trabalha no espaço do FBO do efeito, que é o da superfície (unidades da superfície, sem o child transform) e
+    // sai um pouco maior que ela: 603x373 para 600x370 no Shell 42, e as coordenadas de textura 0..1 cobrem o FBO inteiro.
+    // Área, raio e quadro passam a esse espaço (dividindo por k) com a folga maior em cima e à esquerda (3 px no 42: 2 e 1,
+    // medido no check de pixel dos cantos); sem folga a conta é a de antes.
     vfunc_paint_target(node, paintContext) {
         const s = this._shape;
         if (s) {
+            const k = s.k;
             const [ok, tw, th] = this.get_target_size();
-            const w = ok ? tw : s.width, h = ok ? th : s.height;
-            const dx = Math.ceil((w - s.width) / 2), dy = Math.ceil((h - s.height) / 2);
-            this.set_uniform_float(this.get_uniform_location('area'), 3, [w, h, s.radius]);
-            this.set_uniform_float(this.get_uniform_location('frame'), 4, [s.frame[0] + dx, s.frame[1] + dy, s.frame[2], s.frame[3]]);
+            const w = ok ? tw : s.width / k, h = ok ? th : s.height / k;
+            const dx = Math.ceil((w - s.width / k) / 2), dy = Math.ceil((h - s.height / k) / 2);
+            const frame = [s.frame[0] / k + dx, s.frame[1] / k + dy, s.frame[2] / k, s.frame[3] / k];
+            this.set_uniform_float(this.get_uniform_location('area'), 3, [w, h, s.radius / k]);
+            this.set_uniform_float(this.get_uniform_location('frame'), 4, frame);
+            this.applied = [w, h, s.radius / k, ...frame]; // o que foi pro shader (o harness confere)
         }
         super.vfunc_paint_target(node, paintContext);
     }
@@ -61,6 +67,9 @@ var RoundedCorners = class RoundedCorners {
 
     enable(settings) {
         this._settings = settings;
+        // Modo lógico do Mutter (escala fracionária, experimental): o palco é lógico e o raio de um cliente X11 fica 1:1.
+        this._logicalStage = Meta.is_wayland_compositor() && new Gio.Settings({schema_id: 'org.gnome.mutter'})
+            .get_strv('experimental-features').includes('scale-monitor-framebuffer');
         this._signals = [
             [global.display, global.display.connect('window-created', (d, win) => this._track(win))],
             // Rede de segurança: o ator pode ainda não ter superfície em window-created.
@@ -126,16 +135,16 @@ var RoundedCorners = class RoundedCorners {
         const {win, surface} = entry;
         const frame = win.get_frame_rect();
         const buffer = win.get_buffer_rect();
-        // O raio (px lógicos do CSS/GTK) vira px de palco. Wayland: buffer_rect / tamanho da superfície, ou seja, a escala
-        // do cliente que o Mutter aplica por um child transform (2 no modo físico do 43/44 com cliente em escala 2; 1 em
-        // escala 1, no Xwayland e no modo lógico, onde o palco já é lógico, inclusive com escala fracionária). X11 (Shell
-        // 42): o palco está em px físicos, então vale a escala do monitor, com guarda para janela ainda sem monitor.
-        let scale = 1;
-        if (Meta.is_wayland_compositor()) {
-            scale = buffer.width / (surface.get_size()[0] || buffer.width);
-        } else {
+        // k: px de palco por unidade da superfície, buffer_rect / tamanho da superfície (2 num cliente Wayland em escala 2 no
+        // modo físico do 43/44; 1 em escala 1, no Xwayland, no X11 e no modo lógico). O raio (px lógicos do CSS/GTK) vira px de
+        // palco: cliente Wayland, vezes k; cliente X11 (Xorg ou Xwayland), que não tem escala própria e cujo palco é físico,
+        // vezes a escala do monitor (com guarda para janela sem monitor), exceto no modo lógico do Mutter, em que o palco já é
+        // lógico e o raio fica 1:1.
+        const k = buffer.width / (surface.get_size()[0] || buffer.width);
+        let scale = k;
+        if (win.get_client_type() !== Meta.WindowClientType.WAYLAND) {
             const monitor = win.get_monitor();
-            scale = global.display.get_monitor_scale(monitor >= 0 ? monitor : global.display.get_primary_monitor());
+            scale = this._logicalStage ? 1 : global.display.get_monitor_scale(monitor >= 0 ? monitor : global.display.get_primary_monitor());
         }
         const radius = Math.min(this._settings.get_int('corner-radius') * scale, frame.width / 2, frame.height / 2);
         // Qualquer estado maximizado (inclusive meia tela) e tela cheia ficam sem máscara.
@@ -153,6 +162,6 @@ var RoundedCorners = class RoundedCorners {
         // Wayland o Mutter escala a superfície por um child transform, então surface.get_size() (unidades da superfície)
         // não serve; o buffer_rect, como o frame_rect, já vem em px de palco.
         entry.shape = [buffer.width, buffer.height, radius, frame.x - buffer.x, frame.y - buffer.y, frame.width, frame.height];
-        entry.effect.setShape(entry.shape[0], entry.shape[1], radius, entry.shape.slice(3));
+        entry.effect.setShape(entry.shape[0], entry.shape[1], radius, entry.shape.slice(3), k);
     }
 };

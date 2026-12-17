@@ -59,7 +59,10 @@ function _testHarness() {
 
     // --- janelas ------------------------------------------------------------------------------------
     const which = p => GLib.find_program_in_path(p);
-    const repo = GLib.getenv('GLASS_THEME_THEMES_DIR') ? GLib.path_get_dirname(GLib.getenv('GLASS_THEME_THEMES_DIR')) : null;
+    // Nas VMs não há o ambiente isolado; o repo copiado fica em ~/glass-theme (tests/vm/run.sh).
+    const vmRepo = GLib.build_filenamev([GLib.get_home_dir(), 'glass-theme']);
+    const repo = GLib.getenv('GLASS_THEME_THEMES_DIR') ? GLib.path_get_dirname(GLib.getenv('GLASS_THEME_THEMES_DIR'))
+        : (GLib.file_test(`${vmRepo}/tests/gtk-gallery.js`, GLib.FileTest.EXISTS) ? vmRepo : null);
     const gallery = v => (repo ? ['gjs', `${repo}/tests/gtk-gallery.js`, v] : null);
     const gtk3 = which('gtk3-widget-factory') ? ['gtk3-widget-factory'] : gallery('3.0');
     const gtk4 = which('gtk4-widget-factory') ? ['gtk4-widget-factory'] : gallery('4.0');
@@ -79,7 +82,7 @@ function _testHarness() {
     };
     // Tema GTK do dist/ visível só ao GTK dos testes: link no XDG_DATA_HOME isolado.
     const gtkEnv = {};
-    if (repo) {
+    if (GLib.getenv('GLASS_THEME_THEMES_DIR')) {
         const themes = GLib.build_filenamev([GLib.getenv('XDG_DATA_HOME'), 'themes']);
         GLib.mkdir_with_parents(themes, 0o755);
         Gio.File.new_for_path(GLib.build_filenamev([themes, 'Glass-macOS-Dark'])).make_symbolic_link(`${repo}/dist/Glass-macOS-Dark`, null);
@@ -106,7 +109,7 @@ function _testHarness() {
         // tamanho transformado (o que o Mutter realmente pinta); no X11, a escala do monitor. O check de pixel
         // (cornerCheck) é a prova independente do raio de verdade.
         const m = w.get_monitor();
-        const scale = Meta.is_wayland_compositor() ? tw / entry.surface.get_size()[0]
+        const scale = w.get_client_type() === Meta.WindowClientType.WAYLAND ? tw / entry.surface.get_size()[0]
             : global.display.get_monitor_scale(m >= 0 ? m : global.display.get_primary_monitor());
         const radius = Math.min(e._settings.get_int('corner-radius') * scale, f.width / 2, f.height / 2);
         const near = (x, y) => Math.abs(x - y) <= 1;
@@ -116,10 +119,18 @@ function _testHarness() {
         check(near(sh[3], f.x - b.x) && near(sh[4], f.y - b.y) && near(sh[5], f.width) && near(sh[6], f.height), `${tag} ${label}: quadro da máscara fora do frame_rect`);
         check(near(sh[2], radius), `${tag} ${label}: raio ${sh[2]}, esperava ${radius}`);
     };
+    // Espera n quadros pintados do palco (no llvmpipe uma troca de raio ou de tamanho leva vários).
+    const frames = n => {
+        const st = {n: 0};
+        at(100, () => { st.id = global.stage.connect('after-paint', () => st.n++); });
+        wait(() => { global.stage.queue_redraw(); return st.n >= n; }, `${n} quadros pintados`);
+        at(1, () => global.stage.disconnect(st.id));
+    };
     // Check de pixel na quina, independente da extensão: captura a quina do quadro (Shell.Screenshot), com o fundo
     // magenta, e acha ao longo da diagonal onde o conteúdo da janela passa a ser opaco. Esperado: r(1-1/sqrt2) por
-    // eixo, com r = corner-radius x escala do monitor, em px físicos da captura (+-1,5). 'tl' = canto superior
-    // esquerdo (janela sem CSD); 'bl' = inferior esquerdo (GTK3: o de cima já é redondo pelo tema).
+    // eixo, com r = corner-radius x escala do monitor, em px físicos da captura (+-1,5). Corner: 'tl', 'tr', 'bl' ou 'br'.
+    // Regra fixa: só quinas sem os botões do macOS (à esquerda, em cima) e sem a barra de rolagem do xterm (à esquerda): 'tr', 'br' e, no GTK3, também 'bl'. A referência de cor é o
+    // miolo da janela, a (esperado + 8) px da quina na diagonal. A área da captura fica dentro do palco.
     const cornerCheck = (label, corner) => {
         const res = {};
         const stripes = Main.layoutManager._backgroundGroup.get_children().find(c => c.name === 'ggc-stripes');
@@ -127,13 +138,25 @@ function _testHarness() {
             stripes.get_children().forEach(c => c.hide());
             stripes.set_style('background-color: #ff00ff;');
         });
-        at(1000, () => {
-            const w = winOf(label), f = w.get_frame_rect();
+        frames(3);
+        at(300, () => {
+            const a = actorOf(label), w = a.meta_window, f = w.get_frame_rect();
+            const entry = e._corners._windows.get(a);
             const mon = w.get_monitor();
             res.scale = global.display.get_monitor_scale(mon >= 0 ? mon : global.display.get_primary_monitor());
             res.r = e._settings.get_int('corner-radius');
             res.size = 44;
-            const x = f.x - 4, y = corner === 'tl' ? f.y - 4 : f.y + f.height - 40;
+            check(!w.maximized_horizontally && !w.maximized_vertically && !w.fullscreen, `quina ${label} ${corner}: janela maximizada ou em tela cheia`);
+            const sw = global.stage.width, sh = global.stage.height;
+            const left = corner[1] === 'l', top = corner[0] === 't';
+            const cxs = left ? f.x : f.x + f.width - 1, cys = top ? f.y : f.y + f.height - 1; // pixel da janela na quina, em px de palco
+            check(cxs >= 0 && cxs < sw && cys >= 0 && cys < sh && f.x >= 0 && f.y >= 0 && f.x + f.width <= sw && f.y + f.height <= sh,
+                `quina ${label} ${corner}: janela fora do palco (frame ${rect(f)}, palco ${sw}x${sh})`);
+            const clamp = (v, hi) => Math.max(0, Math.min(v, hi));
+            const x = clamp(left ? cxs - 4 : cxs - 39, sw - res.size), y = clamp(top ? cys - 4 : cys - 39, sh - res.size);
+            res.at = [cxs - x, cys - y];
+            log(`GGC-CORNERINFO ${label} ${corner} raio ${res.r} escala monitor ${res.scale} wayland ${Meta.is_wayland_compositor()} frame ${rect(f)} buffer ${rect(w.get_buffer_rect())} `
+                + `superfície ${entry?.surface.get_size().map(Math.round)} forma ${entry?.shape?.map(Math.round)} aplicado ${entry?.effect?.applied?.map(v => Math.round(v * 100) / 100)} captura ${x},${y}`);
             const stream = Gio.MemoryOutputStream.new_resizable();
             new Shell.Screenshot().screenshot_area(x, y, res.size, res.size, stream).then(() => {
                 stream.close(null);
@@ -151,18 +174,19 @@ function _testHarness() {
             const pb = res.pixbuf, ratio = pb.get_width() / res.size, px = pb.get_pixels();
             const ch = pb.get_n_channels(), rs = pb.get_rowstride();
             const at4 = (x, y) => { const o = y * rs + x * ch; return [px[o], px[o + 1], px[o + 2]]; };
-            // Quina do quadro na captura (px físicos); a referência é a cor do miolo da janela, a 20 px da quina.
-            const cx = Math.round(4 * ratio), cy = Math.round((corner === 'tl' ? 4 : 40) * ratio);
-            const dir = corner === 'tl' ? 1 : -1, off = Math.round(20 * ratio);
-            const ref = at4(cx + off, cy + dir * off - (corner === 'tl' ? 0 : 1));
+            const dx = corner[1] === 'l' ? 1 : -1, dy = corner[0] === 't' ? 1 : -1;
+            // Pixel da janela na quina, na captura (px físicos): a borda de dentro do pixel de palco.
+            const sx = dx > 0 ? Math.round(res.at[0] * ratio) : Math.round((res.at[0] + 1) * ratio) - 1;
+            const sy = dy > 0 ? Math.round(res.at[1] * ratio) : Math.round((res.at[1] + 1) * ratio) - 1;
+            const want = res.r * res.scale * (1 - Math.SQRT1_2); // px físicos da captura
+            const off = Math.ceil(want) + 8; // referência de cor longe do arco, por dentro
+            const ref = at4(sx + dx * off, sy + dy * off);
             const isContent = (x, y) => at4(x, y).every((v, k) => Math.abs(v - ref[k]) <= 24);
-            // A captura começa em frame - 4 px, então a quina do quadro cai em (cx, cy); a diagonal sai dela.
-            const ex = cx, ey = corner === 'tl' ? cy : cy - 1;
             let i = 0;
-            while (i < 30 * ratio && !isContent(ex + i, ey + dir * i))
+            while (i < 30 * ratio && !isContent(sx + dx * i, sy + dy * i))
                 i++;
-            const got = i - 0.5, want = res.r * res.scale * (1 - Math.SQRT1_2); // px físicos da captura
-            log(`GGC-CORNER ${label} ${corner} diagonal ${got.toFixed(2)} px, esperado ${want.toFixed(2)} (raio ${res.r} x escala ${res.scale}, captura x${ratio}), ref ${ref}`);
+            const got = i - 0.5;
+            log(`GGC-CORNER ${label} ${corner} diagonal ${got.toFixed(2)} px, esperado ${want.toFixed(2)} (raio ${res.r} x escala ${res.scale}, captura x${ratio}), ref ${ref}, desvio ${(got - want).toFixed(2)}`);
             check(i > 0 && Math.abs(got - want) <= 1.5, `quina ${label} ${corner}: opaco a ${got.toFixed(2)} px na diagonal, esperava ${want.toFixed(2)} +-1,5`);
         });
     };
@@ -193,13 +217,25 @@ function _testHarness() {
         pids.gtk3 = spawn(gtk3, gtkEnv);
         pids.gtk4 = spawn(gtk4, gtkEnv);
         pids.x11 = spawn(noCsd, noCsd[0] === 'xterm' ? {} : gtkEnv);
+        if (gallery('3.0')) // janela GTK3 que cabe na tela em qualquer resolução (o widget-factory tem mais de 730 px de altura)
+            pids.px = spawn(gallery('3.0'), gtkEnv);
         // Extras (só o desempenho precisa deles): mais janelas GTK, até 10 no total.
         pids.extra = [0, 1, 2, 3, 4, 5, 6].map(i => spawn(i % 2 ? gtk4 : gtk3, gtkEnv));
     });
-    wait(() => NEEDED.every(l => winOf(l)) && normal().length >= 3 + (GLib.getenv('GGC_FPS_INFO') ? 0 : 7), 'janelas abertas');
+    wait(() => NEEDED.every(l => winOf(l)) && (!gallery('3.0') || winOf('px')) && normal().length >= 3 + (GLib.getenv('GGC_FPS_INFO') ? 0 : 7), 'janelas abertas');
     // As janelas de teste aparecem uma de cada vez (as outras ficam minimizadas): cada captura mostra os
     // quatro cantos de uma janela sobre as listras, sem outra por cima. Os extras só servem ao desempenho.
     const normal = () => global.get_window_actors().map(a => a.meta_window).filter(w => w.get_window_type() === Meta.WindowType.NORMAL);
+    // Tamanho explícito dentro da área útil do monitor primário, em qualquer resolução e escala; janela maximizada
+    // sozinha (o GTK4 em tela grande) volta ao normal antes.
+    const place = (w, width, height, dx = 40, dy = 40) => {
+        if (w.maximized_horizontally || w.maximized_vertically)
+            w.unmaximize(Meta.MaximizeFlags.BOTH);
+        if (w.fullscreen)
+            w.unmake_fullscreen();
+        const wa = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
+        w.move_resize_frame(true, wa.x + dx, wa.y + dy, Math.min(width, wa.width - 2 * dx), Math.min(height, wa.height - 2 * dy));
+    };
     const only = label => {
         if (Main.overview.visible) // o GNOME 44 das VMs volta à visão geral quando abrem janelas
             Main.overview.hide();
@@ -210,11 +246,14 @@ function _testHarness() {
                 w.minimize();
         }
         const w = winOf(label);
-        w.move_resize_frame(true, 340, 100, 600, 370);
+        place(w, 600, 370);
         w.activate(global.get_current_time());
     };
     at(300, () => { if (Main.overview.visible) Main.overview.hide(); });
     at(GLib.getenv('GGC_FPS_INFO') ? 4000 : 100, () => {}); // llvmpipe: esconder a visão geral é lento
+    // O GTK4 maximiza sozinho em tela grande: janela maximizada não tem máscara, então volta ao normal e o estado é afirmado.
+    at(300, () => normal().forEach(w => { if (w.maximized_horizontally || w.maximized_vertically) w.unmaximize(Meta.MaximizeFlags.BOTH); }));
+    wait(() => NEEDED.every(l => !winOf(l).maximized_horizontally && !winOf(l).maximized_vertically), 'janelas de teste fora da maximização');
     at(2500, () => {
         const n = normal().length;
         log(`GGC-INFO ${n} janelas normais, ${global.get_window_actors().length} atores; com máscara: ${corners().length}`);
@@ -290,16 +329,34 @@ function _testHarness() {
         e._settings.set_int('corner-radius', 12);
     });
     at(300, () => shapeOk('x11', 'raio12'));
-    // Pixel na quina (janela sem CSD em cima-esquerda, GTK3 embaixo-esquerda) com o raio 12 e, de novo, com 24.
+    // Pixel na quina, só nas quinas sem botões: sem CSD / xterm em cima-direita e embaixo-direita (a esquerda do xterm tem a barra de rolagem); GTK3 embaixo-esquerda e
+    // embaixo-direita. Raio 12 e, de novo, 24, cada uma depois de um quadro novo.
+    const px = gallery('3.0') ? 'px' : 'gtk3';
     at(300, () => only('x11'));
-    cornerCheck('x11', 'tl');
-    at(300, () => only('gtk3'));
-    cornerCheck('gtk3', 'bl');
+    frames(2);
+    cornerCheck('x11', 'tr');
+    cornerCheck('x11', 'br');
+    at(300, () => only(px));
+    frames(2);
+    cornerCheck(px, 'bl');
+    cornerCheck(px, 'br');
     at(300, () => { only('x11'); e._settings.set_int('corner-radius', 24); });
-    cornerCheck('x11', 'tl');
+    frames(3);
+    cornerCheck('x11', 'tr');
+    cornerCheck('x11', 'br');
+    at(300, () => { only(px); });
+    frames(2);
+    cornerCheck(px, 'bl');
     at(300, () => e._settings.set_int('corner-radius', 12));
-    at(300, () => winOf('x11').move_resize_frame(true, 340, 100, 700, 420));
-    at(1000, () => {
+    frames(2);
+    at(300, () => { only('x11'); place(winOf('x11'), 700, 420); });
+    // Espera a superfície acompanhar o novo tamanho (no llvmpipe/X11 ela chega depois do quadro) antes de conferir a forma.
+    wait(() => {
+        const a = actorOf('x11'), w = winOf('x11');
+        return a && Math.abs(a.get_first_child().get_transformed_size()[0] - w.get_buffer_rect().width) <= 1;
+    }, 'superfície do x11 com o tamanho novo');
+    frames(2);
+    at(300, () => {
         logRects('redimensionada');
         shapeOk('x11', 'redimensionada');
     });
