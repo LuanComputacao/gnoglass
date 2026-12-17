@@ -64,8 +64,8 @@ fi
 
 # 4. Sessão real, uma vez por harness (shell.js e glass.js): instala, aplica, anexa o harness, habilita, reinicia
 # a sessão (gdm) e captura a cada GGC-SHOT. Capturas em shots/<harness>/, logs em logs/<harness>-*.log.
-# O journal do glass-theme: nenhum JS ERROR com glass-theme no bloco (a linha ou as 12 seguintes).
-has_glass_error() { grep -A12 'JS ERROR' "$1" | grep -q 'glass-theme'; }
+# Erros do glass-theme: tests/vm/glass-errors.py (roda na VM) conta, no journal do gnome-shell em execução (PID atual),
+# os JS ERROR cuja entrada inteira (mensagem + pilha) cita glass-theme. Resultado em logs/<harness>-glass-errors.log.
 session() { # harness (shell|glass)
     local h=$1 old new i t0 t1 live n=0 names
     live=$RUN/logs/$h-live.log
@@ -108,7 +108,8 @@ session() { # harness (shell|glass)
     vm_shot "$RUN/shots/$h/99-final.png" || true
     vm_ssh 'sudo journalctl -b -o short-precise --no-pager _COMM=gnome-shell' > "$RUN/logs/$h-shell-full.log" 2>&1
     vm_ssh 'export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; gnome-extensions info glass-theme@luancomputacao; gsettings get org.gnome.desktop.interface gtk-theme' > "$RUN/logs/$h-ext-info.log" 2>&1
-    grep -q 'GGC-CHECK ok' "$live" && grep -q 'GGC-DONE' "$live" && ! has_glass_error "$live" && ! has_glass_error "$RUN/logs/$h-shell-full.log" && RES[e-$h]=0
+    vm_ssh 'python3 ~/glass-theme/tests/vm/glass-errors.py' > "$RUN/logs/$h-glass-errors.log" 2>&1; local gerr=$?
+    grep -q 'GGC-CHECK ok' "$live" && grep -q 'GGC-DONE' "$live" && [ $gerr = 0 ] && RES[e-$h]=0
     return 0
 }
 SESSIONS=${SESSIONS:-shell glass}
@@ -121,7 +122,7 @@ note "== Resumo $VM ($(date '+%F %T')), commit $(head -1 "$RUN/commit.txt")"
 for k in $STEPS $(for h in $SESSIONS; do echo e-$h; done); do note "$(printf '%-18s' "$k") $(verdict "${RES[$k]:-255}")"; done
 [ -z "${SKIP_TESTS:-}" ] && note "d-gtk-shots: $ngtk capturas em $RUN/gtk-shots"
 for h in $SESSIONS; do
-    note "-- $h: $(ls "$RUN/shots/$h" 2>/dev/null | wc -l) capturas em $RUN/shots/$h; JS ERROR no journal: $(grep -c 'JS ERROR' "$RUN/logs/$h-shell-full.log" 2>/dev/null) (de glass-theme: $(has_glass_error "$RUN/logs/$h-shell-full.log" 2>/dev/null && echo sim || echo não))"
+    note "-- $h: $(ls "$RUN/shots/$h" 2>/dev/null | wc -l) capturas em $RUN/shots/$h; JS ERROR do gnome-shell atual: $(tail -1 "$RUN/logs/$h-glass-errors.log" 2>/dev/null)"
     grep -E 'JS ERROR|GGC-CHECK|GGC-FPS|ABORTADO|AVISO' "$RUN/logs/$h-live.log" 2>/dev/null | cut -c1-240 | sort | uniq -c | tee -a "$RUN/summary.txt"
 done
 echo "resultados em $RUN"
