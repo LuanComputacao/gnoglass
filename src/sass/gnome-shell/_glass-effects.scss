@@ -77,3 +77,12 @@ $glass_tint: transparentize($glass_base, 1 - $glass_tint_alpha);
 
   .calendar .calendar-day-heading { color: $glass_glass_dim_fg !important; }
 }
+
+// IBus: o popup de candidatos estende BoxPointer e ganha vidro; os estados se repetem porque
+// `.glass-active .candidate-box` empata em especificidade com `.candidate-box:hover` e venceria por vir depois.
+.candidate-popup-content.glass-active,
+.glass-active .candidate-index,
+.glass-active .candidate-box { color: $glass_glass_dim_fg; }
+.glass-active .candidate-box:hover,
+.glass-active .candidate-box:active { color: $fg_color; }
+.glass-active .candidate-box:selected { color: $light_alt_fg_color; }

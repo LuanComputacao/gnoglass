@@ -120,9 +120,10 @@ var Effects = class Effects {
 
     _syncGlass() {
         if (this._glassOn()) {
-            this._attachPanel();
-            this._attachDock();
-            this._attachBanner();
+            // superfície ausente ou diferente no 43/44 fica sem vidro; o resto segue (não derruba o enable)
+            _optional(() => this._attachPanel());
+            _optional(() => this._attachDock());
+            _optional(() => this._attachBanner());
             for (const [bp, entry] of this._menus)
                 this._menuGlass(bp, entry); // menu já aberto ganha o vidro na hora
             return;
