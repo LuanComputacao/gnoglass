@@ -11,7 +11,7 @@ Este guia diz onde está cada peça, as regras que não podem ser quebradas e po
 | Caminho | O que tem |
 | :--- | :--- |
 | `palettes.json` | As 10 variantes. Única fonte de cor. |
-| `tools/palette.py` | Lê o `palettes.json`, deriva `selected_bg`, `dim_fg`, `link` e gera o `_palette.scss`. |
+| `tools/palette.py` | Lê o `palettes.json`, deriva `selected_bg`, `dim_fg` e `link` (o `build.sh` o usa para gerar o `_palette.scss`). |
 | `build.sh` | `palettes.json` → SCSS → `sassc` → `dist/<dir>/`. Aceita `SASSC=<caminho>`. |
 | `src/sass/`, `src/main/` | SCSS do GTK3/GTK4 e do Shell 42/44 (o 43 usa o 42). |
 | `src/assets/` | Só SVG. |
