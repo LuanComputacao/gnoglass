@@ -1,3 +1,6 @@
+// hover/active do toggle ligado: afasta o fundo da cor do texto (clareia sob texto escuro, escurece sob texto claro)
+$qt_tint: if(lightness($selected_fg_color) > 50%, black, white);
+
 .quick-settings {
   padding: $base_padding * 3 !important;
   border-radius: 21px + $base_padding * 3 !important;
@@ -41,18 +44,18 @@
     &:hover {
       color: $selected_fg_color;
       @if $shell_version == 'old' {
-        background-color: mix($text_color, $primary_color, 6%) !important;
+        background-color: mix($qt_tint, $primary_color, 6%) !important;
       } @else {
-        background-color: st-mix($text_color, $primary_color, 6%) !important;
+        background-color: st-mix($qt_tint, $primary_color, 6%) !important;
       }
     }
 
     &:active {
       color: $selected_fg_color;
       @if $shell_version == 'old' {
-        background-color: mix($text_color, $primary_color, 15%) !important;
+        background-color: mix($qt_tint, $primary_color, 15%) !important;
       } @else {
-        background-color: st-mix($text_color, $primary_color, 15%) !important;
+        background-color: st-mix($qt_tint, $primary_color, 15%) !important;
       }
     }
   }
@@ -105,23 +108,23 @@
   
     &:checked {
       background-color: $primary_color !important;
-      color: $light_fg_color;
+      color: $selected_fg_color;
   
       &:hover {
-        color: $light_fg_color;
+        color: $selected_fg_color;
         @if $shell_version == 'old' {
-          background-color: mix($text_color, $primary_color, 6%) !important;
+          background-color: mix($qt_tint, $primary_color, 6%) !important;
         } @else {
-          background-color: st-mix($text_color, $primary_color, 6%) !important;
+          background-color: st-mix($qt_tint, $primary_color, 6%) !important;
         }
       }
   
       &:active {
-        color: $light_fg_color;
+        color: $selected_fg_color;
         @if $shell_version == 'old' {
-          background-color: mix($text_color, $primary_color, 15%) !important;
+          background-color: mix($qt_tint, $primary_color, 15%) !important;
         } @else {
-          background-color: st-mix($text_color, $primary_color, 15%) !important;
+          background-color: st-mix($qt_tint, $primary_color, 15%) !important;
         }
       }
     }

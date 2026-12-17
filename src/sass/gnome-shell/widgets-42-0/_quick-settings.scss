@@ -1,3 +1,6 @@
+// hover/active do toggle ligado: afasta o fundo da cor do texto (clareia sob texto escuro, escurece sob texto claro)
+$qt_tint: if(lightness($selected_fg_color) > 50%, black, white);
+
 .quick-settings {
   padding: $base_padding * 3;
   border-radius: $modal_radius * 2;
@@ -36,12 +39,12 @@
     color: $selected_fg_color;
 
     &:hover {
-      background-color: mix($text_color, $primary_color, 6%) !important;
+      background-color: mix($qt_tint, $primary_color, 6%) !important;
       color: $selected_fg_color;
     }
 
     &:active {
-      background-color: mix($text_color, $primary_color, 15%) !important;
+      background-color: mix($qt_tint, $primary_color, 15%) !important;
       color: $selected_fg_color;
     }
   }
@@ -143,7 +146,7 @@
 
       &.active {
         background-color: $primary_color !important;
-        color: $light_fg_color;
+        color: $selected_fg_color;
       }
     }
 

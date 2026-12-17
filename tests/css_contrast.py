@@ -84,8 +84,11 @@ def main(d):
     # CSS do Shell 42 (também usado no 43) e 44: toggle rápido ligado, texto x fundo.
     for v in ('42', '44'):
         named, rs = rules((d / 'gnome-shell' / v / 'gnome-shell.css').read_text())
-        sel = r'\.quick-toggle:checked'  # :hover/:active misturam o texto no fundo: fora do escopo (macos-dark 3,6:1)
-        check(f'shell {v} .quick-toggle:checked', effective_color(rs, named, sel, base, colors['text']), effective_bg(rs, named, sel, base))
+        sels = [r'\.quick-toggle:checked' + s for s in ('', ':hover', ':active')]
+        sels += [r'\.quick-toggle-menu \.header \.icon\.active'] if v == '42' else \
+                [r'\.quick-menu-toggle \.quick-toggle-arrow:checked' + s for s in ('', ':hover', ':active')]
+        for sel in sels:
+            check(f'shell {v} {sel}', effective_color(rs, named, sel, base, colors['text']), effective_bg(rs, named, sel, base))
     print(f'{d.name}: contraste ok' if not bad else '\n'.join(bad))
     return 1 if bad else 0
 
