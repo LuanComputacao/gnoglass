@@ -374,7 +374,7 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         try {
             await shell.restartShell();
         } catch (e) {
-            this._toasts.add_toast(new Adw.Toast({title: e.message}));
+            this._toasts.add_toast(new Adw.Toast({title: GLib.markup_escape_text(e.message, -1)}));
         }
     }
 
@@ -382,7 +382,7 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         try {
             await shell.logout();
         } catch (e) {
-            this._toasts.add_toast(new Adw.Toast({title: e.message}));
+            this._toasts.add_toast(new Adw.Toast({title: GLib.markup_escape_text(e.message, -1)}));
         }
     }
 
@@ -406,7 +406,13 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         if (r.code !== 0 && r.code !== 5)
             return;
         this._removed = true; // o monitor do manifesto não pode piscar outra página
-        const rm = await runCli('sh', [this.paths.installSh, '--remove']);
+        this._busy(true);
+        let rm;
+        try {
+            rm = await runCli('sh', [this.paths.installSh, '--remove']);
+        } finally {
+            this._busy(false);
+        }
         if (rm.code !== 0) {
             this._removed = false;
             this._toastText(_('Could not remove Glass'), rm.stderr);
