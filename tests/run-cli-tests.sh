@@ -12,6 +12,10 @@ export HOME=$ROOT/home XDG_CONFIG_HOME=$ROOT/home/.config XDG_DATA_HOME=$ROOT/ho
 mkdir -p "$XDG_CONFIG_HOME" -m 700 "$ROOT/run" && chmod 700 "$ROOT/run"
 export XDG_RUNTIME_DIR=$ROOT/run
 unset DBUS_SESSION_BUS_ADDRESS
-bash tools/i18n.sh compile "$ROOT/locale"
-export GLASS_THEME_LOCALE=$ROOT/locale
+if command -v msgfmt >/dev/null; then  # gettext não vem em toda imagem mínima (u42, deb43 das VMs)
+    bash tools/i18n.sh compile "$ROOT/locale"
+    export GLASS_THEME_LOCALE=$ROOT/locale
+else
+    echo "msgfmt ausente: test_messages_pt_br fica de fora" >&2
+fi
 dbus-run-session -- python3 -m unittest "${@:-tests/test_cli.py}" -v  # args opcionais: ids de testes

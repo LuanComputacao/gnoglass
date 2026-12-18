@@ -609,6 +609,7 @@ class CliTest(unittest.TestCase):
         self.assertEqual(r.returncode, 3)
         self.assertIn('unknown variant', r.stderr)
 
+    @unittest.skipUnless(os.environ.get('GLASS_THEME_LOCALE'), 'msgfmt ausente: locale pt_BR não compilado')
     def test_messages_pt_br(self):
         r = run('apply', 'nope', check=False, LANGUAGE='pt_BR')
         self.assertEqual(r.returncode, 3)
