@@ -160,6 +160,10 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         this._restartRow.add_suffix(this._restartBtn);
         this._restartRow.add_suffix(this._logoutBtn);
         system.add(this._restartRow);
+        const updateBtn = new Gtk.Button({name: 'button-update', label: _('Update'), valign: Gtk.Align.CENTER});
+        updateBtn.connect('clicked', () => this.update().catch(logError));
+        this._updateRow = this._row(_('Update Glass'), null, updateBtn);
+        system.add(this._updateRow);
         const uninstallBtn = new Gtk.Button({name: 'button-uninstall', label: _('Uninstall'), valign: Gtk.Align.CENTER});
         uninstallBtn.add_css_class('destructive-action');
         uninstallBtn.connect('clicked', () => this._askUninstall());
@@ -267,6 +271,7 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         this._restartBtn.visible = x11;
         this._restartBtn.sensitive = d.canRestart;
         this._logoutBtn.visible = !x11;
+        this._updateRow.subtitle = _('Installed: %s').replace('%s', () => status.version ?? this._appVersion);
         this._restartRow.subtitle = !x11 ? _('On Wayland, log out and back in instead.')
             : d.canRestart ? '' : _('Turn on the extension first (Alt+F2, r, Enter).');
     }
@@ -399,6 +404,26 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
                 this.confirmUninstall().catch(logError);
         });
         d.show();
+    }
+
+    async update() {
+        const before = this._appVersion;
+        this._busy(true);
+        let r;
+        try {
+            r = await runCli('sh', [this.paths.installSh, '--update']);
+        } finally {
+            this._busy(false);
+        }
+        if (r.code !== 0) {
+            this._toastText(_('Could not update Glass'), r.stderr);
+            return;
+        }
+        this._appVersion = (readText(this.paths.version) ?? '').trim(); // o VERSION do payload mudou em disco
+        const v = GLib.markup_escape_text(this._appVersion, -1);
+        this._toasts.add_toast(new Adw.Toast({title: this._appVersion === before ? _('Glass %s is the latest version.').replace('%s', () => v)
+            : _('Glass updated to %s. Reopen this window to see what is new.').replace('%s', () => v)}));
+        await this.refresh();
     }
 
     async confirmUninstall() {

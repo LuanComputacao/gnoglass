@@ -32,6 +32,7 @@ if [ "${1:-}" = --scenario ]; then
             echo '{"installed": true, "version": "0.2.0", "applied": null, "gtk_theme": null, "ext_installed": true, "ext_enabled": true}' > "$FAKE_DIR/status.after-install.json" ;;
         uninstall-5) echo 5 > "$FAKE_DIR/code.uninstall" ;;
         uninstall-fail) echo 1 > "$FAKE_DIR/code.uninstall" ;;
+        update-fail) echo 1 > "$FAKE_DIR/code.update" ;;
         remove-fail) echo 1 > "$FAKE_DIR/code.remove" ;;
         pt-br) export LANGUAGE=pt_BR GLASS_LOCALE_DIR=$WORK/locale ;;
         cli-error) touch "$FAKE_DIR/status.fail" ;;
@@ -69,7 +70,7 @@ fail=0
 for t in state cli preview; do
     GLASS_TEST_OUT=$SHOTS gjs -m tests/app/$t.test.js || fail=1
 done
-for s in ${GLASS_APP_SCENARIOS:-panel-ok activate-x11 update-wayland ext-error-pop uninstall uninstall-5 uninstall-fail remove-fail not-installed cli-error pt-br}; do
+for s in ${GLASS_APP_SCENARIOS:-panel-ok activate-x11 update-wayland ext-error-pop uninstall uninstall-5 uninstall-fail update-fail remove-fail not-installed cli-error pt-br}; do
     dbus-run-session --config-file="$WORK/bus.conf" -- bash "$0" --scenario "$s" || fail=1
 done
 [ $fail = 0 ] && echo "APP-TESTS ok" || { echo "APP-TESTS FALHOU"; exit 1; }

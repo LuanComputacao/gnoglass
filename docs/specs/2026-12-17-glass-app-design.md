@@ -82,7 +82,7 @@ sh -c "$(wget -qO- https://github.com/LuanComputacao/glass-theme/releases/latest
 
 - `sh -c "$(…)"` só executa depois de baixar o script inteiro. Uma conexão que cai no meio não executa meio instalador.
 - Sem rede: baixar o `glass.tar.gz` da página de releases, extrair e rodar `./install.sh` dentro da pasta `glass/`.
-- Atualizar: o mesmo comando.
+- Atualizar: o mesmo comando, ou no app, em Sistema → Atualizar o Glass, que roda `install.sh --update` (baixa o release mais novo e passa a vez ao instalador dele).
 
 ### 4.3 `install.sh` (POSIX sh, roda no `dash`)
 
@@ -314,7 +314,6 @@ Os testes de mensagens rodam com `LANGUAGE=en` (texto-fonte) e, depois das tradu
 
 ## 10. Fora do escopo
 
-- Checar atualização pela internet de dentro do app (atualizar é rodar o comando de novo).
 - `.deb`, extensions.gnome.org, Flathub.
 - O liga/desliga do Flatpak no app.
 - GNOME 45+ (a extensão usa `imports` legados).

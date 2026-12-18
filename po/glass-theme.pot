@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: glass-theme\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 22:45-0300\n"
+"POT-Creation-Date: 2026-12-18 17:20-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -115,6 +115,10 @@ msgid "Could not turn on the extension"
 msgstr ""
 
 #: app/window.js
+msgid "Could not update Glass"
+msgstr ""
+
+#: app/window.js
 msgid "Details"
 msgstr ""
 
@@ -135,6 +139,11 @@ msgstr ""
 msgid "Glass %s is ready to install."
 msgstr ""
 
+#: app/window.js
+#, javascript-format
+msgid "Glass %s is the latest version."
+msgstr ""
+
 #: app/cli.js app/window.js
 msgid "Glass is not installed"
 msgstr ""
@@ -142,6 +151,11 @@ msgstr ""
 #: extension/extension.js
 msgid ""
 "Glass is not installed. Open the Glass app or run the install command again."
+msgstr ""
+
+#: app/window.js
+#, javascript-format
+msgid "Glass updated to %s. Reopen this window to see what is new."
 msgstr ""
 
 #: app/window.js
@@ -158,6 +172,11 @@ msgstr ""
 
 #: extension/prefs.js
 msgid "Install the Glass app with the command in the README:"
+msgstr ""
+
+#: app/window.js
+#, javascript-format
+msgid "Installed: %s"
 msgstr ""
 
 #: app/window.js
@@ -266,6 +285,10 @@ msgstr ""
 
 #: app/window.js
 msgid "Update"
+msgstr ""
+
+#: app/window.js
+msgid "Update Glass"
 msgstr ""
 
 #: app/window.js

@@ -18,7 +18,7 @@ Não precisa de `sudo`. Funciona no Ubuntu, Pop!_OS, Debian e Fedora com GNOME 4
 
 *English: paste the command above in a terminal and press Enter. It installs Glass, applies a light or dark variant that matches your system, and opens the Glass app.*
 
-- **Atualizar:** rode o mesmo comando.
+- **Atualizar:** rode o mesmo comando, ou use o app Glass, em Sistema → Atualizar o Glass.
 - **Sem internet na hora de instalar:** baixe o `glass.tar.gz` em [Releases](https://github.com/LuanComputacao/glass-theme/releases), extraia e rode `./install.sh` dentro da pasta `glass`.
 - **Desinstalar:** no app Glass, em Sistema → Desinstalar o Glass. O tema anterior volta.
 

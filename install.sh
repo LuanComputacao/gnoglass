@@ -1,6 +1,6 @@
 #!/bin/sh
 # Instalador do Glass: baixa o release (ou usa esta pasta), instala o app, o tema e a extensão, aplica uma
-# variante na 1ª vez e abre o app. Sem sudo; tudo no HOME. Uso: install.sh [--remove]
+# variante na 1ª vez e abre o app. Sem sudo; tudo no HOME. Uso: install.sh [--remove | --update]
 # Só para testes: GLASS_RELEASE_URL (base do download), GLASS_NO_LAUNCH=1 (não abre o app).
 set -eu
 
@@ -48,6 +48,10 @@ find_source() { # define SRC: esta pasta (./install.sh de um tarball extraído o
                 return 0
             fi ;;
     esac
+    download
+}
+
+download() { # baixa e confere o release; define SRC=$DL/glass
     rm -rf "$DL" && mkdir -p "$DL"
     if ! fetch "$RELEASE_URL/glass.tar.gz" "$DL/glass.tar.gz" || ! fetch "$RELEASE_URL/glass.tar.gz.sha256" "$DL/glass.tar.gz.sha256"; then
         rm -rf "$DL"
@@ -99,6 +103,11 @@ main() {
     fi
     is_ours || die "$PAYLOAD exists and is not a Glass installation; I will not touch it. Move it away and try again." \
                    "$PAYLOAD existe e não é uma instalação do Glass; não vou mexer nele. Mova-o e tente de novo."
+    if [ "${1:-}" = --update ]; then # baixa sempre (mesmo rodando do app instalado) e passa a vez ao instalador do release
+        check_requirements
+        download
+        GLASS_NO_LAUNCH=1 exec sh "$SRC/install.sh"
+    fi
     check_requirements
     find_source
     install_payload

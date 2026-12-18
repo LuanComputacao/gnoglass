@@ -73,6 +73,13 @@ const checks = {
         expect(restart.get_sensitive() && restart.visible, 'button-restart não está ativo');
         restart.emit('clicked');
         expect(await waitFor(() => lines('shell-calls.log').includes('Restart')), 'Restart não chegou ao Shell');
+        find(win, 'button-update').emit('clicked');
+        expect(await waitFor(() => lines('calls.log').includes('install.sh --update')), '--update não rodou');
+    },
+    async 'update-fail'(win) {
+        find(win, 'button-update').emit('clicked');
+        expect(await waitFor(() => win._details?.title === 'Could not update Glass'), `toast: ${win._details?.title}`);
+        await capture(win);
     },
     async 'activate-x11'(win) {
         expect(find(win, 'notice-activate')?.get_visible(), 'falta notice-activate');
@@ -103,13 +110,13 @@ const checks = {
         expect(await answerDialog(win, Gtk.ResponseType.ACCEPT), 'dialog-uninstall não abriu (accept)');
         expect(await waitFor(() => win.stack.visible_child_name === 'page-removed'), 'page-removed não apareceu');
         const l = lines('calls.log');
-        expect(l.includes('uninstall') && l.indexOf('uninstall') < l.indexOf('remove --remove'), `ordem das chamadas: ${l}`);
+        expect(l.includes('uninstall') && l.indexOf('uninstall') < l.indexOf('install.sh --remove'), `ordem das chamadas: ${l}`);
         await capture(win);
     },
     async 'uninstall-5'(win) {
         expect(await answerDialog(win, Gtk.ResponseType.ACCEPT), 'dialog-uninstall não abriu');
         expect(await waitFor(() => win.stack.visible_child_name === 'page-removed'), 'page-removed não apareceu');
-        expect(lines('calls.log').includes('remove --remove'), '--remove não rodou com código 5');
+        expect(lines('calls.log').includes('install.sh --remove'), '--remove não rodou com código 5');
         expect(win._removedPage.description.includes('not restored: flatpak overrides'), `descrição: ${win._removedPage.description}`);
         await capture(win);
     },
@@ -117,13 +124,13 @@ const checks = {
         expect(await answerDialog(win, Gtk.ResponseType.ACCEPT), 'dialog-uninstall não abriu');
         expect(await waitFor(() => lines('calls.log').includes('uninstall')), 'uninstall não rodou');
         await sleep(800);
-        expect(!lines('calls.log').includes('remove --remove'), '--remove rodou com uninstall falho');
+        expect(!lines('calls.log').includes('install.sh --remove'), '--remove rodou com uninstall falho');
         expect(win.stack.visible_child_name !== 'page-removed', 'page-removed apareceu');
         await capture(win);
     },
     async 'remove-fail'(win) {
         expect(await answerDialog(win, Gtk.ResponseType.ACCEPT), 'dialog-uninstall não abriu');
-        expect(await waitFor(() => lines('calls.log').includes('remove --remove')), '--remove não rodou');
+        expect(await waitFor(() => lines('calls.log').includes('install.sh --remove')), '--remove não rodou');
         await sleep(800);
         expect(win.stack.visible_child_name !== 'page-removed', 'page-removed apareceu com --remove falho');
         expect(!win._removed, '_removed ficou ligado');

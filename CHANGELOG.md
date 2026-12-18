@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- App: botão **Atualizar o Glass** (Sistema) baixa e instala o release mais recente (`install.sh --update`).
+- Ícone novo do app: um gnomo nas cores do Catppuccin Macchiato.
 - Seleção líquida dos menus mais curta (360 ms) e com teto de esticada (1,35 linha): passar o mouse rápido por uma lista não deixa mais rastro.
 
 ## 0.2.0 — 2026-12-18

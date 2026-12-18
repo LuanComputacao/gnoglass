@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: glass-theme\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 22:45-0300\n"
+"POT-Creation-Date: 2026-12-18 17:20-0300\n"
 "PO-Revision-Date: 2026-12-17 21:40-0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -121,6 +121,10 @@ msgid "Could not turn on the extension"
 msgstr "Não foi possível ligar a extensão"
 
 #: app/window.js
+msgid "Could not update Glass"
+msgstr "Não deu para atualizar o Glass"
+
+#: app/window.js
 msgid "Details"
 msgstr "Detalhes"
 
@@ -141,6 +145,11 @@ msgstr "O GNOME Shell só reinicia no X11; saia da sessão"
 msgid "Glass %s is ready to install."
 msgstr "O Glass %s está pronto para instalar."
 
+#: app/window.js
+#, javascript-format
+msgid "Glass %s is the latest version."
+msgstr "O Glass %s já é a versão mais recente."
+
 #: app/cli.js app/window.js
 msgid "Glass is not installed"
 msgstr "O Glass não está instalado"
@@ -151,6 +160,11 @@ msgid ""
 msgstr ""
 "O Glass não está instalado. Abra o app Glass ou rode o comando de instalação "
 "de novo."
+
+#: app/window.js
+#, javascript-format
+msgid "Glass updated to %s. Reopen this window to see what is new."
+msgstr "Glass atualizado para %s. Reabra esta janela para ver as novidades."
 
 #: app/window.js
 msgid "Glass was removed. Your previous theme is back."
@@ -167,6 +181,11 @@ msgstr "Instale e configure o tema Glass"
 #: extension/prefs.js
 msgid "Install the Glass app with the command in the README:"
 msgstr "Instale o app Glass com o comando do README:"
+
+#: app/window.js
+#, javascript-format
+msgid "Installed: %s"
+msgstr "Instalado: %s"
 
 #: app/window.js
 msgid "Liquid animations"
@@ -281,6 +300,10 @@ msgstr "Desinstalar o Glass?"
 #: app/window.js
 msgid "Update"
 msgstr "Atualizar"
+
+#: app/window.js
+msgid "Update Glass"
+msgstr "Atualizar o Glass"
 
 #: app/window.js
 msgid "Variant"

@@ -164,6 +164,24 @@ if [ $rc -ne 0 ] && [ -f "$XDG_DATA_HOME/glass/dados.txt" ] && grep -q 'not a Gl
     [ ! -e "$XDG_DATA_HOME/applications/$DESK" ] && [ ! -e "$XDG_DATA_HOME/icons/hicolor/scalable/apps/$ICONF" ]; then ok 13
 else bad 13 "rc=$rc $(cat "$E/out")"; fi
 
+# 14: --update a partir do app instalado baixa o release novo e instala por cima
+new_env
+sh -c "$(cat "$REPO/install.sh")" >/dev/null 2>&1
+mk_fixture 0.2.1; publish
+sh "$XDG_DATA_HOME/glass/install.sh" --update >"$E/out" 2>&1; rc=$?
+if [ $rc -eq 0 ] && [ "$(cat "$XDG_DATA_HOME/glass/VERSION")" = 0.2.1 ] && [ ! -e "$XDG_CACHE_HOME/glass-theme/dl" ] &&
+    [ ! -e "$XDG_DATA_HOME/.glass.new" ] && [ ! -e "$XDG_DATA_HOME/.glass.old" ]; then ok 14; else bad 14 "rc=$rc $(cat "$E/out")"; fi
+mk_fixture 0.2.0; publish
+
+# 14b: --update com checksum ruim -> nada muda
+new_env
+sh -c "$(cat "$REPO/install.sh")" >/dev/null 2>&1
+mk_fixture 0.2.1; publish
+echo 0000 > "$SRV/glass.tar.gz.sha256"
+sh "$XDG_DATA_HOME/glass/install.sh" --update >"$E/out" 2>&1; rc=$?
+if [ $rc -eq 1 ] && [ "$(cat "$XDG_DATA_HOME/glass/VERSION")" = 0.2.0 ]; then ok 14b; else bad 14b "rc=$rc $(cat "$E/out")"; fi
+mk_fixture 0.2.0; publish
+
 # 10: release (precisa do app/ e do dist/ do repo)
 if [ -f "$REPO/app/main.js" ] && [ "$(ls "$REPO/dist" 2>/dev/null | grep -c '^Glass-')" -ge 10 ]; then
     R=$REPO/build/release
