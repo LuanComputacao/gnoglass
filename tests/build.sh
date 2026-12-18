@@ -69,5 +69,8 @@ for id in $(python3 tools/palette.py ids); do
   grep -q "<choice value=\"$id\"/>" extension/schemas/*.gschema.xml || fail "$id ausente das choices do schema"
 done
 glib-compile-schemas --strict --dry-run extension/schemas || fail "schema da extensão inválido"
+# VERSION e o version-name da extensão andam juntos (o release confere de novo).
+[ "$(cat VERSION)" = "$(python3 -c 'import json; print(json.load(open("extension/metadata.json"))["version-name"])')" ] ||
+  fail "VERSION ($(cat VERSION)) difere do version-name de extension/metadata.json"
 python3 -m unittest tests/test_palette.py
 echo "build ok: $(python3 tools/palette.py ids | wc -l) variantes"

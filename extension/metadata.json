@@ -1,9 +1,14 @@
 {
   "uuid": "glass-theme@luancomputacao",
   "name": "Glass Theme",
-  "description": "Aplica o tema Glass (macOS/Catppuccin) ao GNOME Shell: folha de estilo, desfoque da barra e relógio à direita.",
-  "shell-version": ["42", "43", "44"],
+  "description": "Applies the Glass theme (macOS/Catppuccin) to GNOME Shell: stylesheet, top bar blur and the clock on the right.",
+  "shell-version": [
+    "42",
+    "43",
+    "44"
+  ],
   "settings-schema": "org.gnome.shell.extensions.glass-theme",
-  "version": 1,
-  "version-name": "0.1.0"
+  "version": 2,
+  "version-name": "0.2.0",
+  "gettext-domain": "glass-theme"
 }

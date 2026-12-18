@@ -5,3 +5,7 @@
 __pycache__/
 build/
 dist/
+.superpowers/
+/locale/
+extension/locale/
+po/.labels.js
