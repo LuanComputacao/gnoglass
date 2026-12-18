@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — não publicada
+## 0.2.0 — 2026-12-17
 
 - Instalação por um comando (`wget`/`curl` + `install.sh`): baixa o release, confere o checksum, instala app, tema e extensão, aplica uma variante na 1ª vez e abre o app Glass. `install.sh --remove` tira o app.
 - App **Glass** (GTK4/libadwaita) para trocar de variante, ajustar a extensão e desinstalar.
