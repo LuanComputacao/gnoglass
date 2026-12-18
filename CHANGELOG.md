@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- O ícone do app aparece mesmo quando outro programa deixou um `icon-theme.cache` em `~/.local/share/icons/hicolor`: o `install.sh` refaz o cache (ou o invalida, sem o `gtk-update-icon-cache`).
+
 ## 0.2.0 — 2026-12-18
 
 - Instalação por um comando (`wget`/`curl` + `install.sh`): baixa o release, confere o checksum, instala app, tema e extensão, aplica uma variante na 1ª vez e abre o app GnoGlass. `install.sh --remove` tira o app.

@@ -9,7 +9,8 @@ RELEASE_URL=${GNOGLASS_RELEASE_URL:-https://github.com/LuanComputacao/gnoglass/r
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 PAYLOAD=$DATA/gnoglass
 DESKTOP=$DATA/applications/$APP_ID.desktop
-ICON=$DATA/icons/hicolor/scalable/apps/$APP_ID.svg
+HICOLOR=$DATA/icons/hicolor
+ICON=$HICOLOR/scalable/apps/$APP_ID.svg
 DL=${XDG_CACHE_HOME:-$HOME/.cache}/gnoglass/dl
 ITEMS='VERSION install.sh COPYING bin app extension dist palettes.json locale'
 
@@ -87,12 +88,19 @@ install_payload() { # troca atômica: o app anterior fica intacto se algo falhar
     rm -rf "$DATA/.gnoglass.old" "$DL"
 }
 
+# Um icon-theme.cache de outro app, mais novo que a pasta, esconde o nosso ícone: refaz o cache ou, sem a ferramenta, invalida-o.
+refresh_icons() {
+    [ -f "$HICOLOR/icon-theme.cache" ] || return 0
+    gtk-update-icon-cache -q -t -f "$HICOLOR" 2>/dev/null || touch "$HICOLOR"
+}
+
 is_ours() { [ ! -e "$PAYLOAD" ] || [ -f "$PAYLOAD/bin/gnoglass" ]; } # só mexemos no que é nosso
 
 main() {
     if [ "${1:-}" = --remove ]; then
         rm -rf "$DATA/.gnoglass.new" "$DATA/.gnoglass.old"
         rm -f "$DESKTOP" "$ICON"
+        refresh_icons
         if is_ours; then
             rm -rf "$PAYLOAD"
             t "The GnoGlass app was removed." "O app GnoGlass foi removido."
@@ -131,6 +139,7 @@ main() {
     # shortcut: um caminho com | ou & quebra o sed; HOME assim é raro (trocar por awk se aparecer)
     sed "s|@APP_ROOT@|$PAYLOAD|g" "$PAYLOAD/app/$APP_ID.desktop.in" > "$DESKTOP.tmp" && mv "$DESKTOP.tmp" "$DESKTOP"
     cp "$PAYLOAD/app/icons/$APP_ID.svg" "$ICON"
+    refresh_icons
     command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$DATA/applications" 2>/dev/null || true
     t "GnoGlass $(cat "$PAYLOAD/VERSION") installed." "GnoGlass $(cat "$PAYLOAD/VERSION") instalado."
     if [ "${XDG_SESSION_TYPE:-}" = wayland ]; then

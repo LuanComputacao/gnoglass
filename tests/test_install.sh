@@ -195,6 +195,14 @@ for v in 0.2.0 0.2.10; do
 done
 mk_fixture 0.2.0; publish
 
+# 15: icon-theme.cache de outro app, mais novo que a pasta e sem o nosso ícone -> a instalação refaz ou invalida o cache
+new_env
+H=$XDG_DATA_HOME/icons/hicolor
+mkdir -p "$H/scalable/apps" && echo velho > "$H/icon-theme.cache" && touch -d 2020-01-01 "$H"
+sh -c "$(cat "$REPO/install.sh")" >"$E/out" 2>&1; rc=$?
+if [ $rc -eq 0 ] && { grep -qa GnoGlass "$H/icon-theme.cache" || [ "$H" -nt "$H/icon-theme.cache" ]; }; then ok 15
+else bad 15 "rc=$rc cache sem o ícone e mais novo que a pasta: $(cat "$E/out")"; fi
+
 # 10: release (precisa do app/ e do dist/ do repo)
 if [ -f "$REPO/app/main.js" ] && [ "$(ls "$REPO/dist" 2>/dev/null | grep -c '^GnoGlass-')" -ge 10 ]; then
     R=$REPO/build/release
