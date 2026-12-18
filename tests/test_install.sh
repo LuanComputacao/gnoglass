@@ -182,6 +182,7 @@ sj=$("$HOME/.local/bin/glass-theme" status --json) || exit 1
 [ -d "$HOME/.themes/Glass-macOS-Dark" ] || { echo "sem tema"; exit 1; }
 case $sj in *'"applied": "macos-dark"'*'"ext_enabled": true'*) ;; *) echo "status: $sj"; exit 1 ;; esac
 [ -f "$XDG_DATA_HOME/applications/io.github.luancomputacao.Glass.desktop" ] || { echo "sem .desktop"; exit 1; }
+[ "$(dconf read /org/gnome/desktop/interface/gtk-theme)" = "'Glass-macOS-Dark'" ] || { echo "gtk-theme não mudou"; exit 1; }
 "$HOME/.local/bin/glass-theme" uninstall || exit 1
 sh "$XDG_DATA_HOME/glass/install.sh" --remove || exit 1
 [ "$(dconf read /org/gnome/desktop/interface/gtk-theme)" = "'Adwaita'" ] || { echo "gtk-theme não voltou"; exit 1; }
@@ -191,6 +192,7 @@ SH
         GIO_USE_VFS=local GVFS_DISABLE_FUSE=1 P=$P DBUS_SESSION_BUS_ADDRESS= \
         dbus-run-session -- bash "$E/e2e.sh" >"$E/out" 2>&1; rc=$?
     if [ $rc -eq 0 ]; then ok 11; else bad 11 "rc=$rc $(cat "$E/out")"; fi
+elif [ -n "${CI:-}" ]; then bad 11 "sem dbus-run-session/dconf no CI"
 else echo "SKIP 11: sem dbus-run-session/dconf"; fi
 
 [ $FAILS -eq 0 ] && echo "INSTALL-TESTS ok" || { echo "INSTALL-TESTS: $FAILS falha(s)"; exit 1; }
