@@ -89,3 +89,39 @@ vm_shot() {
     python3 -I "$HERE/qmp.py" "$SOCK" screendump "$ppm" && convert "$ppm" "$1"
     local rc=$?; rm -f "$ppm"; return $rc
 }
+
+# vm_overlay <arquivo>: overlay novo sobre a base (o chamador apaga no fim).
+vm_overlay() {
+    rm -f "$1"
+    "$QEMU_IMG" create -q -f qcow2 -b "$BASE" -F qcow2 "$1" 2>/dev/null ||
+        "$QEMU_IMG" create -q -f qcow2 -b "$BASE" "$1" || die "overlay não criado"
+}
+
+# vm_boot <overlay> [onde copiar o serial se o Shell não subir]: sobe, espera o ssh e o gnome-shell do glass.
+vm_boot() {
+    local i
+    vm_start "$1" || die "qemu não subiu"
+    vm_wait_ssh 240 || die "ssh não subiu (serial: $SERIAL)"
+    for ((i = 0; i < 240; i += 3)); do vm_ssh 'pgrep -u glass -x gnome-shell' >/dev/null 2>&1 && break; sleep 3; done
+    vm_ssh 'pgrep -u glass -x gnome-shell' >/dev/null || { [ -n "${2:-}" ] && cp "$SERIAL" "$2"; die "gnome-shell não subiu para o glass"; }
+    sleep 10
+}
+
+# vm_session_restart <log> <rótulo>: reinicia a sessão pelo gdm; define OLD_SHELL e NEW_SHELL (vazio se não voltou).
+# stop + espera a sessão antiga sumir + start: um `restart` seco corre contra o fim da sessão e o login
+# automático falha ("Session never registered"), caindo no greeter. Tenta até 3 vezes. O rm e o dconf desfazem
+# a trava anti-crash do Shell (matar o Shell logo depois de subir o faz ligar disable-user-extensions).
+vm_session_restart() {
+    local attempt i t0=$SECONDS
+    OLD_SHELL=$(vm_ssh 'pgrep -u glass -x gnome-shell | head -1') NEW_SHELL=
+    for attempt in 1 2 3; do
+        vm_ssh 'sudo systemctl stop gdm; for i in $(seq 30); do pgrep -u glass -x gnome-shell >/dev/null || break; sleep 1; done; sleep 3; rm -f /run/user/$(id -u)/gnome-shell-disable-extensions; DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus dconf write /org/gnome/shell/disable-user-extensions false; sudo systemctl start --no-block gdm'
+        for ((i = 0; i < 30; i++)); do  # espera o gnome-shell novo do glass
+            NEW_SHELL=$(vm_ssh 'pgrep -u glass -x gnome-shell | head -1' 2>/dev/null)
+            [ -n "$NEW_SHELL" ] && [ "$NEW_SHELL" != "$OLD_SHELL" ] && break 2
+            sleep 2
+        done
+        echo "$2: tentativa $attempt sem sessão do glass" | tee -a "$1"
+    done
+    echo "$2: gnome-shell $OLD_SHELL -> ${NEW_SHELL:-?} após $((SECONDS - t0)) s" | tee -a "$1"
+}

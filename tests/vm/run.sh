@@ -14,9 +14,7 @@ need_space 3
 RUN=$VMROOT/runs/$VM-$(date +%Y%m%d-%H%M%S)
 mkdir -p "$RUN"/{logs,shots,gtk-shots}
 OVERLAY=$VMROOT/$VM-overlay.qcow2
-rm -f "$OVERLAY"
-"$QEMU_IMG" create -q -f qcow2 -b "$BASE" -F qcow2 "$OVERLAY" 2>/dev/null ||
-    "$QEMU_IMG" create -q -f qcow2 -b "$BASE" "$OVERLAY" || die "overlay não criado"
+vm_overlay "$OVERLAY"
 trap 'vm_stop; rm -f "$OVERLAY"; [ -n "$FOLLOW" ] && { pkill -P $FOLLOW; kill $FOLLOW; } 2>/dev/null' EXIT
 FOLLOW=
 
@@ -26,11 +24,7 @@ STEPS='a-build b-palette c-cli d-gtk-shots'
 note() { echo "$*" | tee -a "$RUN/summary.txt"; }
 
 # 1. Sobe, espera ssh e a sessão GNOME.
-vm_start "$OVERLAY" || die "qemu não subiu"
-vm_wait_ssh 240 || die "ssh não subiu (serial: $SERIAL)"
-for ((i = 0; i < 240; i += 3)); do vm_ssh 'pgrep -u glass -x gnome-shell' >/dev/null 2>&1 && break; sleep 3; done
-vm_ssh 'pgrep -u glass -x gnome-shell' >/dev/null || { cp "$SERIAL" "$RUN/logs/serial.log"; die "gnome-shell não subiu para o glass"; }
-sleep 10
+vm_boot "$OVERLAY" "$RUN/logs/serial.log"
 { vm_ssh 'gnome-shell --version; loginctl list-sessions --no-legend; for s in $(loginctl list-sessions --no-legend | cut -d" " -f1); do loginctl show-session $s -p Type -p Name -p Desktop | tr "\n" " "; echo; done; uname -r; sassc --version | head -1; (rpm -qa 2>/dev/null || dpkg -l) | grep -E "widget-factory|gtk-[34]-examples|gtk[34]-devel|sassc|mutter" '; } > "$RUN/logs/env.log" 2>&1
 # Tipo de sessão logo no boot (o harness confere de novo, dentro do Shell, depois do restart do gdm).
 { echo "XDG_SESSION_TYPE do gnome-shell: $(vm_ssh 'tr "\0" "\n" < /proc/$(pgrep -u glass -x gnome-shell | head -1)/environ | sed -n s/^XDG_SESSION_TYPE=//p')"; } >> "$RUN/logs/env.log" 2>&1
@@ -81,23 +75,11 @@ session() { # harness (shell|glass|corners)
     vm_rsync vm:ggc-work/harness.diff "$RUN/logs/$h-harness.diff" 2>/dev/null
     [ "${RES[e-$h]}" -eq 0 ] || return
     RES[e-$h]=1
-    old=$(vm_ssh 'pgrep -u glass -x gnome-shell | head -1')
     vm_ssh 'sudo journalctl -f -o cat --since now _COMM=gnome-shell' > "$live" 2>&1 &
     FOLLOW=$!
     t0=$SECONDS
-    # stop + espera a sessão antiga sumir + start: um `restart` seco corre contra o fim da sessão e o login
-    # automático falha ("Session never registered"), caindo no greeter. Tenta até 3 vezes. O rm e o dconf desfazem
-    # a trava anti-crash do Shell (matar o Shell logo depois de subir o faz ligar disable-user-extensions).
-    for attempt in 1 2 3; do
-        vm_ssh 'sudo systemctl stop gdm; for i in $(seq 30); do pgrep -u glass -x gnome-shell >/dev/null || break; sleep 1; done; sleep 3; rm -f /run/user/$(id -u)/gnome-shell-disable-extensions; DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus dconf write /org/gnome/shell/disable-user-extensions false; sudo systemctl start --no-block gdm'
-        for ((i = 0; i < 30; i++)); do  # espera o gnome-shell novo do glass
-            new=$(vm_ssh 'pgrep -u glass -x gnome-shell | head -1' 2>/dev/null)
-            [ -n "$new" ] && [ "$new" != "$old" ] && break 2
-            sleep 2
-        done
-        echo "$h: tentativa $attempt sem sessão do glass" | tee -a "$RUN/logs/restart.log"
-    done
-    echo "$h: gnome-shell $old -> ${new:-?} após $((SECONDS - t0)) s" | tee -a "$RUN/logs/restart.log"
+    vm_session_restart "$RUN/logs/restart.log" "$h"
+    old=$OLD_SHELL new=$NEW_SHELL
     # Shell morto (crash) encerra a espera na hora, em vez de esperar o timeout. kill -0 sai 1 se o processo
     # sumiu; 255 é falha do ssh, que não conta como crash.
     shell_dead() { [ -n "${new:-}" ] && { vm_ssh "kill -0 $new" 2>/dev/null; [ $? = 1 ]; }; }
