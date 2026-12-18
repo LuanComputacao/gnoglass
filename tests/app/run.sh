@@ -30,6 +30,9 @@ if [ "${1:-}" = --scenario ]; then
             mkdir -p "$WORK/sys-pop/pop-cosmic@system76.com"; export GLASS_THEME_SYSTEM_EXT_DIR=$WORK/sys-pop ;;
         not-installed) echo '{"installed": false, "version": null, "applied": null}' > "$FAKE_DIR/status.json"
             echo '{"installed": true, "version": "0.2.0", "applied": null, "gtk_theme": null, "ext_installed": true, "ext_enabled": true}' > "$FAKE_DIR/status.after-install.json" ;;
+        uninstall-5) echo 5 > "$FAKE_DIR/code.uninstall" ;;
+        uninstall-fail) echo 1 > "$FAKE_DIR/code.uninstall" ;;
+        remove-fail) echo 1 > "$FAKE_DIR/code.remove" ;;
         cli-error) touch "$FAKE_DIR/status.fail" ;;
     esac
     gjs -m tests/app/fake-shell.js & SHELL_PID=$!
@@ -38,6 +41,7 @@ if [ "${1:-}" = --scenario ]; then
     timeout 90 xvfb-run -a -s "-screen 0 1400x2000x24" gjs -m tests/app/ui-smoke.js > "$WORK/out-$S.txt" 2>&1
     RC=$?
     grep -E 'APP-CHECK|^(capture|.*@file)|Gjs-CRITICAL|JS ERROR' "$WORK/out-$S.txt"
+    grep -q "^APP-CHECK ok $S\$" "$WORK/out-$S.txt" || RC=1
     kill $SHELL_PID 2>/dev/null
     exit "$RC"
 fi
@@ -63,7 +67,7 @@ fail=0
 for t in state cli preview; do
     GLASS_TEST_OUT=$SHOTS gjs -m tests/app/$t.test.js || fail=1
 done
-for s in ${GLASS_APP_SCENARIOS:-panel-ok activate-x11 update-wayland ext-error-pop uninstall not-installed cli-error}; do
+for s in ${GLASS_APP_SCENARIOS:-panel-ok activate-x11 update-wayland ext-error-pop uninstall uninstall-5 uninstall-fail remove-fail not-installed cli-error}; do
     dbus-run-session --config-file="$WORK/bus.conf" -- bash "$0" --scenario "$s" || fail=1
 done
 [ $fail = 0 ] && echo "APP-TESTS ok" || { echo "APP-TESTS FALHOU"; exit 1; }

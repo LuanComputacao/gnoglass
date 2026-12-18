@@ -19,6 +19,16 @@ const walk = (w, fn) => { fn(w); for (let c = w.get_first_child(); c; c = c.get_
 const all = (win, pre) => { const r = []; walk(win, w => { if (w.get_name().startsWith(pre)) r.push(w); }); return r; };
 const find = (win, name) => all(win, name).find(w => w.get_name() === name) ?? null;
 
+// Abre o diálogo de desinstalar e responde por ele, como o clique do usuário.
+async function answerDialog(win, response) {
+    find(win, 'button-uninstall').emit('clicked');
+    const dlg = Gtk.Window.list_toplevels().find(w => w.get_name() === 'dialog-uninstall');
+    if (!dlg)
+        return false;
+    dlg.emit('response', response);
+    return true;
+}
+
 const errors = [];
 const expect = (cond, msg) => { if (!cond) errors.push(msg); };
 
@@ -82,23 +92,47 @@ const checks = {
         await capture(win);
     },
     async 'uninstall'(win) {
-        find(win, 'button-uninstall').emit('clicked');
-        const dlg = Gtk.Window.list_toplevels().find(w => w.get_name() === 'dialog-uninstall');
-        expect(dlg, 'dialog-uninstall não abriu');
-        dlg?.destroy();
-        expect(!lines('calls.log').includes('uninstall'), 'uninstall rodou sem confirmar');
-        await win.confirmUninstall();
+        // Cancel não roda nada; Uninstall roda. Passa pelo diálogo de verdade (sinal response).
+        expect(await answerDialog(win, Gtk.ResponseType.CANCEL), 'dialog-uninstall não abriu (cancel)');
+        await sleep(500);
+        expect(!lines('calls.log').includes('uninstall'), 'Cancel rodou uninstall');
+        expect(await answerDialog(win, Gtk.ResponseType.ACCEPT), 'dialog-uninstall não abriu (accept)');
+        expect(await waitFor(() => win.stack.visible_child_name === 'page-removed'), 'page-removed não apareceu');
         const l = lines('calls.log');
         expect(l.includes('uninstall') && l.indexOf('uninstall') < l.indexOf('remove --remove'), `ordem das chamadas: ${l}`);
-        expect(win.stack.visible_child_name === 'page-removed', 'page-removed não apareceu');
+        await capture(win);
+    },
+    async 'uninstall-5'(win) {
+        expect(await answerDialog(win, Gtk.ResponseType.ACCEPT), 'dialog-uninstall não abriu');
+        expect(await waitFor(() => win.stack.visible_child_name === 'page-removed'), 'page-removed não apareceu');
+        expect(lines('calls.log').includes('remove --remove'), '--remove não rodou com código 5');
+        expect(win._removedPage.description.includes('not restored: flatpak overrides'), `descrição: ${win._removedPage.description}`);
+        await capture(win);
+    },
+    async 'uninstall-fail'(win) {
+        expect(await answerDialog(win, Gtk.ResponseType.ACCEPT), 'dialog-uninstall não abriu');
+        expect(await waitFor(() => lines('calls.log').includes('uninstall')), 'uninstall não rodou');
+        await sleep(800);
+        expect(!lines('calls.log').includes('remove --remove'), '--remove rodou com uninstall falho');
+        expect(win.stack.visible_child_name !== 'page-removed', 'page-removed apareceu');
+        await capture(win);
+    },
+    async 'remove-fail'(win) {
+        expect(await answerDialog(win, Gtk.ResponseType.ACCEPT), 'dialog-uninstall não abriu');
+        expect(await waitFor(() => lines('calls.log').includes('remove --remove')), '--remove não rodou');
+        await sleep(800);
+        expect(win.stack.visible_child_name !== 'page-removed', 'page-removed apareceu com --remove falho');
+        expect(!win._removed, '_removed ficou ligado');
         await capture(win);
     },
     async 'not-installed'(win) {
         expect(win.stack.visible_child_name === 'page-install', 'página não é page-install');
         await capture(win);
         find(win, 'button-install').emit('clicked');
+        expect(!find(win, 'button-install').is_sensitive(), 'button-install continua ativo durante a ação (duplo clique)');
         expect(await waitFor(() => lines('calls.log').includes('apply auto')), 'install não foi seguido de apply auto');
         expect(lines('calls.log').indexOf('install') < lines('calls.log').indexOf('apply auto'), 'ordem install/apply auto');
+        expect(lines('calls.log').filter(l => l === 'install').length === 1, 'install rodou mais de uma vez');
     },
     async 'cli-error'(win) {
         expect(win.stack.visible_child_name === 'page-error', 'página não é page-error');
@@ -123,7 +157,7 @@ app.connect('activate', async () => {
         errors.push(`exceção: ${e.message}\n${e.stack}`);
     }
     print(errors.length ? `APP-CHECK FALHOU ${scenario}: ${errors.join('; ')}` : `APP-CHECK ok ${scenario}`);
-    win.destroy();
+    win?.destroy();
     app.quit();
 });
 app.run([]);

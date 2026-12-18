@@ -52,15 +52,23 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         this._buildPanel();
         this._buildSimplePages();
 
-        this._monitor = Gio.File.new_for_path(paths.manifest).monitor_file(Gio.FileMonitorFlags.NONE, null);
-        this._monitor.connect('changed', () => this._scheduleRefresh());
+        try {
+            this._monitor = Gio.File.new_for_path(paths.manifest).monitor_file(Gio.FileMonitorFlags.NONE, null);
+            this._monitor.connect('changed', () => this._scheduleRefresh());
+        } catch (e) {
+            logError(e); // sem monitor o app segue: cada ação já termina com um refresh
+        }
         this._unwatch = shell.watchExtension(UUID, () => this._scheduleRefresh());
         this.connect('close-request', () => {
-            this._monitor.cancel();
+            this._monitor?.cancel();
             this._unwatch();
+            if (this._deb)
+                GLib.source_remove(this._deb);
+            this._deb = 0;
+            this._token++; // nenhum refresh em andamento mexe na janela fechada
             return false;
         });
-        this.refresh();
+        this.refresh().catch(logError);
     }
 
     // ---- construção ----
@@ -75,6 +83,9 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         const about = new Gio.SimpleAction({name: 'about'});
         about.connect('activate', () => this._showAbout());
         this.add_action(about);
+        const details = new Gio.SimpleAction({name: 'details'});
+        details.connect('activate', () => this._details && this._message(this._details.title, this._details.stderr));
+        this.add_action(details);
 
         this.stack = new Gtk.Stack();
         this._toasts = new Adw.ToastOverlay({child: this.stack});
@@ -174,7 +185,7 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         this._statusPage('page-install', _('Glass is not installed'), 'applications-system-symbolic', install);
 
         const retry = new Gtk.Button({name: 'button-retry', label: _('Try Again')});
-        retry.connect('clicked', () => this.refresh());
+        retry.connect('clicked', () => this.refresh().catch(logError));
         this._errorPage = this._statusPage('page-error', _('Could not read the Glass status'), 'dialog-error-symbolic', retry);
 
         const close = new Gtk.Button({name: 'button-close', label: _('Close')});
@@ -208,7 +219,7 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
             GLib.source_remove(this._deb);
         this._deb = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
             this._deb = 0;
-            this.refresh();
+            this.refresh().catch(logError);
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -290,18 +301,19 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
                 ? [_('One more step: press Alt+F2, type r and press Enter to turn on the Glass extension.')]
                 : [_('One more step: log out and back in to turn on the Glass extension.'), logout];
         case 'ext-error':
-            return [_('The Glass extension failed: %s').replace('%s', n.message)];
+            return [_('The Glass extension failed: %s').replace('%s', () => n.message)];
         case 'ext-disabled':
             return [_('The Glass extension is turned off.'), [_('Turn On'), async () => {
-                await shell.enableExtension(UUID);
-                this.refresh();
+                if (!await shell.enableExtension(UUID))
+                    this._toasts.add_toast(new Adw.Toast({title: _('Could not turn on the extension')}));
+                this.refresh().catch(logError);
             }]];
         case 'restart':
             return n.session === 'x11'
                 ? [_('A new version of the extension is installed. Restart GNOME Shell to load it.'), [_('Restart'), () => this._restartShell()]]
                 : [_('A new version of the extension is installed. Log out and back in to load it.'), logout];
         case 'update':
-            return [_('Glass %s is ready to install.').replace('%s', n.version), [_('Update'), () => this._install(false)]];
+            return [_('Glass %s is ready to install.').replace('%s', () => n.version), [_('Update'), () => this._install(false)]];
         default:
             return [_('The User Themes extension also changes the Shell theme; turn one of them off.')];
         }
@@ -312,13 +324,17 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
     _busy(on) {
         this._spinner.visible = on;
         this._spinner.spinning = on;
-        this._page.sensitive = !on;
+        this.stack.sensitive = !on; // trava a página ativa inteira (painel, instalar, erro)
     }
 
     _toast(code, stderr) {
-        const t = new Adw.Toast({title: messageFor(code), button_label: _('Details')});
-        t.connect('button-clicked', () => this._message(messageFor(code), stderr));
-        this._toasts.add_toast(t);
+        this._toastText(messageFor(code), stderr);
+    }
+
+    _toastText(title, stderr) {
+        // Adw 1.1 não tem o sinal button-clicked: o botão dispara a ação win.details.
+        this._details = {title, stderr};
+        this._toasts.add_toast(new Adw.Toast({title, button_label: _('Details'), action_name: 'win.details'}));
     }
 
     _message(text, secondary) {
@@ -380,7 +396,7 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         d.connect('response', (_d, resp) => {
             d.destroy();
             if (resp === Gtk.ResponseType.ACCEPT)
-                this.confirmUninstall();
+                this.confirmUninstall().catch(logError);
         });
         d.show();
     }
@@ -389,8 +405,14 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         const r = await this._run(['uninstall']);
         if (r.code !== 0 && r.code !== 5)
             return;
-        await runCli('sh', [this.paths.installSh, '--remove']);
-        this._removed = true;
+        this._removed = true; // o monitor do manifesto não pode piscar outra página
+        const rm = await runCli('sh', [this.paths.installSh, '--remove']);
+        if (rm.code !== 0) {
+            this._removed = false;
+            this._toastText(_('Could not remove Glass'), rm.stderr);
+            await this.refresh();
+            return;
+        }
         this._removedPage.description = r.code === 5 ? GLib.markup_escape_text(r.stderr.trim(), -1) : '';
         this.stack.visible_child_name = 'page-removed';
     }
