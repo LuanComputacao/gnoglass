@@ -33,6 +33,7 @@ if [ "${1:-}" = --scenario ]; then
         uninstall-5) echo 5 > "$FAKE_DIR/code.uninstall" ;;
         uninstall-fail) echo 1 > "$FAKE_DIR/code.uninstall" ;;
         remove-fail) echo 1 > "$FAKE_DIR/code.remove" ;;
+        pt-br) export LANGUAGE=pt_BR GLASS_LOCALE_DIR=$WORK/locale ;;
         cli-error) touch "$FAKE_DIR/status.fail" ;;
     esac
     gjs -m tests/app/fake-shell.js & SHELL_PID=$!
@@ -51,6 +52,7 @@ export WORK=$(mktemp -d /tmp/glass-app.XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
 export SHOTS=${GLASS_APP_SHOTS:-$WORK/shots}
 mkdir -p "$SHOTS" "$WORK/schemas"
+bash tools/i18n.sh compile "$WORK/locale" || exit 1
 cp extension/schemas/*.xml "$WORK/schemas/"
 glib-compile-schemas "$WORK/schemas" || exit 1
 
@@ -67,7 +69,7 @@ fail=0
 for t in state cli preview; do
     GLASS_TEST_OUT=$SHOTS gjs -m tests/app/$t.test.js || fail=1
 done
-for s in ${GLASS_APP_SCENARIOS:-panel-ok activate-x11 update-wayland ext-error-pop uninstall uninstall-5 uninstall-fail remove-fail not-installed cli-error}; do
+for s in ${GLASS_APP_SCENARIOS:-panel-ok activate-x11 update-wayland ext-error-pop uninstall uninstall-5 uninstall-fail remove-fail not-installed cli-error pt-br}; do
     dbus-run-session --config-file="$WORK/bus.conf" -- bash "$0" --scenario "$s" || fail=1
 done
 [ $fail = 0 ] && echo "APP-TESTS ok" || { echo "APP-TESTS FALHOU"; exit 1; }

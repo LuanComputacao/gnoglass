@@ -566,6 +566,7 @@ class CliTest(unittest.TestCase):
     def test_apply_auto(self):
         run('install')
         for scheme, gtk, want in (("'prefer-dark'", "'Adwaita'", 'macos-dark'), ("'default'", "'Pop-dark'", 'macos-dark'),
+                                  ("'default'", "'Adwaita-Dark'", 'macos-dark'),
                                   ("'default'", "'Adwaita'", 'macos-light')):
             with self.subTest(scheme=scheme, gtk=gtk):
                 dconf('write', KEYS[1], scheme)
@@ -573,6 +574,23 @@ class CliTest(unittest.TestCase):
                 r = run('apply', 'auto')
                 self.assertIn(f'variant {want} applied', r.stdout)
                 self.assertEqual(self.status_json()['applied'], want)
+
+    def test_status_json_ext_disabled_wins_over_enabled(self):
+        run('install')
+        dconf('write', EXT_KEYS[0], f"['{UUID}']")
+        dconf('write', EXT_KEYS[1], f"['{UUID}']")
+        self.assertFalse(self.status_json()['ext_enabled'])
+
+    def test_force_uninstall_removes_locale(self):
+        src = Path(ROOT) / 'locale-src'
+        (src / 'xx' / 'LC_MESSAGES').mkdir(parents=True, exist_ok=True)
+        (src / 'xx' / 'LC_MESSAGES' / 'glass-theme.mo').write_bytes(b'fake')
+        run('install', GLASS_THEME_LOCALE=str(src))
+        loc = Path(ENV['XDG_DATA_HOME']) / 'glass-theme' / 'locale'
+        self.assertTrue(loc.is_dir())
+        Path(ENV['XDG_STATE_HOME'], 'glass-theme', 'manifest.json').write_text('{')
+        run('uninstall', '--force', GLASS_THEME_LOCALE=str(src))
+        self.assertFalse(loc.exists())
 
     def test_apply_auto_not_installed(self):
         self.assertEqual(run('apply', 'auto', check=False).returncode, 4)
@@ -590,6 +608,11 @@ class CliTest(unittest.TestCase):
         r = run('apply', 'nope', check=False)
         self.assertEqual(r.returncode, 3)
         self.assertIn('unknown variant', r.stderr)
+
+    def test_messages_pt_br(self):
+        r = run('apply', 'nope', check=False, LANGUAGE='pt_BR')
+        self.assertEqual(r.returncode, 3)
+        self.assertIn('variante desconhecida', r.stderr)
 
 
 if __name__ == '__main__':

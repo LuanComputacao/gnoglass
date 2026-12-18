@@ -160,4 +160,39 @@ if [ -f "$REPO/app/main.js" ] && [ "$(ls "$REPO/dist" 2>/dev/null | grep -c '^Gl
     else bad 10 "$(cat "$T/rel.out")"; fi
 else echo "SKIP release: app/ ou dist/ ausente neste ramo"; fi
 
+# 11: ponta a ponta com o CLI real (dconf próprio, dentro de dbus-run-session), local, sem rede
+if command -v dbus-run-session >/dev/null && command -v dconf >/dev/null; then
+    new_env
+    P=$E/payload/glass; mkdir -p "$P/dist" "$E/run" "$E/sysext" "$HOME/.config"; chmod 700 "$E/run"
+    cp -r "$REPO/bin" "$REPO/extension" "$REPO/app" "$P/"
+    cp "$REPO/install.sh" "$REPO/VERSION" "$REPO/COPYING" "$REPO/palettes.json" "$P/"
+    bash "$REPO/tools/i18n.sh" compile "$P/locale" >/dev/null 2>&1
+    for d in Glass-macOS-Light Glass-macOS-Dark; do
+        mkdir -p "$P/dist/$d/gtk-3.0" "$P/dist/$d/gtk-4.0" "$P/dist/$d/assets"
+        echo "/* $d */" | tee "$P/dist/$d/gtk-3.0/gtk.css" > "$P/dist/$d/gtk-4.0/gtk.css"
+        echo '[Desktop Entry]' > "$P/dist/$d/index.theme"
+        echo '{"selected_bg": "#0975e3"}' > "$P/dist/$d/colors.json"
+        echo '<svg/>' > "$P/dist/$d/assets/a.svg"
+    done
+    cat > "$E/e2e.sh" <<'SH'
+dconf write /org/gnome/desktop/interface/color-scheme "'prefer-dark'"
+dconf write /org/gnome/desktop/interface/gtk-theme "'Adwaita'"
+cd "$P" && ./install.sh || { echo "install.sh rc=$?"; exit 1; }
+sj=$("$HOME/.local/bin/glass-theme" status --json) || exit 1
+[ -d "$HOME/.themes/Glass-macOS-Dark" ] || { echo "sem tema"; exit 1; }
+case $sj in *'"applied": "macos-dark"'*'"ext_enabled": true'*) ;; *) echo "status: $sj"; exit 1 ;; esac
+[ -f "$XDG_DATA_HOME/applications/io.github.luancomputacao.Glass.desktop" ] || { echo "sem .desktop"; exit 1; }
+[ "$(dconf read /org/gnome/desktop/interface/gtk-theme)" = "'Glass-macOS-Dark'" ] || { echo "gtk-theme não mudou"; exit 1; }
+"$HOME/.local/bin/glass-theme" uninstall || exit 1
+sh "$XDG_DATA_HOME/glass/install.sh" --remove || exit 1
+[ "$(dconf read /org/gnome/desktop/interface/gtk-theme)" = "'Adwaita'" ] || { echo "gtk-theme não voltou"; exit 1; }
+[ ! -e "$HOME/.themes/Glass-macOS-Dark" ] && [ ! -e "$XDG_DATA_HOME/glass" ] || { echo "sobrou arquivo"; exit 1; }
+SH
+    XDG_RUNTIME_DIR=$E/run XDG_CONFIG_HOME=$HOME/.config XDG_STATE_HOME=$HOME/.local/state GLASS_THEME_SYSTEM_EXT_DIR=$E/sysext \
+        GIO_USE_VFS=local GVFS_DISABLE_FUSE=1 P=$P DBUS_SESSION_BUS_ADDRESS= \
+        dbus-run-session -- bash "$E/e2e.sh" >"$E/out" 2>&1; rc=$?
+    if [ $rc -eq 0 ]; then ok 11; else bad 11 "rc=$rc $(cat "$E/out")"; fi
+elif [ -n "${CI:-}" ]; then bad 11 "sem dbus-run-session/dconf no CI"
+else echo "SKIP 11: sem dbus-run-session/dconf"; fi
+
 [ $FAILS -eq 0 ] && echo "INSTALL-TESTS ok" || { echo "INSTALL-TESTS: $FAILS falha(s)"; exit 1; }

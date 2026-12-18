@@ -28,10 +28,14 @@ var RestartService = class {
         // Depois de responder: o restart troca o processo e a resposta se perderia.
         GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
             const msg = _('Restarting…');
-            if (parseInt(Config.PACKAGE_VERSION.split('.')[0]) >= 43)
-                Meta.restart(msg, global.context);
-            else
-                Meta.restart(msg);
+            try {
+                if (parseInt(Config.PACKAGE_VERSION.split('.')[0]) >= 43)
+                    Meta.restart(msg, global.context);
+                else
+                    Meta.restart(msg);
+            } catch (e) {
+                logError(e, 'glass-theme: Meta.restart');
+            }
             return GLib.SOURCE_REMOVE;
         });
     }

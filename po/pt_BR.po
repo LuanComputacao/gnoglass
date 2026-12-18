@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: glass-theme\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 21:40-0300\n"
+"POT-Creation-Date: 2026-12-17 22:09-0300\n"
 "PO-Revision-Date: 2026-12-17 21:40-0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -17,42 +17,492 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: po/.labels.js
-msgid "Catppuccin Frappé (Escuro · Suave)"
-msgstr ""
+#: bin/glass-theme
+msgid "(default)"
+msgstr "(padrão)"
+
+#: app/window.js
+msgid ""
+"A new version of the extension is installed. Log out and back in to load it."
+msgstr "Há uma versão nova da extensão instalada. Saia da sessão e entre de novo para carregá-la."
+
+#: app/window.js
+msgid ""
+"A new version of the extension is installed. Restart GNOME Shell to load it."
+msgstr "Há uma versão nova da extensão instalada. Reinicie o GNOME Shell para carregá-la."
+
+#: app/cli.js
+msgid "A required tool is missing"
+msgstr "Falta uma ferramenta necessária"
+
+#: app/window.js
+msgid "About Glass"
+msgstr "Sobre o Glass"
+
+#: extension/prefs.js
+msgid "All Glass settings live in the Glass app."
+msgstr "Todas as configurações do Glass ficam no app Glass."
+
+#: app/cli.js
+msgid "Another glass-theme is running; try again in a moment"
+msgstr "Outro glass-theme está em execução; tente de novo em instantes"
+
+#: app/window.js
+msgid "Based on"
+msgstr "Baseado em"
+
+#: app/window.js
+msgid "Blur behind the top bar"
+msgstr "Desfoque atrás da barra"
+
+#: app/window.js
+msgid "Cancel"
+msgstr "Cancelar"
 
 #: po/.labels.js
-msgid "Catppuccin Latte (Claro · Blue)"
-msgstr ""
+msgid "Catppuccin Frappé (Dark · Soft)"
+msgstr "Catppuccin Frappé (Escuro · Suave)"
 
 #: po/.labels.js
-msgid "Catppuccin Latte Mauve (Claro · Mauve)"
-msgstr ""
+msgid "Catppuccin Latte (Light · Blue)"
+msgstr "Catppuccin Latte (Claro · Blue)"
 
 #: po/.labels.js
-msgid "Catppuccin Latte Rose (Claro · Rose)"
-msgstr ""
+msgid "Catppuccin Latte Mauve (Light · Mauve)"
+msgstr "Catppuccin Latte Mauve (Claro · Mauve)"
 
 #: po/.labels.js
-msgid "Catppuccin Macchiato (Escuro · Equilibrado)"
-msgstr ""
+msgid "Catppuccin Latte Rose (Light · Rose)"
+msgstr "Catppuccin Latte Rose (Claro · Rose)"
 
 #: po/.labels.js
-msgid "Catppuccin Mocha (Escuro · Profundo)"
-msgstr ""
+msgid "Catppuccin Macchiato (Dark · Balanced)"
+msgstr "Catppuccin Macchiato (Escuro · Equilibrado)"
 
 #: po/.labels.js
-msgid "macOS Claro (Azul)"
+msgid "Catppuccin Mocha (Dark · Deep)"
+msgstr "Catppuccin Mocha (Escuro · Profundo)"
+
+#: app/window.js
+msgid "Clock on the right of the top bar"
+msgstr "Relógio à direita da barra"
+
+#: app/window.js
+msgid "Close"
+msgstr "Fechar"
+
+#: app/window.js
+msgid "Could not read the Glass status"
+msgstr "Não foi possível ler o estado do Glass"
+
+#: app/window.js
+msgid "Could not remove Glass"
+msgstr "Não foi possível remover o Glass"
+
+#: extension/extension.js
+#, javascript-format
+msgid "Could not run glass-theme: %s"
+msgstr "Não consegui rodar glass-theme: %s"
+
+#: app/window.js
+msgid ""
+"Could not talk to GNOME Shell. Variants still apply; the extension status is "
+"unknown."
+msgstr "Não foi possível falar com o GNOME Shell. As variantes continuam valendo; o estado da extensão é desconhecido."
+
+#: app/window.js
+msgid "Could not turn on the extension"
+msgstr "Não foi possível ligar a extensão"
+
+#: app/window.js
+msgid "Details"
+msgstr "Detalhes"
+
+#: app/window.js
+msgid "Effects"
+msgstr "Efeitos"
+
+#: app/window.js
+msgid "Frosted glass"
+msgstr "Vidro fosco"
+
+#: app/window.js
+#, javascript-format
+msgid "Glass %s is ready to install."
+msgstr "O Glass %s está pronto para instalar."
+
+#: app/cli.js app/window.js
+msgid "Glass is not installed"
+msgstr "O Glass não está instalado"
+
+#: extension/extension.js
+msgid ""
+"Glass is not installed. Open the Glass app or run the install command again."
+msgstr "O Glass não está instalado. Abra o app Glass ou rode o comando de instalação de novo."
+
+#: app/window.js
+msgid "Glass was removed. Your previous theme is back."
+msgstr "O Glass foi removido. Seu tema anterior voltou."
+
+#: app/window.js
+msgid "Install"
+msgstr "Instalar"
+
+#: app/window.js
+msgid "Install and configure the Glass theme"
+msgstr "Instale e configure o tema Glass"
+
+#: extension/prefs.js
+msgid "Install the Glass app with the command in the README:"
+msgstr "Instale o app Glass com o comando do README:"
+
+#: app/window.js
+msgid "Liquid animations"
+msgstr "Animações líquidas"
+
+#: app/window.js
+msgid "Log Out"
+msgstr "Sair da sessão"
+
+#: app/window.js
+msgid "On Pop!_OS, Pop's own clock alignment setting applies."
+msgstr "No Pop!_OS vale a configuração de alinhamento do relógio do próprio Pop."
+
+#: app/window.js
+msgid "On Wayland, log out and back in instead."
+msgstr "No Wayland, saia da sessão e entre de novo."
+
+#: app/window.js
+msgid "One more step: log out and back in to turn on the Glass extension."
+msgstr "Falta um passo: saia da sessão e entre de novo para ligar a extensão do Glass."
+
+#: app/window.js
+msgid ""
+"One more step: press Alt+F2, type r and press Enter to turn on the Glass "
+"extension."
+msgstr "Falta um passo: pressione Alt+F2, digite r e pressione Enter para ligar a extensão do Glass."
+
+#: extension/prefs.js
+msgid "Open Glass"
+msgstr "Abrir o Glass"
+
+#: app/cli.js
+msgid "Removed, but some settings could not be restored"
+msgstr "Removido, mas algumas configurações não puderam ser restauradas"
+
+#: app/window.js
+msgid "Restart"
+msgstr "Reiniciar"
+
+#: app/window.js
+msgid "Restart GNOME Shell"
+msgstr "Reiniciar o GNOME Shell"
+
+#: extension/restart.js
+msgid "Restarting…"
+msgstr "Reiniciando…"
+
+#: app/window.js
+msgid "Rounded window corners"
+msgstr "Cantos arredondados nas janelas"
+
+#: app/cli.js
+msgid "Something went wrong"
+msgstr "Algo deu errado"
+
+#: app/window.js
+msgid "System"
+msgstr "Sistema"
+
+#: app/window.js
+#, javascript-format
+msgid "The Glass extension failed: %s"
+msgstr "A extensão do Glass falhou: %s"
+
+#: app/window.js
+msgid "The Glass extension is turned off."
+msgstr "A extensão do Glass está desligada."
+
+#: app/window.js
+msgid ""
+"The User Themes extension also changes the Shell theme; turn one of them off."
+msgstr "A extensão User Themes também altera o tema do Shell; desative uma das duas."
+
+#: app/cli.js
+msgid "This variant is not installed"
+msgstr "Esta variante não está instalada"
+
+#: app/window.js
+msgid "Top bar"
+msgstr "Barra superior"
+
+#: app/window.js
+msgid "Try Again"
+msgstr "Tentar de novo"
+
+#: app/window.js
+msgid "Turn On"
+msgstr "Ligar"
+
+#: app/window.js
+msgid "Turn on the extension first (Alt+F2, r, Enter)."
+msgstr "Ligue a extensão primeiro (Alt+F2, r, Enter)."
+
+#: app/window.js
+msgid "Uninstall"
+msgstr "Desinstalar"
+
+#: app/window.js
+msgid "Uninstall Glass"
+msgstr "Desinstalar o Glass"
+
+#: app/window.js
+msgid "Uninstall Glass?"
+msgstr "Desinstalar o Glass?"
+
+#: app/window.js
+msgid "Update"
+msgstr "Atualizar"
+
+#: app/window.js
+msgid "Variant"
+msgstr "Variante"
+
+#: app/window.js
+msgid "Window corner radius (px)"
+msgstr "Raio dos cantos das janelas (px)"
+
+#: app/window.js
+msgid "Windows"
+msgstr "Janelas"
+
+#: app/window.js
+msgid ""
+"Your previous GTK theme, color scheme, window buttons and Flatpak settings "
+"come back. The Glass themes, the extension, the command and this app are "
+"removed."
+msgstr "Seu tema GTK, esquema de cores, botões de janela e configurações do Flatpak anteriores voltam. Os temas Glass, a extensão, o comando e este app são removidos."
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "applied variant: {v}"
+msgstr "variante aplicada: {v}"
+
+#: bin/glass-theme
+msgid "busy: another glass-theme is running; try again later"
+msgstr "ocupado: outro glass-theme está em execução; tente de novo depois"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "command: {v}"
+msgstr "comando: {v}"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid ""
+"corrupt manifest: {path} ({e}). To restore what the backups allow, run: "
+"glass-theme uninstall --force"
+msgstr "manifesto corrompido: {path} ({e}). Para restaurar o que os backups permitirem, rode: glass-theme uninstall --force"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "current GTK theme: {v}"
+msgstr "tema GTK atual: {v}"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "error: {e}"
+msgstr "erro: {e}"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "extension: {v}"
+msgstr "extensão: {v}"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "failed: {cmd}: {err}"
+msgstr "falhou: {cmd}: {err}"
+
+#: extension/extension.js
+msgid "glass-theme apply failed"
+msgstr "glass-theme apply falhou"
+
+#: extension/extension.js
+#, javascript-format
+msgid "glass-theme apply took more than %s s; moving on without waiting"
+msgstr "glass-theme apply passou de %s s; seguindo sem esperar"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "glass-theme installed in {dir}. Apply with: glass-theme apply <variant>"
+msgstr "glass-theme instalado em {dir}. Aplique com: glass-theme apply <variante>"
+
+#: bin/glass-theme
+msgid ""
+"glass-theme uninstalled, but part of the previous state could not be restored"
+msgstr "glass-theme desinstalado, mas parte do estado anterior não pôde ser restaurada"
+
+#: bin/glass-theme
+msgid "glass-theme uninstalled; previous state restored"
+msgstr "glass-theme desinstalado; estado anterior restaurado"
+
+#: bin/glass-theme
+msgid ""
+"glass-theme: installs, applies, shows the status of and uninstalls the "
+"theme, with exact backup and restore.\n"
+"\n"
+"Usage: glass-theme install | apply <id|auto> | status [--json] | uninstall "
+"[--force]\n"
+"Exit: 0 ok, 1 usage or unexpected error (GLASS_THEME_DEBUG=1 shows the "
+"traceback), 2 missing dependency,\n"
+"3 variant not installed or unknown, 4 theme not installed, 5 uninstalled, "
+"but some backup could not be restored,\n"
+"6 busy: another glass-theme held the lock for more than 120 s "
+"(GLASS_THEME_LOCK_TIMEOUT=<s> changes the limit; tests only).\n"
+"Each external command (dconf, gsettings) has a 60 s limit "
+"(GLASS_THEME_CMD_TIMEOUT=<s>; tests only).\n"
+"apply auto: picks macos-dark if the system is dark (color-scheme or a gtk-"
+"theme with \"dark\"), else macos-light.\n"
+"status --json: one JSON line with installed, version, applied, gtk_theme, "
+"ext_installed and ext_enabled.\n"
+"uninstall --force: with a corrupt manifest, restores what manifest.orig.json "
+"and the backup folder allow.\n"
 msgstr ""
+"glass-theme: instala, aplica, mostra o status e desinstala o tema, com backup e restauração exatos.\n"
+"\n"
+"Uso: glass-theme install | apply <id|auto> | status [--json] | uninstall [--force]\n"
+"Saída: 0 ok, 1 uso ou erro inesperado (GLASS_THEME_DEBUG=1 mostra o traceback), 2 dependência faltando,\n"
+"3 variante não instalada ou desconhecida, 4 tema não instalado, 5 desinstalado, mas algum backup não pôde ser restaurado,\n"
+"6 ocupado: outro glass-theme segurou a trava por mais de 120 s (GLASS_THEME_LOCK_TIMEOUT=<s> muda o prazo; só para testes).\n"
+"Cada comando externo (dconf, gsettings) tem prazo de 60 s (GLASS_THEME_CMD_TIMEOUT=<s>; só para testes).\n"
+"apply auto: escolhe macos-dark se o sistema é escuro (color-scheme ou um gtk-theme com \"dark\"), senão macos-light.\n"
+"status --json: uma linha JSON com installed, version, applied, gtk_theme, ext_installed e ext_enabled.\n"
+"uninstall --force: com o manifesto corrompido, restaura o que o manifest.orig.json e a pasta de backup permitirem.\n"
+
+#: bin/glass-theme
+msgid "installed"
+msgstr "instalada"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "installed: {v}"
+msgstr "instalado: {v}"
 
 #: po/.labels.js
-msgid "macOS Claro (Grafite)"
-msgstr ""
+msgid "macOS Dark (Blue)"
+msgstr "macOS Escuro (Azul)"
 
 #: po/.labels.js
-msgid "macOS Escuro (Azul)"
-msgstr ""
+msgid "macOS Dark (Graphite)"
+msgstr "macOS Escuro (Grafite)"
 
 #: po/.labels.js
-msgid "macOS Escuro (Grafite)"
-msgstr ""
+msgid "macOS Light (Blue)"
+msgstr "macOS Claro (Azul)"
+
+#: po/.labels.js
+msgid "macOS Light (Graphite)"
+msgstr "macOS Claro (Grafite)"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "manifest: {v}"
+msgstr "manifesto: {v}"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "missing dependency: {tools}. Install: sudo apt install {pkgs}"
+msgstr "dependência faltando: {tools}. Instale: sudo apt install {pkgs}"
+
+#: bin/glass-theme
+msgid "no"
+msgstr "não"
+
+#: bin/glass-theme
+msgid "none"
+msgstr "nenhuma"
+
+#: bin/glass-theme
+msgid "not a JSON object"
+msgstr "não é um objeto JSON"
+
+#: bin/glass-theme
+msgid "not installed"
+msgstr "não instalado"
+
+#: bin/glass-theme
+msgid "nothing to uninstall"
+msgstr "nada a desinstalar"
+
+#: bin/glass-theme
+msgid "palettes.json not found"
+msgstr "palettes.json não encontrado"
+
+#: bin/glass-theme
+msgid "theme not installed: run \"glass-theme install\" first"
+msgstr "tema não instalado: rode \"glass-theme install\" primeiro"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "timed out: {cmd} did not respond"
+msgstr "tempo esgotado: {cmd} não respondeu"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "unexpected error: {kind}: {e} (GLASS_THEME_DEBUG=1 shows the traceback)"
+msgstr "erro inesperado: {kind}: {e} (GLASS_THEME_DEBUG=1 mostra o traceback)"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "unknown variant: {vid}. Options: {opts}"
+msgstr "variante desconhecida: {vid}. Opções: {opts}"
+
+#: bin/glass-theme
+msgid "usage: glass-theme uninstall [--force]"
+msgstr "uso: glass-theme uninstall [--force]"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "variant {vid} applied ({dir})"
+msgstr "variante {vid} aplicada ({dir})"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "variant {vid} not installed in {dir}: run \"glass-theme install\""
+msgstr "variante {vid} não instalada em {dir}: rode \"glass-theme install\""
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "warning: backups not found, not restored: {lost}"
+msgstr "aviso: backups não encontrados, não restaurados: {lost}"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "warning: glib-compile-schemas failed: {err}"
+msgstr "aviso: glib-compile-schemas falhou: {err}"
+
+#: bin/glass-theme
+msgid ""
+"warning: no manifest.orig.json; the dconf and Flatpak settings will not be "
+"restored"
+msgstr "aviso: sem manifest.orig.json; as configurações do dconf e do Flatpak não serão restauradas"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "warning: {dst} already existed; the previous copy was kept in {side}"
+msgstr "aviso: {dst} já existia; a cópia anterior foi guardada em {side}"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "warning: {e}"
+msgstr "aviso: {e}"
+
+#: bin/glass-theme
+msgid "yes"
+msgstr "sim"
+
+#: bin/glass-theme
+#, python-brace-format
+msgid "{dist} has no compiled themes; run ./build.sh first"
+msgstr "{dist} não tem temas compilados; rode ./build.sh primeiro"
