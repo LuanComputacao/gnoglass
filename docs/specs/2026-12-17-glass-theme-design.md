@@ -287,7 +287,7 @@ O usuário escolheu "Shell + transições GTK". Os apps GTK ficam sem translucid
   O desfoque só existe enquanto a superfície está visível.
 - **Animações** (`St.Settings.get().enable_animations` é respeitado):
   - os menus abrem com mola, em escala e opacidade, e fecham com um fade curto;
-  - seleção líquida nos menus: a pílula estica até o próximo item e balança ao assentar, com a geometria de `liquid.js` da paleta, tanto com o mouse quanto com o teclado;
+  - seleção líquida nos menus: a pílula estica em direção ao próximo item (no máximo 1,35 linha, sem rastro numa passada rápida) e balança ao assentar, com a geometria de `liquid.js` da paleta, tanto com o mouse quanto com o teclado;
   - o OSD entra com mola;
   - transições de hover no CSS do Shell (`transition-duration`).
 - **GTK3/GTK4.** Só CSS: transições de 150 a 250 ms em botões, linhas, check, radio, switch (o botão desliza com leve overshoot), entry e abas. O GTK já desliga as transições quando as animações estão desativadas.

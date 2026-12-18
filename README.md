@@ -94,12 +94,13 @@ bash tests/run-cli-tests.sh           # comando em HOME, dconf e Flatpak descart
 bash tests/prefs.sh                   # preferências da extensão no Xvfb
 bash tests/test_install.sh            # install.sh com CLI falso e servidor local
 bash tests/test_i18n.sh               # tools/i18n.sh
+gjs tests/test_liquid.js              # geometria da pílula líquida dos menus
 bash tests/gtk-shots.sh [pasta]       # capturas GTK3/GTK4 no Xvfb
 bash tests/nested.sh tests/harness/shell.js   # Shell headless num monitor virtual
 bash tests/vm/run.sh f44              # VM: f44, deb43 ou u42
 ```
 
-O CI (`.github/workflows/ci.yml`) roda `tests/build.sh` e `tests/run-cli-tests.sh`; capturas e VMs são locais. As imagens deste README saem de `tests/gtk-shots.sh` e `tests/nested.sh`. Mais detalhes em [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md) e na [especificação](docs/specs/2026-12-17-glass-theme-design.md).
+O CI (`.github/workflows/ci.yml`) roda `tests/build.sh`, `tests/run-cli-tests.sh` e `tests/test_liquid.js`; capturas e VMs são locais. As imagens deste README saem de `tests/gtk-shots.sh` e `tests/nested.sh`. Mais detalhes em [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md) e na [especificação](docs/specs/2026-12-17-glass-theme-design.md).
 
 ## Licença
 

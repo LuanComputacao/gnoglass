@@ -26,6 +26,8 @@ jobs:
         run: bash tests/test_i18n.sh
       - name: Traduções em dia
         run: bash tools/i18n.sh check
+      - name: Pílula líquida
+        run: gjs tests/test_liquid.js
       - name: Testes do app
         run: bash tests/app/run.sh
 
