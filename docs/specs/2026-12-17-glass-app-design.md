@@ -82,7 +82,7 @@ sh -c "$(wget -qO- https://github.com/LuanComputacao/glass-theme/releases/latest
 
 - `sh -c "$(…)"` só executa depois de baixar o script inteiro. Uma conexão que cai no meio não executa meio instalador.
 - Sem rede: baixar o `glass.tar.gz` da página de releases, extrair e rodar `./install.sh` dentro da pasta `glass/`.
-- Atualizar: o mesmo comando, ou no app, em Sistema → Atualizar o Glass, que roda `install.sh --update` (baixa o release mais novo e passa a vez ao instalador dele).
+- Atualizar: o mesmo comando, ou no app, em Sistema → Atualizar o Glass, que roda `install.sh --update` (baixa o release mais novo e passa a vez ao instalador dele; se a versão instalada for igual ou mais nova, não instala nada).
 
 ### 4.3 `install.sh` (POSIX sh, roda no `dash`)
 

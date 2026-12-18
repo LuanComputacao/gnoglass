@@ -182,6 +182,19 @@ sh "$XDG_DATA_HOME/glass/install.sh" --update >"$E/out" 2>&1; rc=$?
 if [ $rc -eq 1 ] && [ "$(cat "$XDG_DATA_HOME/glass/VERSION")" = 0.2.0 ]; then ok 14b; else bad 14b "rc=$rc $(cat "$E/out")"; fi
 mk_fixture 0.2.0; publish
 
+# 14c: --update com o instalado igual ou mais novo que o release -> não reinstala nem volta de versão
+for v in 0.2.0 0.2.10; do
+    new_env
+    sh -c "$(cat "$REPO/install.sh")" >/dev/null 2>&1
+    echo "$v" > "$XDG_DATA_HOME/glass/VERSION"; : > "$FAKE_DIR/calls.log"
+    rel=0.2.9; [ "$v" = 0.2.0 ] && rel=0.2.0; mk_fixture $rel; publish
+    sh "$XDG_DATA_HOME/glass/install.sh" --update >"$E/out" 2>&1; rc=$?
+    if [ $rc -eq 0 ] && [ "$(cat "$XDG_DATA_HOME/glass/VERSION")" = "$v" ] && [ ! -s "$FAKE_DIR/calls.log" ] &&
+        grep -q 'already the latest' "$E/out" && [ ! -e "$XDG_CACHE_HOME/glass-theme/dl" ]; then ok "14c ($v)"
+    else bad "14c ($v)" "rc=$rc $(cat "$E/out")"; fi
+done
+mk_fixture 0.2.0; publish
+
 # 10: release (precisa do app/ e do dist/ do repo)
 if [ -f "$REPO/app/main.js" ] && [ "$(ls "$REPO/dist" 2>/dev/null | grep -c '^Glass-')" -ge 10 ]; then
     R=$REPO/build/release

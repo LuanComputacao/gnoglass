@@ -106,6 +106,13 @@ main() {
     if [ "${1:-}" = --update ]; then # baixa sempre (mesmo rodando do app instalado) e passa a vez ao instalador do release
         check_requirements
         download
+        cur=$(cat "$PAYLOAD/VERSION" 2>/dev/null || echo 0) new=$(cat "$SRC/VERSION")
+        # nunca volta de versão: um clone instalado pode estar à frente do release
+        if [ "$(printf '%s\n%s\n' "$cur" "$new" | sort -V | tail -n 1)" = "$cur" ]; then
+            rm -rf "$DL"
+            t "Glass $cur is already the latest version." "O Glass $cur já é a versão mais recente."
+            return 0
+        fi
         GLASS_NO_LAUNCH=1 exec sh "$SRC/install.sh"
     fi
     check_requirements
