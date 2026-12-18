@@ -13,7 +13,7 @@ Ao entregar, atualize o status aqui, o `CHANGELOG.md` e a especificação, que f
 
 | # | Funcionalidade | Status | Versão | Especificação |
 |---|---|---|---|---|
-| 1 | Atualizar o GnoGlass por dentro dele mesmo: a extensão checa o GitHub uma vez por dia e notifica, e o app atualiza com um clique | proposto (direção aprovada em 2026-12-18) | 0.3.0 | [roadmap/atualizacao-pelo-glass.md](roadmap/atualizacao-pelo-glass.md) |
+| 1 | Atualizar o GnoGlass por dentro dele mesmo: a extensão checa o GitHub uma vez por dia e notifica, e o app atualiza com um clique | proposto (direção aprovada em 2026-12-18) | 0.3.0 | [roadmap/atualizacao-pelo-gnoglass.md](roadmap/atualizacao-pelo-gnoglass.md) |
 | 2 | O GnoGlass nas extensões do Pop!_OS (COSMIC Dock, grade de apps do Pop Cosmic, Pop Shell, COSMIC Workspaces) | proposto | depois da 0.3.0 | [roadmap/extensoes-do-pop.md](roadmap/extensoes-do-pop.md) |
 
 ## Decisões em aberto

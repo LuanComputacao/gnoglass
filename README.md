@@ -14,8 +14,6 @@ sh -c "$(wget -qO- https://github.com/LuanComputacao/gnoglass/releases/latest/do
 
 Pronto. O comando baixa o GnoGlass, instala o tema e a extensão, aplica o macOS Claro ou Escuro (conforme o modo do seu sistema) e abre o app **GnoGlass**, que fica no menu de aplicativos. A barra superior muda depois de um último passo, que o próprio comando mostra: no X11, `Alt+F2`, digite `r` e Enter; no Wayland, saia da sessão e entre de novo.
 
-Quem já tem o Glass 0.2.0 instalado pode rodar o mesmo comando: o instalador remove o Glass antigo (o tema de antes volta por um instante), mantém a variante escolhida e instala o GnoGlass no lugar.
-
 Não precisa de `sudo`. Funciona no Ubuntu, Pop!_OS, Debian e Fedora com GNOME 42, 43 ou 44.
 
 *English: paste the command above in a terminal and press Enter. It installs GnoGlass, applies a light or dark variant that matches your system, and opens the GnoGlass app.*
@@ -102,7 +100,7 @@ bash tests/nested.sh tests/harness/shell.js   # Shell headless num monitor virtu
 bash tests/vm/run.sh f44              # VM: f44, deb43 ou u42
 ```
 
-O CI (`.github/workflows/ci.yml`) roda `tests/build.sh`, `tests/run-cli-tests.sh` e `tests/test_liquid.js`; capturas e VMs são locais. As imagens deste README saem de `tests/gtk-shots.sh` e `tests/nested.sh`. Mais detalhes em [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md) e na [especificação](docs/specs/2026-12-17-glass-theme-design.md).
+O CI (`.github/workflows/ci.yml`) roda `tests/build.sh`, `tests/run-cli-tests.sh` e `tests/test_liquid.js`; capturas e VMs são locais. As imagens deste README saem de `tests/gtk-shots.sh` e `tests/nested.sh`. Mais detalhes em [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md) e na [especificação](docs/specs/2026-12-17-gnoglass-theme-design.md).
 
 ## Licença
 

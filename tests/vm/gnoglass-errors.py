@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Roda na VM: conta os JS ERROR do gnome-shell em execução (PID atual) cuja mensagem inteira (a pilha vem
-na mesma entrada do journal) cita gnoglass. Imprime "total=N glass=M", as entradas de gnoglass e sai
+na mesma entrada do journal) cita gnoglass. Imprime "total=N gnoglass=M", as entradas de gnoglass e sai
 com 1 se M > 0. Sem janela de linhas: não há falso positivo (erro alheio) nem falso negativo (pilha longa).
 `--selftest` confere a contagem com entradas sintéticas (um erro de gnoglass e um alheio), sem VM nem journal."""
 import json, subprocess, sys
@@ -33,7 +33,7 @@ def selftest():
     total, glass = scan(lines)
     assert (total, len(glass)) == (3, 2), (total, glass)
     assert scan(lines[1:2]) == (1, []), 'erro alheio não pode contar'
-    print('glass-errors selftest ok')
+    print('gnoglass-errors selftest ok')
 
 
 if '--selftest' in sys.argv:
@@ -47,5 +47,5 @@ out = subprocess.run(['sudo', 'journalctl', '-b', '-o', 'json', '--no-pager', f'
 total, glass = scan(out.splitlines())
 for msg in glass:
     print(msg)
-print(f'total={total} glass={len(glass)} (gnome-shell pid {pid[0]})')
+print(f'total={total} gnoglass={len(glass)} (gnome-shell pid {pid[0]})')
 sys.exit(1 if glass else 0)

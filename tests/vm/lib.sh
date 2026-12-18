@@ -1,11 +1,11 @@
 # Funções comuns de tests/vm. Use com: source "$(dirname "$0")/lib.sh"; vm_config <f44|deb43|u42>
-VMROOT=${GNOGLASS_VM_ROOT:-/media/luancomputacao/workspace/glass-vm}
+VMROOT=${GNOGLASS_VM_ROOT:-/media/luancomputacao/workspace/gnoglass-vm}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # A raiz do host está cheia: nada vai para /tmp nem /var/tmp.
 mkdir -p "$VMROOT/tmp"
 export TMPDIR=$VMROOT/tmp
 QEMU_IMG=$(command -v qemu-img || echo "$HOME/Android/Sdk/emulator/qemu-img")
-KEY=$VMROOT/id_glass
+KEY=$VMROOT/id_gnoglass
 MIN_FREE_GB=4
 
 die() { echo "ERRO: $*" >&2; exit 1; }
@@ -44,11 +44,11 @@ vm_config() {
 
 vm_ssh() {
     ssh -i "$KEY" -p "$PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
-        -o LogLevel=ERROR -o ConnectTimeout=5 -o ServerAliveInterval=15 glass@127.0.0.1 "$@"
+        -o LogLevel=ERROR -o ConnectTimeout=5 -o ServerAliveInterval=15 gnoglass@127.0.0.1 "$@"
 }
 vm_rsync() { # args do rsync; use "vm:" como prefixo do lado remoto
     rsync -az -e "ssh -i $KEY -p $PORT -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR" \
-        "${@/#vm:/glass@127.0.0.1:}"
+        "${@/#vm:/gnoglass@127.0.0.1:}"
 }
 
 # vm_start <disco.qcow2> [seed.iso]: tudo escuta só em 127.0.0.1.
@@ -97,13 +97,13 @@ vm_overlay() {
         "$QEMU_IMG" create -q -f qcow2 -b "$BASE" "$1" || die "overlay não criado"
 }
 
-# vm_boot <overlay> [onde copiar o serial se o Shell não subir]: sobe, espera o ssh e o gnome-shell do glass.
+# vm_boot <overlay> [onde copiar o serial se o Shell não subir]: sobe, espera o ssh e o gnome-shell do gnoglass.
 vm_boot() {
     local i
     vm_start "$1" || die "qemu não subiu"
     vm_wait_ssh 240 || die "ssh não subiu (serial: $SERIAL)"
-    for ((i = 0; i < 240; i += 3)); do vm_ssh 'pgrep -u glass -x gnome-shell' >/dev/null 2>&1 && break; sleep 3; done
-    vm_ssh 'pgrep -u glass -x gnome-shell' >/dev/null || { [ -n "${2:-}" ] && cp "$SERIAL" "$2"; die "gnome-shell não subiu para o glass"; }
+    for ((i = 0; i < 240; i += 3)); do vm_ssh 'pgrep -u gnoglass -x gnome-shell' >/dev/null 2>&1 && break; sleep 3; done
+    vm_ssh 'pgrep -u gnoglass -x gnome-shell' >/dev/null || { [ -n "${2:-}" ] && cp "$SERIAL" "$2"; die "gnome-shell não subiu para o gnoglass"; }
     sleep 10
 }
 
@@ -113,15 +113,15 @@ vm_boot() {
 # a trava anti-crash do Shell (matar o Shell logo depois de subir o faz ligar disable-user-extensions).
 vm_session_restart() {
     local attempt i t0=$SECONDS
-    OLD_SHELL=$(vm_ssh 'pgrep -u glass -x gnome-shell | head -1') NEW_SHELL=
+    OLD_SHELL=$(vm_ssh 'pgrep -u gnoglass -x gnome-shell | head -1') NEW_SHELL=
     for attempt in 1 2 3; do
-        vm_ssh 'sudo systemctl stop gdm; for i in $(seq 30); do pgrep -u glass -x gnome-shell >/dev/null || break; sleep 1; done; sleep 3; rm -f /run/user/$(id -u)/gnome-shell-disable-extensions; DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus dconf write /org/gnome/shell/disable-user-extensions false; sudo systemctl start --no-block gdm'
-        for ((i = 0; i < 30; i++)); do  # espera o gnome-shell novo do glass
-            NEW_SHELL=$(vm_ssh 'pgrep -u glass -x gnome-shell | head -1' 2>/dev/null)
+        vm_ssh 'sudo systemctl stop gdm; for i in $(seq 30); do pgrep -u gnoglass -x gnome-shell >/dev/null || break; sleep 1; done; sleep 3; rm -f /run/user/$(id -u)/gnome-shell-disable-extensions; DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus dconf write /org/gnome/shell/disable-user-extensions false; sudo systemctl start --no-block gdm'
+        for ((i = 0; i < 30; i++)); do  # espera o gnome-shell novo do gnoglass
+            NEW_SHELL=$(vm_ssh 'pgrep -u gnoglass -x gnome-shell | head -1' 2>/dev/null)
             [ -n "$NEW_SHELL" ] && [ "$NEW_SHELL" != "$OLD_SHELL" ] && break 2
             sleep 2
         done
-        echo "$2: tentativa $attempt sem sessão do glass" | tee -a "$1"
+        echo "$2: tentativa $attempt sem sessão do gnoglass" | tee -a "$1"
     done
     echo "$2: gnome-shell $OLD_SHELL -> ${NEW_SHELL:-?} após $((SECONDS - t0)) s" | tee -a "$1"
 }

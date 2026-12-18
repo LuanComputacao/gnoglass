@@ -1,6 +1,6 @@
 # GnoGlass: guia de manutenção
 
-Este guia diz onde está cada peça, as regras que não podem ser quebradas e por quê, e como testar. A especificação completa está em [`specs/2026-12-17-glass-theme-design.md`](specs/2026-12-17-glass-theme-design.md).
+Este guia diz onde está cada peça, as regras que não podem ser quebradas e por quê, e como testar. A especificação completa está em [`specs/2026-12-17-gnoglass-theme-design.md`](specs/2026-12-17-gnoglass-theme-design.md).
 
 > Alvo: GNOME Shell 42 a 44 (GTK 4.6 a 4.10, libadwaita 1.1 a 1.3), API legada (`imports.gi`).
 

@@ -15,7 +15,7 @@ const walk = (w, fn) => {
         walk(c, fn);
 };
 
-const app = new Adw.Application({application_id: 'dev.glass.PrefsRender', flags: Gio.ApplicationFlags.NON_UNIQUE});
+const app = new Adw.Application({application_id: 'dev.gnoglass.PrefsRender', flags: Gio.ApplicationFlags.NON_UNIQUE});
 app.connect('activate', () => {
     const win = new Adw.PreferencesWindow({application: app, title: 'GnoGlass', search_enabled: false, default_width: 640, default_height: 360});
     const widget = Prefs.buildPrefsWidget();

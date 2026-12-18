@@ -13,7 +13,7 @@ Os textos de fonte ficam em inglês, com gettext no domínio `gnoglass` e tradu�
 
 As próximas funcionalidades estão em **[docs/ROADMAP.md](docs/ROADMAP.md)**, cada uma com a sua especificação em `docs/roadmap/`:
 
-1. [Atualizar o GnoGlass por dentro dele mesmo](docs/roadmap/atualizacao-pelo-glass.md): checagem diária, notificação e atualização com um clique no app (0.3.0).
+1. [Atualizar o GnoGlass por dentro dele mesmo](docs/roadmap/atualizacao-pelo-gnoglass.md): checagem diária, notificação e atualização com um clique no app (0.3.0).
 2. [O GnoGlass nas extensões do Pop!_OS](docs/roadmap/extensoes-do-pop.md): COSMIC Dock, Pop Cosmic, Pop Shell e COSMIC Workspaces. O arquivo também explica o que cada uma dessas extensões muda no GNOME.
 
 Para mexer num item do roadmap:
@@ -28,7 +28,7 @@ Uma ideia que não está no roadmap entra primeiro nele, como "proposto".
 ## Onde está cada coisa
 
 - `docs/MAINTENANCE.md`: mapa do repositório (§1), regras (§3), **como testar** (§4), códigos de saída do CLI (§5), trazer correções do WhiteSur (§6) e publicar um release (§7).
-- `docs/specs/`: os desenhos aprovados. `2026-12-17-glass-theme-design.md` é o tema e a extensão; `2026-12-17-glass-app-design.md` é o app e o instalador.
+- `docs/specs/`: os desenhos aprovados. `2026-12-17-gnoglass-theme-design.md` é o tema e a extensão; `2026-12-17-gnoglass-app-design.md` é o app e o instalador.
 - `docs/plans/`: planos de implementação. `docs/decisions/`: decisões registradas.
 - `src/` e `other/` vêm do WhiteSur (ver `UPSTREAM.md`). `dist/` é gerado pelo build.
 

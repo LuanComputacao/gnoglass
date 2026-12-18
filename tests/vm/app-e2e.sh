@@ -21,7 +21,7 @@ PAYLOAD='~/.local/share/gnoglass'
 # Barramento da sessão para gsettings/gdbus via ssh; GUI: o display da sessão (x11: DISPLAY=:0 + XAUTHORITY do Shell).
 VENV='export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus;'
 if [ "$VM" = u42 ]; then
-    GUI='export DISPLAY=:0; XA=$(tr "\0" "\n" < /proc/$(pgrep -u glass -x gnome-shell | head -1)/environ | sed -n s/^XAUTHORITY=//p); [ -n "$XA" ] && export XAUTHORITY=$XA;'
+    GUI='export DISPLAY=:0; XA=$(tr "\0" "\n" < /proc/$(pgrep -u gnoglass -x gnome-shell | head -1)/environ | sed -n s/^XAUTHORITY=//p); [ -n "$XA" ] && export XAUTHORITY=$XA;'
 else
     GUI='export WAYLAND_DISPLAY=wayland-0;'
 fi
@@ -49,7 +49,7 @@ echo "repo: $REPO @ $(git -C "$REPO" rev-parse --short HEAD), vm: $VM, run: $RUN
 # 1. Release no host (o dist/ já compilado), VM de pé.
 (cd "$REPO" && bash tools/release.sh --no-build) > "$RUN/logs/release.log" 2>&1 || die "release.sh falhou (veja $RUN/logs/release.log)"
 vm_boot "$OVERLAY" "$RUN/logs/serial.log"
-{ vm_ssh 'gnome-shell --version; echo "sessão: $(tr "\0" "\n" < /proc/$(pgrep -u glass -x gnome-shell | head -1)/environ | sed -n s/^XDG_SESSION_TYPE=//p)"; for b in wget curl gjs; do printf "%s: " $b; command -v $b || echo AUSENTE; done; (dpkg -l gir1.2-adw-1 gjs wget curl 2>&1 || rpm -q libadwaita gjs wget curl 2>&1) | tail -6'; } > "$RUN/logs/env.log" 2>&1
+{ vm_ssh 'gnome-shell --version; echo "sessão: $(tr "\0" "\n" < /proc/$(pgrep -u gnoglass -x gnome-shell | head -1)/environ | sed -n s/^XDG_SESSION_TYPE=//p)"; for b in wget curl gjs; do printf "%s: " $b; command -v $b || echo AUSENTE; done; (dpkg -l gir1.2-adw-1 gjs wget curl 2>&1 || rpm -q libadwaita gjs wget curl 2>&1) | tail -6'; } > "$RUN/logs/env.log" 2>&1
 vm_shot "$RUN/shots/00-boot.png" || true
 
 # 2. release -> ~/release; servidor local (a VM não vê o GitHub: este release ainda não foi publicado).

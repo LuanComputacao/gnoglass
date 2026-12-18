@@ -1,26 +1,26 @@
-# App Glass + instalador de um comando: plano de implementação
+# App GnoGlass + instalador de um comando: plano de implementação
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** um comando copiado do README instala e aplica o Glass, e o app GTK4/libadwaita "Glass" vira o painel de tudo (variante com prévias, efeitos, reiniciar o Shell, atualizar, desinstalar).
+**Goal:** um comando copiado do README instala e aplica o GnoGlass, e o app GTK4/libadwaita "GnoGlass" vira o painel de tudo (variante com prévias, efeitos, reiniciar o Shell, atualizar, desinstalar).
 
 **Architecture:**
-- O `install.sh` (POSIX sh) baixa o release, põe o payload em `~/.local/share/glass/`, roda o CLI (`install` + `apply auto`), cria o atalho e abre o app.
-- O app (GJS, módulos ES) chama o CLI `glass-theme` como motor (`status --json`, `apply`, `install`, `uninstall`), grava o GSettings da extensão e fala com o Shell por D-Bus.
-- A extensão ganha um `Restart()` por D-Bus, e o `prefs.js` vira o botão "Abrir o Glass".
+- O `install.sh` (POSIX sh) baixa o release, põe o payload em `~/.local/share/gnoglass/`, roda o CLI (`install` + `apply auto`), cria o atalho e abre o app.
+- O app (GJS, módulos ES) chama o CLI `gnoglass` como motor (`status --json`, `apply`, `install`, `uninstall`), grava o GSettings da extensão e fala com o Shell por D-Bus.
+- A extensão ganha um `Restart()` por D-Bus, e o `prefs.js` vira o botão "Abrir o GnoGlass".
 
 **Tech Stack:** GJS 1.72 (ESM), GTK 4.6, libadwaita 1.1, Cairo, Python 3.10 (stdlib), POSIX sh, gettext, GitHub Actions.
 
-**Spec:** `docs/specs/2026-12-17-glass-app-design.md` (leia antes da sua tarefa; ela é a autoridade).
+**Spec:** `docs/specs/2026-12-17-gnoglass-app-design.md` (leia antes da sua tarefa; ela é a autoridade).
 
 ## Global Constraints
 
-- **Host do usuário:** nunca use `sudo`, `apt` ou `dnf`, nem instale pacotes. Venv em `/tmp/glass-venv` (pip) é permitido. Não use o `/tmp` para imagens de VM.
+- **Host do usuário:** nunca use `sudo`, `apt` ou `dnf`, nem instale pacotes. Venv em `/tmp/gnoglass-venv` (pip) é permitido. Não use o `/tmp` para imagens de VM.
 - **Nenhuma janela no display real do usuário:**
   - proibidos `GGC_ON_SCREEN`, `gnome-shell --nested` e qualquer `xdotool` fora de um Xvfb;
   - GTK só em `xvfb-run`, com `unset WAYLAND_DISPLAY` e `GDK_BACKEND=x11`;
   - o Shell de teste é o `tests/nested.sh`, que já roda `--headless`.
-- **Testes isolados:** HOME/XDG próprios + `dbus-run-session`. Nunca toque no dconf real, em `~/.themes`, `~/.config/gtk-4.0`, nos overrides do Flatpak, nas extensões habilitadas nem em `~/.local/share/glass`.
+- **Testes isolados:** HOME/XDG próprios + `dbus-run-session`. Nunca toque no dconf real, em `~/.themes`, `~/.config/gtk-4.0`, nos overrides do Flatpak, nas extensões habilitadas nem em `~/.local/share/gnoglass`.
 - **`pkill -f <padrão>` mata o próprio shell que o roda:** use `ps ... | grep '[p]adrão'`.
 - **Pisos:**
   - GNOME Shell 42–44, libadwaita **1.1**, GTK **4.6**, GJS **1.72**, Python **3.10**, `dash`;
@@ -28,14 +28,14 @@
 - **libadwaita proibida (1.2+):** `Adw.MessageDialog`, `Adw.AboutWindow`, `Adw.Banner`, `Adw.SwitchRow`, `Adw.SpinRow`, `Adw.NavigationView`, `Adw.ToolbarView`, `Adw.AlertDialog`. Use `Gtk.MessageDialog`, `Gtk.AboutDialog`, um `Gtk.Box` próprio para a faixa, `Adw.ActionRow` + `Gtk.Switch`/`Gtk.SpinButton`.
 - **Imports ESM do app:** `gi://Gtk?version=4.0`, `gi://Adw?version=1`, `gi://Gio`, `gi://GLib`, `gi://GObject`, `gi://GdkPixbuf`, `cairo`, `gettext`, `system`.
 - **Nomes fixos:**
-  - app id `io.github.luancomputacao.Glass`;
-  - UUID `glass-theme@luancomputacao`;
-  - D-Bus da extensão: destino `org.gnome.Shell`, caminho `/io/github/luancomputacao/Glass`, interface `io.github.luancomputacao.Glass`, método `Restart()`;
+  - app id `io.github.luancomputacao.GnoGlass`;
+  - UUID `gnoglass@luancomputacao`;
+  - D-Bus da extensão: destino `org.gnome.Shell`, caminho `/io/github/luancomputacao/GnoGlass`, interface `io.github.luancomputacao.GnoGlass`, método `Restart()`;
   - Shell: destino `org.gnome.Shell`, caminho `/org/gnome/Shell`, interface `org.gnome.Shell.Extensions` (`GetExtensionInfo(s)→a{sv}`, `EnableExtension(s)→b`, sinal `ExtensionStateChanged(s, a{sv})`);
   - sessão: destino `org.gnome.SessionManager`, caminho `/org/gnome/SessionManager`, `Logout(u)` com 0.
-- **Caminhos:** payload `${XDG_DATA_HOME:-$HOME/.local/share}/glass/`; atalho `${XDG_DATA_HOME}/applications/io.github.luancomputacao.Glass.desktop`; ícone `${XDG_DATA_HOME}/icons/hicolor/scalable/apps/io.github.luancomputacao.Glass.svg`.
-- **URL do release:** `https://github.com/LuanComputacao/glass-theme/releases/latest/download`, com os arquivos `install.sh`, `glass.tar.gz` e `glass.tar.gz.sha256`.
-- **Strings para o usuário:** texto-fonte em **inglês**, domínio gettext `glass-theme`.
+- **Caminhos:** payload `${XDG_DATA_HOME:-$HOME/.local/share}/gnoglass/`; atalho `${XDG_DATA_HOME}/applications/io.github.luancomputacao.GnoGlass.desktop`; ícone `${XDG_DATA_HOME}/icons/hicolor/scalable/apps/io.github.luancomputacao.GnoGlass.svg`.
+- **URL do release:** `https://github.com/LuanComputacao/gnoglass/releases/latest/download`, com os arquivos `install.sh`, `gnoglass.tar.gz` e `gnoglass.tar.gz.sha256`.
+- **Strings para o usuário:** texto-fonte em **inglês**, domínio gettext `gnoglass`.
   - Dentro de `_()`/`N_()`, só literal simples entre aspas: sem template literal, sem concatenação.
   - Placeholder `%s`, trocado depois da tradução (JS: `.replace('%s', x)`; Python: `_('... {x} ...').format(x=...)`).
 - **Comentários no código:** português, como o resto do repo. Só o porquê, em uma linha.
@@ -48,16 +48,16 @@
 | Arquivo | Tarefa | Responsabilidade |
 | :--- | :--- | :--- |
 | `VERSION`, `extension/metadata.json`, `tests/build.sh`, `.gitignore` | 0 | Versão única 0.2.0, domínio gettext, checagem VERSION = version-name |
-| `bin/glass-theme`, `tests/test_cli.py` | 1 | `status --json`, `apply auto`, liga a extensão no install, `installed_version`, locale, gettext |
-| `extension/restart.js` (novo), `extension/extension.js`, `extension/prefs.js`, `extension/variants.js`, `palettes.json`, `tests/harness/restart.js` (novo), `tests/prefs.sh`, `tests/prefs/render.js` | 2 | `Restart()` por D-Bus, prefs → "Open Glass", gettext, rótulos em inglês |
-| `app/*.js`, `app/io.github.luancomputacao.Glass.desktop.in`, `app/icons/io.github.luancomputacao.Glass.svg`, `tests/app/*` | 3 | O app e os testes dele |
-| `install.sh`, `tools/release.sh`, `tools/i18n.sh`, `po/LINGUAS`, `po/glass-theme.pot`, `po/pt_BR.po`, `tests/test_install.sh`, `tests/test_i18n.sh`, `README.md`, `CHANGELOG.md`, `docs/MAINTENANCE.md` | 4 | Distribuição, traduções (ferramenta), documentação |
+| `bin/gnoglass`, `tests/test_cli.py` | 1 | `status --json`, `apply auto`, liga a extensão no install, `installed_version`, locale, gettext |
+| `extension/restart.js` (novo), `extension/extension.js`, `extension/prefs.js`, `extension/variants.js`, `palettes.json`, `tests/harness/restart.js` (novo), `tests/prefs.sh`, `tests/prefs/render.js` | 2 | `Restart()` por D-Bus, prefs → "Open GnoGlass", gettext, rótulos em inglês |
+| `app/*.js`, `app/io.github.luancomputacao.GnoGlass.desktop.in`, `app/icons/io.github.luancomputacao.GnoGlass.svg`, `tests/app/*` | 3 | O app e os testes dele |
+| `install.sh`, `tools/release.sh`, `tools/i18n.sh`, `po/LINGUAS`, `po/gnoglass.pot`, `po/pt_BR.po`, `tests/test_install.sh`, `tests/test_i18n.sh`, `README.md`, `CHANGELOG.md`, `docs/MAINTENANCE.md` | 4 | Distribuição, traduções (ferramenta), documentação |
 | `po/pt_BR.po`, `tests/run-cli-tests.sh`, `tests/test_cli.py`, `tests/app/*`, `tests/test_install.sh`, `.github/workflows/ci.yml` | 5 | Integração: traduções pt_BR, testes pt_BR e ponta a ponta, CI |
 | `tests/vm/app-e2e.sh` (novo), `tests/vm/README.md` | 6 | Ponta a ponta nas VMs |
 
-As tarefas 1, 2, 3 e 4 rodam **em paralelo**, cada uma numa worktree (`../glass-theme-wt/<branch>`) criada a partir do commit da Tarefa 0. Nenhuma toca arquivo de outra. A 5 começa depois do merge das quatro no `master`; a 6, depois da 5.
+As tarefas 1, 2, 3 e 4 rodam **em paralelo**, cada uma numa worktree (`../gnoglass-wt/<branch>`) criada a partir do commit da Tarefa 0. Nenhuma toca arquivo de outra. A 5 começa depois do merge das quatro no `master`; a 6, depois da 5.
 
-`dist/` não é versionado. Quem precisar do tema compilado copia do repo principal (`cp -a ../../glass-theme/dist .`) ou compila (`SASSC=/tmp/glass-venv/bin/pysassc bash tests/build.sh`).
+`dist/` não é versionado. Quem precisar do tema compilado copia do repo principal (`cp -a ../../gnoglass/dist .`) ou compila (`SASSC=/tmp/gnoglass-venv/bin/pysassc bash tests/build.sh`).
 
 ---
 
@@ -68,9 +68,9 @@ As tarefas 1, 2, 3 e 4 rodam **em paralelo**, cada uma numa worktree (`../glass-
 - Modify: `extension/metadata.json`, `tests/build.sh`, `.gitignore`
 
 **Interfaces:**
-- Produces: `VERSION` = `0.2.0`; `metadata.json` com `"version": 2`, `"version-name": "0.2.0"`, `"gettext-domain": "glass-theme"`; `.gitignore` com `.superpowers/`, `/locale/`, `extension/locale/`, `po/.labels.js`.
+- Produces: `VERSION` = `0.2.0`; `metadata.json` com `"version": 2`, `"version-name": "0.2.0"`, `"gettext-domain": "gnoglass"`; `.gitignore` com `.superpowers/`, `/locale/`, `extension/locale/`, `po/.labels.js`.
 
-- [ ] **Step 1:** `printf '0.2.0\n' > VERSION`. No `metadata.json`: `"version": 2`, `"version-name": "0.2.0"` e a chave `"gettext-domain": "glass-theme"`.
+- [ ] **Step 1:** `printf '0.2.0\n' > VERSION`. No `metadata.json`: `"version": 2`, `"version-name": "0.2.0"` e a chave `"gettext-domain": "gnoglass"`.
 - [ ] **Step 2:** no `tests/build.sh`, perto da checagem do `variants.js`, inclua:
 
 ```bash
@@ -80,30 +80,30 @@ As tarefas 1, 2, 3 e 4 rodam **em paralelo**, cada uma numa worktree (`../glass-
 ```
 
 - [ ] **Step 3:** acrescente ao `.gitignore`: `.superpowers/`, `/locale/`, `extension/locale/`, `po/.labels.js`.
-- [ ] **Step 4:** crie o venv (`python3 -m venv /tmp/glass-venv && /tmp/glass-venv/bin/pip install -q libsass`) e rode `SASSC=/tmp/glass-venv/bin/pysassc bash tests/build.sh`. Esperado: termina sem `FALHOU`/`fail`.
+- [ ] **Step 4:** crie o venv (`python3 -m venv /tmp/gnoglass-venv && /tmp/gnoglass-venv/bin/pip install -q libsass`) e rode `SASSC=/tmp/gnoglass-venv/bin/pysassc bash tests/build.sh`. Esperado: termina sem `FALHOU`/`fail`.
 - [ ] **Step 5:** commit `chore: version 0.2.0 in VERSION and metadata, gettext domain`.
 
 ---
 
 ### Task 1: CLI (`status --json`, `apply auto`, liga a extensão, versão, locale, gettext)
 
-Worktree `../glass-theme-wt/app-cli`, branch `app-cli`.
+Worktree `../gnoglass-wt/app-cli`, branch `app-cli`.
 
 **Files:**
-- Modify: `bin/glass-theme`
+- Modify: `bin/gnoglass`
 - Test: `tests/test_cli.py` (roda com `bash tests/run-cli-tests.sh`)
 
 **Interfaces:**
 - Consumes: `VERSION` (Task 0).
 - Produces (o app, o `install.sh` e os testes das tarefas 3–5 dependem disto, ao pé da letra):
-  - `glass-theme status --json` → uma linha JSON, código 0 sempre, chaves exatamente `installed` (bool), `version` (str|null), `applied` (str|null), `gtk_theme` (str|null, sem aspas), `ext_installed` (bool), `ext_enabled` (bool). `json.dumps` padrão (`"applied": null` com um espaço).
-  - `glass-theme apply auto` → aplica `macos-dark` se `color-scheme` = `'prefer-dark'` ou se `gtk-theme` contiver `dark` (sem diferenciar maiúsculas); senão, `macos-light`. Imprime `variant <id> applied (<dir>)`. Sem manifesto, código 4.
-  - `install` grava `m['installed_version']` (conteúdo de `REPO/VERSION` sem espaços, `None` se faltar), põe o UUID em `enabled-extensions` sem duplicar, tira-o de `disabled-extensions` e copia o diretório de locale para `$XDG_DATA_HOME/glass-theme/locale`.
-  - Diretório de locale de origem: `GLASS_THEME_LOCALE` (env) ou `REPO/locale`. O gettext lê dele, se existir, senão de `$XDG_DATA_HOME/glass-theme/locale`.
+  - `gnoglass status --json` → uma linha JSON, código 0 sempre, chaves exatamente `installed` (bool), `version` (str|null), `applied` (str|null), `gtk_theme` (str|null, sem aspas), `ext_installed` (bool), `ext_enabled` (bool). `json.dumps` padrão (`"applied": null` com um espaço).
+  - `gnoglass apply auto` → aplica `macos-dark` se `color-scheme` = `'prefer-dark'` ou se `gtk-theme` contiver `dark` (sem diferenciar maiúsculas); senão, `macos-light`. Imprime `variant <id> applied (<dir>)`. Sem manifesto, código 4.
+  - `install` grava `m['installed_version']` (conteúdo de `REPO/VERSION` sem espaços, `None` se faltar), põe o UUID em `enabled-extensions` sem duplicar, tira-o de `disabled-extensions` e copia o diretório de locale para `$XDG_DATA_HOME/gnoglass-cli/locale`.
+  - Diretório de locale de origem: `GNOGLASS_LOCALE` (env) ou `REPO/locale`. O gettext lê dele, se existir, senão de `$XDG_DATA_HOME/gnoglass-cli/locale`.
   - Todas as mensagens ao usuário em inglês com `_()`. A ajuda é uma constante marcada com `N_()` e impressa com `_()`.
 
 - [ ] **Step 1: testes que falham.** Acrescente ao `tests/test_cli.py`:
-  - inclua `'Glass-macOS-Light'` na tupla de variantes do `FAKE_DIST`, no `setUp` (hoje `('Glass-Latte', 'Glass-macOS-Dark')`);
+  - inclua `'GnoGlass-macOS-Light'` na tupla de variantes do `FAKE_DIST`, no `setUp` (hoje `('GnoGlass-Latte', 'GnoGlass-macOS-Dark')`);
   - inclua os métodos abaixo na classe `CliTest`.
 
 ```python
@@ -121,11 +121,11 @@ Worktree `../glass-theme-wt/app-cli`, branch `app-cli`.
         run('apply', 'macos-dark')
         s = self.status_json()
         self.assertEqual(s, {'installed': True, 'version': (REPO / 'VERSION').read_text().strip(), 'applied': 'macos-dark',
-                             'gtk_theme': 'Glass-macOS-Dark', 'ext_installed': True, 'ext_enabled': True})
+                             'gtk_theme': 'GnoGlass-macOS-Dark', 'ext_installed': True, 'ext_enabled': True})
 
     def test_status_json_corrupt_manifest(self):
         run('install')
-        (Path(ENV['XDG_STATE_HOME']) / 'glass-theme' / 'manifest.json').write_text('{nope')
+        (Path(ENV['XDG_STATE_HOME']) / 'gnoglass' / 'manifest.json').write_text('{nope')
         r = run('status', '--json')
         self.assertEqual(r.returncode, 0)
         self.assertFalse(json.loads(r.stdout)['installed'])
@@ -133,7 +133,7 @@ Worktree `../glass-theme-wt/app-cli`, branch `app-cli`.
 
     def test_install_records_version_also_on_reinstall(self):
         run('install')
-        manifest = Path(ENV['XDG_STATE_HOME']) / 'glass-theme' / 'manifest.json'
+        manifest = Path(ENV['XDG_STATE_HOME']) / 'gnoglass' / 'manifest.json'
         m = json.loads(manifest.read_text())
         m['installed_version'] = '0.0.1'
         manifest.write_text(json.dumps(m))
@@ -179,11 +179,11 @@ Worktree `../glass-theme-wt/app-cli`, branch `app-cli`.
     def test_install_copies_locale(self):
         src = Path(ROOT) / 'locale-src'
         (src / 'xx' / 'LC_MESSAGES').mkdir(parents=True, exist_ok=True)
-        (src / 'xx' / 'LC_MESSAGES' / 'glass-theme.mo').write_bytes(b'fake')
-        run('install', GLASS_THEME_LOCALE=str(src))
-        self.assertTrue((Path(ENV['XDG_DATA_HOME']) / 'glass-theme' / 'locale' / 'xx' / 'LC_MESSAGES' / 'glass-theme.mo').is_file())
-        run('uninstall', GLASS_THEME_LOCALE=str(src))
-        self.assertFalse((Path(ENV['XDG_DATA_HOME']) / 'glass-theme' / 'locale').exists())
+        (src / 'xx' / 'LC_MESSAGES' / 'gnoglass.mo').write_bytes(b'fake')
+        run('install', GNOGLASS_LOCALE=str(src))
+        self.assertTrue((Path(ENV['XDG_DATA_HOME']) / 'gnoglass-cli' / 'locale' / 'xx' / 'LC_MESSAGES' / 'gnoglass.mo').is_file())
+        run('uninstall', GNOGLASS_LOCALE=str(src))
+        self.assertFalse((Path(ENV['XDG_DATA_HOME']) / 'gnoglass-cli' / 'locale').exists())
 
     def test_messages_are_english_source(self):
         r = run('apply', 'nope', check=False)
@@ -192,21 +192,21 @@ Worktree `../glass-theme-wt/app-cli`, branch `app-cli`.
 ```
 
 - [ ] **Step 2:** `bash tests/run-cli-tests.sh`. Esperado: os testes novos FALHAM (`status --json` vira erro de uso; `auto` é variante desconhecida; e assim por diante). Os antigos passam.
-- [ ] **Step 3: gettext.** No topo do `bin/glass-theme`, depois de `REPO`:
+- [ ] **Step 3: gettext.** No topo do `bin/gnoglass`, depois de `REPO`:
 
 ```python
 import gettext
-LOCALE_SRC = Path(os.environ.get('GLASS_THEME_LOCALE') or REPO / 'locale')
+LOCALE_SRC = Path(os.environ.get('GNOGLASS_LOCALE') or REPO / 'locale')
 
 
 def _localedir():
     if LOCALE_SRC.is_dir():
         return str(LOCALE_SRC)
     data = Path(os.environ.get('XDG_DATA_HOME') or Path(os.environ.get('HOME') or Path.home()) / '.local' / 'share')
-    return str(data / 'glass-theme' / 'locale')
+    return str(data / 'gnoglass-cli' / 'locale')
 
 
-_ = gettext.translation('glass-theme', _localedir(), fallback=True).gettext
+_ = gettext.translation('gnoglass', _localedir(), fallback=True).gettext
 
 
 def N_(s):
@@ -217,7 +217,7 @@ def N_(s):
 - [ ] **Step 4: mensagens em inglês.** Troque **todas** as mensagens ao usuário (`print`, `Fail(...)`, avisos no stderr) por `_()` em inglês. Exemplos fixos, que os testes e a Task 5 usam:
   - `variante desconhecida: …` → `_('unknown variant: {vid}. Options: {opts}').format(...)`;
   - `variante {vid} aplicada ({dir})` → `_('variant {vid} applied ({dir})').format(...)`;
-  - `tema não instalado: rode "glass-theme install" primeiro` → `_('theme not installed: run "glass-theme install" first')`.
+  - `tema não instalado: rode "gnoglass install" primeiro` → `_('theme not installed: run "gnoglass install" first')`.
 
   Atualize os `assertIn`/`assertRegex` existentes que conferem texto em português. **Não** mude nenhum código de saída.
 - [ ] **Step 5: `status --json`.** Use a forma abaixo e aceite `argv == ['status', '--json']` no `main()` (sem a trava, como o `status`):
@@ -271,14 +271,14 @@ def enable_extension():
 
   A falta de manifesto continua dando 4. Garanta isso com a ordem certa: sem manifesto, `auto` não pode cair no "variante desconhecida" (3).
 - [ ] **Step 8:** `bash tests/run-cli-tests.sh`. Esperado: tudo passa, inclusive os testes antigos.
-- [ ] **Step 9:** confira à mão o `--help` (`bin/glass-theme --help`: inglês, mesmo conteúdo) e o `status --json` numa saída real isolada (já coberta pelo teste).
+- [ ] **Step 9:** confira à mão o `--help` (`bin/gnoglass --help`: inglês, mesmo conteúdo) e o `status --json` numa saída real isolada (já coberta pelo teste).
 - [ ] **Step 10:** commit `feat(cli): status --json, apply auto, enable the extension on install, English source strings with gettext`.
 
 ---
 
-### Task 2: Extensão (`Restart()` por D-Bus, prefs "Open Glass", gettext, rótulos em inglês)
+### Task 2: Extensão (`Restart()` por D-Bus, prefs "Open GnoGlass", gettext, rótulos em inglês)
 
-Worktree `../glass-theme-wt/app-ext`, branch `app-ext`.
+Worktree `../gnoglass-wt/app-ext`, branch `app-ext`.
 
 **Files:**
 - Create: `extension/restart.js`, `tests/harness/restart.js`
@@ -290,7 +290,7 @@ Worktree `../glass-theme-wt/app-ext`, branch `app-ext`.
 - Produces:
   - o objeto D-Bus dos Global Constraints;
   - `Restart()`: no X11 responde vazio e reinicia; fora do X11, erro `org.freedesktop.DBus.Error.NotSupported`;
-  - `prefs.js` com o botão de nome `open-glass` (app instalado) ou o link de nome `repo-link` (sem o app);
+  - `prefs.js` com o botão de nome `open-gnoglass` (app instalado) ou o link de nome `repo-link` (sem o app);
   - rótulos em inglês da spec §7.4 no `palettes.json` e no `variants.js`.
 
 - [ ] **Step 1: harness que falha.** Crie `tests/harness/restart.js` no padrão dos outros harnesses (anexado ao `extension.js` da cópia de teste; enxerga `_extension`, `GLib`, `log`). Confira em `tests/nested.sh` e em `tests/harness/shell.js` como `_testHarness` é chamado e como `GGC-CHECK`/`GGC-DONE` são lidos.
@@ -299,12 +299,12 @@ Worktree `../glass-theme-wt/app-ext`, branch `app-ext`.
 // Harness de tests/nested.sh: o objeto D-Bus do Restart() aparece no enable(), responde NotSupported
 // no Wayland (o Shell de teste é --headless --wayland) e some no disable().
 function _testHarness() {
-    if (!GLib.getenv('GLASS_THEME_ISOLATED')) {
+    if (!GLib.getenv('GNOGLASS_ISOLATED')) {
         log('GGC-CHECK FALHOU: fora do ambiente isolado de tests/nested.sh');
         return;
     }
     const {Gio} = imports.gi;
-    const PATH = '/io/github/luancomputacao/Glass', IFACE = 'io.github.luancomputacao.Glass';
+    const PATH = '/io/github/luancomputacao/GnoGlass', IFACE = 'io.github.luancomputacao.GnoGlass';
     const failures = [];
     const check = (ok, what) => { if (!ok) { failures.push(what); log(`GGC-CHECK problema: ${what}`); } };
     // Assíncrono: o próprio Shell responde pelo barramento; uma chamada síncrona travaria o loop.
@@ -339,12 +339,12 @@ function _testHarness() {
 /* exported RestartService */
 const {Gio, GLib, Meta} = imports.gi;
 const Config = imports.misc.config;
-const _ = imports.gettext.domain('glass-theme').gettext;
+const _ = imports.gettext.domain('gnoglass').gettext;
 
-const OBJECT_PATH = '/io/github/luancomputacao/Glass';
-const IFACE_XML = '<node><interface name="io.github.luancomputacao.Glass"><method name="Restart"/></interface></node>';
+const OBJECT_PATH = '/io/github/luancomputacao/GnoGlass';
+const IFACE_XML = '<node><interface name="io.github.luancomputacao.GnoGlass"><method name="Restart"/></interface></node>';
 
-// Restart() para o app Glass: o Alt+F2 r sem teclado. Só no X11; no Wayland o Shell não reinicia.
+// Restart() para o app GnoGlass: o Alt+F2 r sem teclado. Só no X11; no Wayland o Shell não reinicia.
 var RestartService = class {
     export() {
         this._impl = Gio.DBusExportedObject.wrapJSObject(IFACE_XML, this);
@@ -381,45 +381,45 @@ var RestartService = class {
   - No **início** de `_enable()`, antes de qualquer retorno antecipado: `this._restart = new RestartService(); this._restart.export();`.
   - No `disable()`: `this._restart?.unexport(); this._restart = null;`.
   - Inicialize `this._restart = null` no construtor.
-  - gettext: `const _ = imports.gettext.domain('glass-theme').gettext;` no topo e `ExtensionUtils.initTranslations('glass-theme');` no `init()`.
+  - gettext: `const _ = imports.gettext.domain('gnoglass').gettext;` no topo e `ExtensionUtils.initTranslations('gnoglass');` no `init()`.
   - Mensagens em inglês:
-    - `'Tema não instalado. Rode: glass-theme install'` → `_('Glass is not installed. Open the Glass app or run the install command again.')`;
-    - `` `glass-theme apply passou de ${WATCHDOG_SECONDS}s; seguindo sem esperar` `` → `_('glass-theme apply took more than %s s; moving on without waiting').replace('%s', WATCHDOG_SECONDS)`;
-    - `'glass-theme apply falhou'` → `_('glass-theme apply failed')`;
-    - `` `Não consegui rodar glass-theme: ${e.message}` `` → `_('Could not run glass-theme: %s').replace('%s', e.message)`.
+    - `'Tema não instalado. Rode: gnoglass install'` → `_('GnoGlass is not installed. Open the GnoGlass app or run the install command again.')`;
+    - `` `gnoglass apply passou de ${WATCHDOG_SECONDS}s; seguindo sem esperar` `` → `_('gnoglass apply took more than %s s; moving on without waiting').replace('%s', WATCHDOG_SECONDS)`;
+    - `'gnoglass apply falhou'` → `_('gnoglass apply failed')`;
+    - `` `Não consegui rodar gnoglass: ${e.message}` `` → `_('Could not run gnoglass: %s').replace('%s', e.message)`.
   - Procure nos harnesses e testes (`rg -n "Tema não instalado|apply falhou|Não consegui" tests`) e atualize o que conferir esses textos.
-- [ ] **Step 5:** `bash tests/nested.sh tests/harness/restart.js`. Esperado: `GGC-CHECK ok`, zero `JS ERROR` da glass-theme.
+- [ ] **Step 5:** `bash tests/nested.sh tests/harness/restart.js`. Esperado: `GGC-CHECK ok`, zero `JS ERROR` da gnoglass.
 - [ ] **Step 6: `prefs.js` (substitua o arquivo inteiro).**
 
 ```js
 /* exported init, buildPrefsWidget */
 const {Gio, Gtk} = imports.gi;
 const ExtensionUtils = imports.misc.extensionUtils;
-const _ = imports.gettext.domain('glass-theme').gettext;
+const _ = imports.gettext.domain('gnoglass').gettext;
 
-const APP_DESKTOP = 'io.github.luancomputacao.Glass.desktop';
-const REPO_URL = 'https://github.com/LuanComputacao/glass-theme';
+const APP_DESKTOP = 'io.github.luancomputacao.GnoGlass.desktop';
+const REPO_URL = 'https://github.com/LuanComputacao/gnoglass';
 
 function init() {
-    ExtensionUtils.initTranslations('glass-theme');
+    ExtensionUtils.initTranslations('gnoglass');
 }
 
-// Os ajustes moram no app Glass; aqui só o atalho para ele.
+// Os ajustes moram no app GnoGlass; aqui só o atalho para ele.
 function buildPrefsWidget() {
     const root = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, spacing: 14,
         margin_top: 20, margin_bottom: 24, margin_start: 24, margin_end: 24});
-    const title = new Gtk.Label({label: 'Glass Theme', halign: Gtk.Align.START});
+    const title = new Gtk.Label({label: 'GnoGlass', halign: Gtk.Align.START});
     title.add_css_class('title-2');
     root.append(title);
     const app = Gio.DesktopAppInfo.new(APP_DESKTOP);
     if (app) {
-        root.append(new Gtk.Label({label: _('All Glass settings live in the Glass app.'), halign: Gtk.Align.START, wrap: true}));
-        const button = new Gtk.Button({label: _('Open Glass'), halign: Gtk.Align.START, name: 'open-glass'});
+        root.append(new Gtk.Label({label: _('All GnoGlass settings live in the GnoGlass app.'), halign: Gtk.Align.START, wrap: true}));
+        const button = new Gtk.Button({label: _('Open GnoGlass'), halign: Gtk.Align.START, name: 'open-gnoglass'});
         button.add_css_class('suggested-action');
         button.connect('clicked', () => app.launch([], null));
         root.append(button);
     } else {
-        root.append(new Gtk.Label({label: _('Install the Glass app with the command in the README:'),
+        root.append(new Gtk.Label({label: _('Install the GnoGlass app with the command in the README:'),
             halign: Gtk.Align.START, wrap: true}));
         root.append(new Gtk.LinkButton({uri: REPO_URL, label: REPO_URL, halign: Gtk.Align.START, name: 'repo-link'}));
     }
@@ -429,25 +429,25 @@ function buildPrefsWidget() {
 
 - [ ] **Step 7: `tests/prefs.sh` e `tests/prefs/render.js`.**
   - Reescreva as conferências para o prefs novo, em duas rodadas:
-    - **"com app":** grave um `.desktop` mínimo em `$WORK/data/applications/io.github.luancomputacao.Glass.desktop` (`[Desktop Entry]`, `Type=Application`, `Name=Glass`, `Exec=true`);
+    - **"com app":** grave um `.desktop` mínimo em `$WORK/data/applications/io.github.luancomputacao.GnoGlass.desktop` (`[Desktop Entry]`, `Type=Application`, `Name=GnoGlass`, `Exec=true`);
     - **"sem app":** sem esse arquivo.
-  - O `render.js` imprime `botão Open Glass: sim|não` e `link do repo: sim|não`, procurando widgets pelos nomes `open-glass` e `repo-link`.
+  - O `render.js` imprime `botão Open GnoGlass: sim|não` e `link do repo: sim|não`, procurando widgets pelos nomes `open-gnoglass` e `repo-link`.
   - O `prefs.sh` exige `sim/não` na rodada com app, `não/sim` na rodada sem app e `PREFS-CHECK ok`.
   - Tire as conferências antigas (switches, dropdown, User Themes, nota do Pop), que mudaram para o app (Task 3).
   - Mantenha `xvfb-run`, `GSETTINGS_BACKEND=memory`, `XDG_DATA_HOME=$WORK/data` e as capturas `.png`.
 - [ ] **Step 8:** `bash tests/prefs.sh`. Esperado: `PREFS-CHECK ok`.
-- [ ] **Step 9: rótulos.** Troque o `label` de cada variante no `palettes.json` e no `extension/variants.js` pela tabela da spec §7.4 (ids e `dir` intactos). Rode `SASSC=/tmp/glass-venv/bin/pysassc bash tests/build.sh` e `python3 tests/test_palette.py`. Esperado: ambos ok.
+- [ ] **Step 9: rótulos.** Troque o `label` de cada variante no `palettes.json` e no `extension/variants.js` pela tabela da spec §7.4 (ids e `dir` intactos). Rode `SASSC=/tmp/gnoglass-venv/bin/pysassc bash tests/build.sh` e `python3 tests/test_palette.py`. Esperado: ambos ok.
 - [ ] **Step 10: regressão.** `bash tests/nested.sh tests/harness/shell.js`, `… glass.js` e `… corners.js`. Esperado: `GGC-CHECK ok` em cada um.
-- [ ] **Step 11:** commit `feat(extension): Restart() over D-Bus, prefs open the Glass app, gettext and English labels`.
+- [ ] **Step 11:** commit `feat(extension): Restart() over D-Bus, prefs open the GnoGlass app, gettext and English labels`.
 
 ---
 
-### Task 3: O app Glass
+### Task 3: O app GnoGlass
 
-Worktree `../glass-theme-wt/app-ui`, branch `app-ui`.
+Worktree `../gnoglass-wt/app-ui`, branch `app-ui`.
 
 **Files:**
-- Create: `app/main.js`, `app/window.js`, `app/state.js`, `app/preview.js`, `app/cli.js`, `app/shell.js`, `app/io.github.luancomputacao.Glass.desktop.in`, `app/icons/io.github.luancomputacao.Glass.svg`
+- Create: `app/main.js`, `app/window.js`, `app/state.js`, `app/preview.js`, `app/cli.js`, `app/shell.js`, `app/io.github.luancomputacao.GnoGlass.desktop.in`, `app/icons/io.github.luancomputacao.GnoGlass.svg`
 - Test (create): `tests/app/run.sh`, `tests/app/state.test.js`, `tests/app/cli.test.js`, `tests/app/preview.test.js`, `tests/app/fake-cli.sh`, `tests/app/fake-shell.js`, `tests/app/ui-smoke.js`
 
 **Interfaces:**
@@ -456,7 +456,7 @@ Worktree `../glass-theme-wt/app-ui`, branch `app-ui`.
   - o `Restart()` (Task 2);
   - `APP_ROOT/install.sh --remove` (Task 4);
   - `palettes.json` (campos `id`, `dir`, `label`, `mode`, `base`, `mantle`, `crust`, `text`, `subtext`, `accent`, `onAccent`);
-  - o schema `org.gnome.shell.extensions.glass-theme` (chaves `variant`, `round-windows`, `corner-radius`, `clock-right`, `panel-blur`, `liquid-glass`, `liquid-animations`).
+  - o schema `org.gnome.shell.extensions.gnoglass` (chaves `variant`, `round-windows`, `corner-radius`, `clock-right`, `panel-blur`, `liquid-glass`, `liquid-animations`).
 
   O app roda isolado nos testes com CLI e Shell falsos, sem precisar das tarefas 1, 2 e 4.
 - Produces:
@@ -471,7 +471,7 @@ Worktree `../glass-theme-wt/app-ui`, branch `app-ui`.
     - `restartShell() → Promise<void>` (rejeita com `Error(message)`);
     - `logout() → Promise<void>`;
     - `userThemesActive() → boolean`;
-    - `popCosmicPresent() → boolean`, portado de `extension/prefs.js` (`GLASS_THEME_SYSTEM_EXT_DIR`);
+    - `popCosmicPresent() → boolean`, portado de `extension/prefs.js` (`GNOGLASS_SYSTEM_EXT_DIR`);
     - `sessionType() → string`.
   - `app/preview.js`:
     - `export const TRAFFIC = {close: '#ff5f57', min: '#febc2e', max: '#28c840'}`;
@@ -481,8 +481,8 @@ Worktree `../glass-theme-wt/app-ui`, branch `app-ui`.
     - `createCard(variant, {onClicked}) → Gtk.Button`.
   - `app/window.js`:
     - `export function makePaths(appRoot) → {appRoot, cli, installSh, palettes, version, locale, manifest, extDir}`;
-    - `export const GlassWindow` (subclasse de `Adw.ApplicationWindow`; construtor `{application, paths}`), com os métodos `refresh() → Promise`, `applyVariant(id) → Promise`, `confirmUninstall() → Promise`.
-  - Overrides só para testes, lidos em `makePaths`: `GLASS_CLI`, `GLASS_INSTALL_SH`, `GLASS_LOCALE_DIR`.
+    - `export const GnoGlassWindow` (subclasse de `Adw.ApplicationWindow`; construtor `{application, paths}`), com os métodos `refresh() → Promise`, `applyVariant(id) → Promise`, `confirmUninstall() → Promise`.
+  - Overrides só para testes, lidos em `makePaths`: `GNOGLASS_CLI`, `GNOGLASS_INSTALL_SH`, `GNOGLASS_LOCALE_DIR`.
   - **Nomes de widget (os testes da Task 5 também usam):**
     - páginas do `Gtk.Stack`: `page-panel`, `page-install`, `page-error`, `page-removed`;
     - cartões: `card-<id>`; marca de aplicada: `check-<id>`;
@@ -498,7 +498,7 @@ Worktree `../glass-theme-wt/app-ui`, branch `app-ui`.
 import System from 'system';
 import {decide} from '../../app/state.js';
 
-const status = {installed: true, version: '0.2.0', applied: 'macos-dark', gtk_theme: 'Glass-macOS-Dark', ext_installed: true, ext_enabled: true};
+const status = {installed: true, version: '0.2.0', applied: 'macos-dark', gtk_theme: 'GnoGlass-macOS-Dark', ext_installed: true, ext_enabled: true};
 const base = {status, extInfo: {state: 1, version: 2}, diskExtVersion: 2, session: 'x11', appVersion: '0.2.0', userThemes: false};
 const cases = [
     // nome, mudanças, página, avisos, canRestart
@@ -579,9 +579,9 @@ export function decide({status, extInfo, diskExtVersion, session, appVersion, us
   - `messageFor` dá, para cada código:
     - 2 → `A required tool is missing`;
     - 3 → `This variant is not installed`;
-    - 4 → `Glass is not installed`;
+    - 4 → `GnoGlass is not installed`;
     - 5 → `Removed, but some settings could not be restored`;
-    - 6 → `Another glass-theme is running; try again in a moment`;
+    - 6 → `Another gnoglass is running; try again in a moment`;
     - 1 e 99 → `Something went wrong`.
 
   Imprime `CLI-TEST ok`.
@@ -592,14 +592,14 @@ export function decide({status, extInfo, diskExtVersion, session, appVersion, us
 import Gio from 'gi://Gio';
 import Gettext from 'gettext';
 
-const _ = Gettext.domain('glass-theme').gettext;
+const _ = Gettext.domain('gnoglass').gettext;
 const N_ = s => s;
 const MESSAGES = {
     2: N_('A required tool is missing'),
     3: N_('This variant is not installed'),
-    4: N_('Glass is not installed'),
+    4: N_('GnoGlass is not installed'),
     5: N_('Removed, but some settings could not be restored'),
-    6: N_('Another glass-theme is running; try again in a moment'),
+    6: N_('Another gnoglass is running; try again in a moment'),
 };
 
 export function messageFor(code) {
@@ -631,7 +631,7 @@ export function runCli(cmd, args) {
   `tests/app/preview.test.js`:
   - para cada variante do `palettes.json`, confere que `cardColors(v)` mapeia `base→base`, `crust→border`, `mantle→header`, `text`, `subtext`, `accent` e `onAccent`;
   - `hexToRgb('#ff8000')` ≈ `[1, 0.502, 0]`;
-  - desenha cada variante num `Cairo.ImageSurface(ARGB32, 150, 100)`, grava `$GLASS_TEST_OUT/card-<id>.png` (se a variável existir; senão, num tmp), relê com `GdkPixbuf` e confere os pixels:
+  - desenha cada variante num `Cairo.ImageSurface(ARGB32, 150, 100)`, grava `$GNOGLASS_TEST_OUT/card-<id>.png` (se a variável existir; senão, num tmp), relê com `GdkPixbuf` e confere os pixels:
     - (75, 15) = `mantle`;
     - (120, 85) = `base`;
     - (44, 71) = `onAccent`;
@@ -668,21 +668,21 @@ export function makePaths(appRoot) {
     const state = GLib.getenv('XDG_STATE_HOME') || GLib.build_filenamev([GLib.get_home_dir(), '.local', 'state']);
     return {
         appRoot,
-        cli: GLib.getenv('GLASS_CLI') || `${appRoot}/bin/glass-theme`,
-        installSh: GLib.getenv('GLASS_INSTALL_SH') || `${appRoot}/install.sh`,
+        cli: GLib.getenv('GNOGLASS_CLI') || `${appRoot}/bin/gnoglass`,
+        installSh: GLib.getenv('GNOGLASS_INSTALL_SH') || `${appRoot}/install.sh`,
         palettes: `${appRoot}/palettes.json`,
         version: `${appRoot}/VERSION`,
-        locale: GLib.getenv('GLASS_LOCALE_DIR') || `${appRoot}/locale`,
-        manifest: `${state}/glass-theme/manifest.json`,
-        extDir: GLib.build_filenamev([GLib.get_user_data_dir(), 'gnome-shell', 'extensions', 'glass-theme@luancomputacao']),
+        locale: GLib.getenv('GNOGLASS_LOCALE_DIR') || `${appRoot}/locale`,
+        manifest: `${state}/gnoglass/manifest.json`,
+        extDir: GLib.build_filenamev([GLib.get_user_data_dir(), 'gnome-shell', 'extensions', 'gnoglass@luancomputacao']),
     };
 }
 ```
 
-  `GlassWindow` (siga a spec §5.2, §5.4 e §5.5):
+  `GnoGlassWindow` (siga a spec §5.2, §5.4 e §5.5):
   - **Janela:**
-    - `Adw.ApplicationWindow` de 640×760, título "Glass";
-    - `Adw.HeaderBar` com um `Gtk.MenuButton` (`open-menu-symbolic`) com "About Glass" (`Gtk.AboutDialog`: `program_name` Glass, `version` do `VERSION`, `license_type` MIT, `website` do repo, créditos "WhiteSur", "Catppuccin") e um `Gtk.Spinner` visível durante as ações;
+    - `Adw.ApplicationWindow` de 640×760, título "GnoGlass";
+    - `Adw.HeaderBar` com um `Gtk.MenuButton` (`open-menu-symbolic`) com "About GnoGlass" (`Gtk.AboutDialog`: `program_name` GnoGlass, `version` do `VERSION`, `license_type` MIT, `website` do repo, créditos "WhiteSur", "Catppuccin") e um `Gtk.Spinner` visível durante as ações;
     - `Adw.ToastOverlay` envolvendo um `Gtk.Stack` com as 4 páginas.
   - **Configurações:**
     - se `${extDir}/schemas/gschemas.compiled` existir: `Gio.SettingsSchemaSource.new_from_directory(dir, Gio.SettingsSchemaSource.get_default(), false)`;
@@ -699,20 +699,20 @@ export function makePaths(appRoot) {
     | Aviso | Texto | Botão |
     | :--- | :--- | :--- |
     | `no-shell` | `Could not talk to GNOME Shell. Variants still apply; the extension status is unknown.` | — |
-    | `activate`, x11 | `One more step: press Alt+F2, type r and press Enter to turn on the Glass extension.` | — |
-    | `activate`, wayland | `One more step: log out and back in to turn on the Glass extension.` | `Log Out` |
-    | `ext-error` | `The Glass extension failed: %s` | — |
-    | `ext-disabled` | `The Glass extension is turned off.` | `Turn On` (`enableExtension`) |
+    | `activate`, x11 | `One more step: press Alt+F2, type r and press Enter to turn on the GnoGlass extension.` | — |
+    | `activate`, wayland | `One more step: log out and back in to turn on the GnoGlass extension.` | `Log Out` |
+    | `ext-error` | `The GnoGlass extension failed: %s` | — |
+    | `ext-disabled` | `The GnoGlass extension is turned off.` | `Turn On` (`enableExtension`) |
     | `restart`, x11 | `A new version of the extension is installed. Restart GNOME Shell to load it.` | `Restart` |
     | `restart`, wayland | `A new version of the extension is installed. Log out and back in to load it.` | `Log Out` |
-    | `update` | `Glass %s is ready to install.` | `Update` (`install` e `refresh`) |
+    | `update` | `GnoGlass %s is ready to install.` | `Update` (`install` e `refresh`) |
     | `user-themes` | `The User Themes extension also changes the Shell theme; turn one of them off.` | — |
 
   - **System:**
     - row "Restart GNOME Shell":
       - no x11: `button-restart` "Restart", sensível só com `canRestart`. Sem `canRestart`, o subtítulo é `Turn on the extension first (Alt+F2, r, Enter).`;
       - fora do x11: `button-logout` "Log Out" e o subtítulo `On Wayland, log out and back in instead.`;
-    - row "Uninstall Glass": `button-uninstall`, classe `destructive-action`.
+    - row "Uninstall GnoGlass": `button-uninstall`, classe `destructive-action`.
   - **`refresh()`:**
     1. `runCli(paths.cli, ['status', '--json'])`; o JSON é lido com `JSON.parse`, e um erro dá `status = null` e guarda o `stderr`;
     2. `getExtensionInfo(UUID)`;
@@ -721,11 +721,11 @@ export function makePaths(appRoot) {
     5. `decide(...)`, depois troca de página, refaz os avisos e marca `check-<id>` pelo `status.applied`.
   - **Atualização ao vivo:** no `constructor`, um `Gio.FileMonitor` no `paths.manifest` e o `watchExtension(UUID, ...)` chamam `refresh()`; os dois são cancelados no `close-request`.
   - **`applyVariant(id)`:** `busy` → `runCli(cli, ['apply', id])`. Com código ≠ 0, toast `messageFor(code)`, cujo botão "Details" abre um `Gtk.MessageDialog` com o `stderr`. Depois, `refresh()`.
-  - **`page-install`:** `Adw.StatusPage` "Glass is not installed", com o botão `button-install`. Ele roda `install`; se depois o `status` disser `applied: null`, roda `apply auto`; no fim, `refresh()`.
-  - **`page-error`:** `Adw.StatusPage` "Could not read the Glass status", com a descrição = `stderr` e o botão `button-retry` → `refresh()`.
+  - **`page-install`:** `Adw.StatusPage` "GnoGlass is not installed", com o botão `button-install`. Ele roda `install`; se depois o `status` disser `applied: null`, roda `apply auto`; no fim, `refresh()`.
+  - **`page-error`:** `Adw.StatusPage` "Could not read the GnoGlass status", com a descrição = `stderr` e o botão `button-retry` → `refresh()`.
   - **Desinstalar:**
     - o `button-uninstall` abre um `Gtk.MessageDialog` modal (`name` `dialog-uninstall`), com o texto da spec §5.4 e os botões "Cancel" e "Uninstall" (`destructive-action`);
-    - "Uninstall" chama `confirmUninstall()`: `runCli(cli, ['uninstall'])`. Com 0 ou 5, roda `runCli('sh', [paths.installSh, '--remove'])` e mostra `page-removed` ("Glass was removed. Your previous theme is back.", mais o `stderr` quando o código for 5, e o botão `button-close` → `application.quit()`). Com outro código, toast de erro.
+    - "Uninstall" chama `confirmUninstall()`: `runCli(cli, ['uninstall'])`. Com 0 ou 5, roda `runCli('sh', [paths.installSh, '--remove'])` e mostra `page-removed` ("GnoGlass was removed. Your previous theme is back.", mais o `stderr` quando o código for 5, e o botão `button-close` → `application.quit()`). Com outro código, toast de erro.
 
   `app/main.js`:
 
@@ -735,17 +735,17 @@ import Gtk from 'gi://Gtk?version=4.0';
 import Adw from 'gi://Adw?version=1';
 import Gettext from 'gettext';
 import System from 'system';
-import {GlassWindow, makePaths} from './window.js';
+import {GnoGlassWindow, makePaths} from './window.js';
 
 const appRoot = GLib.path_get_dirname(GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]));
 const paths = makePaths(appRoot);
-Gettext.bindtextdomain('glass-theme', paths.locale);
-Gettext.textdomain('glass-theme');
-GLib.set_prgname('io.github.luancomputacao.Glass'); // WM_CLASS = id do .desktop: o Shell associa a janela ao atalho
-GLib.set_application_name('Glass');
+Gettext.bindtextdomain('gnoglass', paths.locale);
+Gettext.textdomain('gnoglass');
+GLib.set_prgname('io.github.luancomputacao.GnoGlass'); // WM_CLASS = id do .desktop: o Shell associa a janela ao atalho
+GLib.set_application_name('GnoGlass');
 
-const app = new Adw.Application({application_id: 'io.github.luancomputacao.Glass'});
-app.connect('activate', () => (app.active_window ?? new GlassWindow({application: app, paths})).present());
+const app = new Adw.Application({application_id: 'io.github.luancomputacao.GnoGlass'});
+app.connect('activate', () => (app.active_window ?? new GnoGlassWindow({application: app, paths})).present());
 System.exit(app.run([System.programInvocationName, ...ARGV]));
 ```
 
@@ -755,15 +755,15 @@ System.exit(app.run([System.programInvocationName, ...ARGV]));
 ```ini
 [Desktop Entry]
 Type=Application
-Name=Glass
-Comment=Install and configure the Glass theme
-Comment[pt_BR]=Instale e configure o tema Glass
+Name=GnoGlass
+Comment=Install and configure the GnoGlass theme
+Comment[pt_BR]=Instale e configure o tema GnoGlass
 Exec=gjs -m "@APP_ROOT@/app/main.js"
-Icon=io.github.luancomputacao.Glass
+Icon=io.github.luancomputacao.GnoGlass
 Terminal=false
 Categories=Settings;DesktopSettings;GTK;GNOME;
-Keywords=theme;glass;macos;catppuccin;
-Keywords[pt_BR]=tema;glass;macos;catppuccin;
+Keywords=theme;gnoglass;macos;catppuccin;
+Keywords[pt_BR]=tema;gnoglass;macos;catppuccin;
 StartupNotify=true
 ```
 
@@ -784,16 +784,16 @@ esac
 exit "$(cat "$FAKE_DIR/code.$1" 2>/dev/null || echo 0)"
 ```
 
-  O `GLASS_INSTALL_SH` aponta para outro script falso, que grava `remove $*` em `$FAKE_DIR/calls.log`.
+  O `GNOGLASS_INSTALL_SH` aponta para outro script falso, que grava `remove $*` em `$FAKE_DIR/calls.log`.
 
   `tests/app/fake-shell.js` (`gjs -m`):
   - é dono de `org.gnome.Shell` e de `org.gnome.SessionManager` no barramento de teste (`Gio.bus_own_name`);
-  - exporta `/org/gnome/Shell` (`org.gnome.Shell.Extensions`: `GetExtensionInfo(s)→a{sv}` a partir de `FAKE_EXT_INFO` em JSON, números como `d` e strings como `s`; `EnableExtension(s)→b`), `/io/github/luancomputacao/Glass` (`Restart()`) e `/org/gnome/SessionManager` (`Logout(u)`);
+  - exporta `/org/gnome/Shell` (`org.gnome.Shell.Extensions`: `GetExtensionInfo(s)→a{sv}` a partir de `FAKE_EXT_INFO` em JSON, números como `d` e strings como `s`; `EnableExtension(s)→b`), `/io/github/luancomputacao/GnoGlass` (`Restart()`) e `/org/gnome/SessionManager` (`Logout(u)`);
   - grava cada chamada em `$FAKE_DIR/shell-calls.log`;
   - roda até ser morto.
 
   `tests/app/ui-smoke.js` (`gjs -m`, um cenário por processo, escolhido por `SCENARIO`):
-  1. cria `Adw.Application` (id de teste `io.github.luancomputacao.Glass.Test`) e um `GlassWindow` com `makePaths(<raiz do repo>)`;
+  1. cria `Adw.Application` (id de teste `io.github.luancomputacao.GnoGlass.Test`) e um `GnoGlassWindow` com `makePaths(<raiz do repo>)`;
   2. espera o `refresh()`;
   3. procura widgets pelo `name`, descendo a árvore (`get_first_child`/`get_next_sibling`);
   4. confere o cenário, grava a captura `$OUT/<cenário>.png` (como `tests/prefs/render.js`: `Gtk.WidgetPaintable` → `Gtk.Snapshot` → `get_renderer().render_texture` → `save_to_png`);
@@ -801,10 +801,10 @@ exit "$(cat "$FAKE_DIR/code.$1" 2>/dev/null || echo 0)"
 
   | Cenário | Preparação | Confere |
   | :--- | :--- | :--- |
-  | `panel-ok` | status instalado 0.2.0, `applied` `macos-dark`; `FAKE_EXT_INFO={"state":1,"version":2}`; `metadata.json` falso com `"version": 2` em `$XDG_DATA_HOME/gnome-shell/extensions/glass-theme@luancomputacao/`; x11 | página `page-panel`; nenhum `notice-*`; 10 `card-*`; só `check-macos-dark` visível; clicar `card-latte` grava `apply latte` em `calls.log`; desligar `switch-panel-blur` deixa `panel-blur` = false no GSettings; desligar `switch-round-windows` deixa `spin-corner-radius` insensível; `button-restart` sensível, e clicar nele grava `Restart` em `shell-calls.log` |
+  | `panel-ok` | status instalado 0.2.0, `applied` `macos-dark`; `FAKE_EXT_INFO={"state":1,"version":2}`; `metadata.json` falso com `"version": 2` em `$XDG_DATA_HOME/gnome-shell/extensions/gnoglass@luancomputacao/`; x11 | página `page-panel`; nenhum `notice-*`; 10 `card-*`; só `check-macos-dark` visível; clicar `card-latte` grava `apply latte` em `calls.log`; desligar `switch-panel-blur` deixa `panel-blur` = false no GSettings; desligar `switch-round-windows` deixa `spin-corner-radius` insensível; `button-restart` sensível, e clicar nele grava `Restart` em `shell-calls.log` |
   | `activate-x11` | `FAKE_EXT_INFO={}`; x11 | `notice-activate` visível; `button-restart` insensível |
   | `update-wayland` | status com `version` 0.1.0; estado 1; wayland | `notice-update`; clicar `notice-update-button` grava `install`; `button-logout` visível, e clicar nele grava `Logout` |
-  | `ext-error-pop` | `FAKE_EXT_INFO={"state":3,"error":"boom","version":2}`; `GLASS_THEME_SYSTEM_EXT_DIR` com `pop-cosmic@system76.com/` | o texto de `notice-ext-error` contém `boom`; `switch-clock-right` insensível; `note-pop` visível |
+  | `ext-error-pop` | `FAKE_EXT_INFO={"state":3,"error":"boom","version":2}`; `GNOGLASS_SYSTEM_EXT_DIR` com `pop-cosmic@system76.com/` | o texto de `notice-ext-error` contém `boom`; `switch-clock-right` insensível; `note-pop` visível |
   | `uninstall` | como `panel-ok` | `button-uninstall` abre `dialog-uninstall` (feche-o); `confirmUninstall()` grava `uninstall` e depois `remove --remove`; `page-removed` visível |
   | `not-installed` | `installed: false`; `status.after-install.json` com `applied: null` | `page-install`; clicar `button-install` grava `install` e depois `apply auto` |
   | `cli-error` | `status.fail` | `page-error`; clicar `button-retry` chama `status` de novo |
@@ -813,75 +813,75 @@ exit "$(cat "$FAKE_DIR/code.$1" 2>/dev/null || echo 0)"
   - roda as 3 partes puras (`gjs -m`);
   - depois, para cada cenário, `dbus-run-session -- bash -c '<fake-shell em segundo plano>; xvfb-run -a -s "-screen 0 1400x1000x24" gjs -m tests/app/ui-smoke.js'`;
   - ambiente:
-    - HOME/XDG isolados em `mktemp -d /tmp/glass-app.XXXXXX` (com `trap` de limpeza);
+    - HOME/XDG isolados em `mktemp -d /tmp/gnoglass-app.XXXXXX` (com `trap` de limpeza);
     - `GSETTINGS_BACKEND=memory`;
     - `GSETTINGS_SCHEMA_DIR` = cópia compilada de `extension/schemas`;
     - `GSK_RENDERER=cairo`, `GDK_BACKEND=x11`, `unset WAYLAND_DISPLAY`;
     - `GIO_USE_VFS=local`, `GVFS_DISABLE_FUSE=1`, `LANGUAGE=en`;
-    - `GLASS_CLI=tests/app/fake-cli.sh`, `GLASS_INSTALL_SH` = o script falso, `XDG_SESSION_TYPE` por cenário;
+    - `GNOGLASS_CLI=tests/app/fake-cli.sh`, `GNOGLASS_INSTALL_SH` = o script falso, `XDG_SESSION_TYPE` por cenário;
     - mate o fake-shell no fim de cada cenário;
-  - as capturas vão para `$GLASS_APP_SHOTS` (padrão: `$WORK/shots`, mantido se a variável vier definida);
+  - as capturas vão para `$GNOGLASS_APP_SHOTS` (padrão: `$WORK/shots`, mantido se a variável vier definida);
   - termina com `APP-TESTS ok` se todos os `APP-CHECK` passarem e as partes puras derem ok. Senão, código 1.
-- [ ] **Step 11:** `bash tests/app/run.sh` (defina `GLASS_APP_SHOTS=/tmp/glass-app-shots`). Esperado: `APP-TESTS ok`. **Abra as capturas** (Read nos PNG) e confira:
+- [ ] **Step 11:** `bash tests/app/run.sh` (defina `GNOGLASS_APP_SHOTS=/tmp/gnoglass-app-shots`). Esperado: `APP-TESTS ok`. **Abra as capturas** (Read nos PNG) e confira:
   - os cartões desenhados, com cores diferentes;
   - os textos sem corte;
   - a faixa de aviso visível nos cenários que a pedem.
-- [ ] **Step 12:** commit `feat(app): Glass app (panel, variant previews, notices, uninstall) with tests`.
+- [ ] **Step 12:** commit `feat(app): GnoGlass app (panel, variant previews, notices, uninstall) with tests`.
 
 ---
 
 ### Task 4: Distribuição (`install.sh`, release, ferramenta de traduções, README)
 
-Worktree `../glass-theme-wt/app-dist`, branch `app-dist`.
+Worktree `../gnoglass-wt/app-dist`, branch `app-dist`.
 
 **Files:**
-- Create: `install.sh`, `tools/release.sh`, `tools/i18n.sh`, `po/LINGUAS`, `po/glass-theme.pot`, `po/pt_BR.po`, `tests/test_install.sh`, `tests/test_i18n.sh`
+- Create: `install.sh`, `tools/release.sh`, `tools/i18n.sh`, `po/LINGUAS`, `po/gnoglass.pot`, `po/pt_BR.po`, `tests/test_install.sh`, `tests/test_i18n.sh`
 - Modify: `README.md`, `CHANGELOG.md`, `docs/MAINTENANCE.md`
 
 **Interfaces:**
 - Consumes:
-  - `bin/glass-theme install`, `status --json` (`"applied": null`) e `apply auto` (Task 1; aqui, só por um CLI falso);
-  - `app/io.github.luancomputacao.Glass.desktop.in` com `@APP_ROOT@` e `app/icons/io.github.luancomputacao.Glass.svg` (Task 3; aqui, arquivos falsos nos testes).
+  - `bin/gnoglass install`, `status --json` (`"applied": null`) e `apply auto` (Task 1; aqui, só por um CLI falso);
+  - `app/io.github.luancomputacao.GnoGlass.desktop.in` com `@APP_ROOT@` e `app/icons/io.github.luancomputacao.GnoGlass.svg` (Task 3; aqui, arquivos falsos nos testes).
 - Produces:
-  - `install.sh [--remove]`, com as variáveis `GLASS_RELEASE_URL` e `GLASS_NO_LAUNCH`, código de saída 1 nos erros próprios e o código do CLI quando o `install` falhar;
-  - `tools/release.sh [--no-build]` → `build/release/{install.sh,glass.tar.gz,glass.tar.gz.sha256}`;
+  - `install.sh [--remove]`, com as variáveis `GNOGLASS_RELEASE_URL` e `GNOGLASS_NO_LAUNCH`, código de saída 1 nos erros próprios e o código do CLI quando o `install` falhar;
+  - `tools/release.sh [--no-build]` → `build/release/{install.sh,gnoglass.tar.gz,gnoglass.tar.gz.sha256}`;
   - `tools/i18n.sh extract|update|compile <dest>|check` (`I18N_ROOT` muda a raiz; só testes).
 
 - [ ] **Step 1: teste do instalador (falha).** Crie `tests/test_install.sh` (bash). Fixture:
-  - `$WORK/glass/`: `VERSION` (0.2.0), cópia do `install.sh` do repo, `COPYING`, `bin/glass-theme` falso e `palettes.json` do repo;
-  - `app/io.github.luancomputacao.Glass.desktop.in` com `Exec=gjs -m "@APP_ROOT@/app/main.js"`;
-  - `app/icons/io.github.luancomputacao.Glass.svg` (`<svg/>`);
-  - `dist/Glass-macOS-Dark/index.theme`.
+  - `$WORK/gnoglass/`: `VERSION` (0.2.0), cópia do `install.sh` do repo, `COPYING`, `bin/gnoglass` falso e `palettes.json` do repo;
+  - `app/io.github.luancomputacao.GnoGlass.desktop.in` com `Exec=gjs -m "@APP_ROOT@/app/main.js"`;
+  - `app/icons/io.github.luancomputacao.GnoGlass.svg` (`<svg/>`);
+  - `dist/GnoGlass-macOS-Dark/index.theme`.
 
-  O `bin/glass-theme` falso grava os argumentos em `$FAKE_DIR/calls.log`, responde `status --json` a partir de `$FAKE_DIR/status.json` e sai com o código de `$FAKE_DIR/code.<cmd>`, se existir. Antes de cada caso, `status.json` = `{"installed": true, "version": "0.2.0", "applied": null, "gtk_theme": null, "ext_installed": true, "ext_enabled": true}`; `apply` grava `"applied": "macos-light"` nele.
+  O `bin/gnoglass` falso grava os argumentos em `$FAKE_DIR/calls.log`, responde `status --json` a partir de `$FAKE_DIR/status.json` e sai com o código de `$FAKE_DIR/code.<cmd>`, se existir. Antes de cada caso, `status.json` = `{"installed": true, "version": "0.2.0", "applied": null, "gtk_theme": null, "ext_installed": true, "ext_enabled": true}`; `apply` grava `"applied": "macos-light"` nele.
 
-  O tarball é `tar -C $WORK -czf $SRV/glass.tar.gz glass`, com `(cd $SRV && sha256sum glass.tar.gz > glass.tar.gz.sha256)`; o `install.sh` também vai para `$SRV`. O servidor é `python3 -m http.server --bind 127.0.0.1 0 --directory $SRV` em segundo plano; a porta sai do log dele, ou de uma porta escolhida antes pelo Python com `bind(('127.0.0.1', 0))`.
+  O tarball é `tar -C $WORK -czf $SRV/gnoglass.tar.gz gnoglass`, com `(cd $SRV && sha256sum gnoglass.tar.gz > gnoglass.tar.gz.sha256)`; o `install.sh` também vai para `$SRV`. O servidor é `python3 -m http.server --bind 127.0.0.1 0 --directory $SRV` em segundo plano; a porta sai do log dele, ou de uma porta escolhida antes pelo Python com `bind(('127.0.0.1', 0))`.
 
   Ambiente:
-  - HOME/XDG isolados por caso, `GLASS_NO_LAUNCH=1`;
+  - HOME/XDG isolados por caso, `GNOGLASS_NO_LAUNCH=1`;
   - `PATH` com um diretório de stubs na frente: um `gnome-shell` que imprime `GNOME Shell ${FAKE_SHELL_VERSION:-42.9}`.
 
   Casos:
   1. **README ao pé da letra:**
-     - roda `sh -c "$(wget -qO- $URL/install.sh 2>/dev/null || curl -fsSL $URL/install.sh)"` com `GLASS_RELEASE_URL=$URL`;
-     - existem `$XDG_DATA_HOME/glass/VERSION`, o `.desktop` (com `Exec=gjs -m "$XDG_DATA_HOME/glass/app/main.js"`, sem `@APP_ROOT@`) e o ícone;
+     - roda `sh -c "$(wget -qO- $URL/install.sh 2>/dev/null || curl -fsSL $URL/install.sh)"` com `GNOGLASS_RELEASE_URL=$URL`;
+     - existem `$XDG_DATA_HOME/gnoglass/VERSION`, o `.desktop` (com `Exec=gjs -m "$XDG_DATA_HOME/gnoglass/app/main.js"`, sem `@APP_ROOT@`) e o ícone;
      - o `calls.log` tem `install`, `status --json` e `apply auto`, nessa ordem.
   2. **Sem `wget`:** um stub `wget` que sai com 1 → instala pelo `curl`.
-  3. **Hash errado:** um `.sha256` com outro hash → código 1; não existem `$XDG_DATA_HOME/glass`, o `.desktop` nem `$XDG_CACHE_HOME/glass-theme/dl`.
+  3. **Hash errado:** um `.sha256` com outro hash → código 1; não existem `$XDG_DATA_HOME/gnoglass`, o `.desktop` nem `$XDG_CACHE_HOME/gnoglass/dl`.
   4. **Shell fora do suporte:** `FAKE_SHELL_VERSION=41.0` e `45.0` → código 1, nada criado; a mensagem cita `42`.
   5. **Atualização:**
      - um 2º tarball com `VERSION` 0.2.1 e `status.json` com `"applied": "mocha"`;
      - depois de rodar, o payload tem `VERSION` 0.2.1 e o `calls.log` desta rodada **não** tem `apply auto`;
-     - não sobram `.glass.new` nem `.glass.old`.
-  6. **`--remove`:** com um arquivo-marcador em `$HOME/.themes/x`, `sh $XDG_DATA_HOME/glass/install.sh --remove` remove o payload, o `.desktop` e o ícone, e o marcador continua lá.
-  7. **Modo local:** extrai o tarball e roda `./install.sh` de dentro de `glass/`, com `GLASS_RELEASE_URL` apontando para uma porta fechada → instala.
-  8. **Clone sem `dist/`:** uma pasta com `VERSION`, `install.sh` e `bin/glass-theme`, mas sem `dist/` → `./install.sh` sai com 1 e a mensagem cita `build`.
+     - não sobram `.gnoglass.new` nem `.gnoglass.old`.
+  6. **`--remove`:** com um arquivo-marcador em `$HOME/.themes/x`, `sh $XDG_DATA_HOME/gnoglass/install.sh --remove` remove o payload, o `.desktop` e o ícone, e o marcador continua lá.
+  7. **Modo local:** extrai o tarball e roda `./install.sh` de dentro de `gnoglass/`, com `GNOGLASS_RELEASE_URL` apontando para uma porta fechada → instala.
+  8. **Clone sem `dist/`:** uma pasta com `VERSION`, `install.sh` e `bin/gnoglass`, mas sem `dist/` → `./install.sh` sai com 1 e a mensagem cita `build`.
   9. **CLI ocupado:** `code.install` = 6 → o `install.sh` sai com 6 e não cria o `.desktop`.
   10. **Release:** só se `app/main.js` e `dist/` (10 variantes) existirem no repo; senão, imprime `SKIP release: …`. Roda `bash tools/release.sh --no-build` e confere:
       - os 3 arquivos em `build/release`;
       - `sha256sum -c`;
-      - `tar -tzf` com `glass/VERSION`, `glass/install.sh`, `glass/bin/glass-theme`, `glass/app/main.js`, `glass/extension/metadata.json`, `glass/palettes.json` e `glass/dist/Glass-macOS-Dark/index.theme`;
-      - nada de `glass/.git`, `glass/src`, `glass/tests`.
+      - `tar -tzf` com `gnoglass/VERSION`, `gnoglass/install.sh`, `gnoglass/bin/gnoglass`, `gnoglass/app/main.js`, `gnoglass/extension/metadata.json`, `gnoglass/palettes.json` e `gnoglass/dist/GnoGlass-macOS-Dark/index.theme`;
+      - nada de `gnoglass/.git`, `gnoglass/src`, `gnoglass/tests`.
 
   Cada caso imprime `ok N` ou `FALHOU N: …`; o fim é `INSTALL-TESTS ok` ou código 1.
 - [ ] **Step 2:** `bash tests/test_install.sh`. Esperado: FALHA (o `install.sh` não existe).
@@ -889,24 +889,24 @@ Worktree `../glass-theme-wt/app-dist`, branch `app-dist`.
 
 ```sh
 #!/bin/sh
-# Instalador do Glass: baixa o release (ou usa esta pasta), instala o app, o tema e a extensão, aplica uma
+# Instalador do GnoGlass: baixa o release (ou usa esta pasta), instala o app, o tema e a extensão, aplica uma
 # variante na 1ª vez e abre o app. Sem sudo; tudo no HOME. Uso: install.sh [--remove]
-# Só para testes: GLASS_RELEASE_URL (base do download), GLASS_NO_LAUNCH=1 (não abre o app).
+# Só para testes: GNOGLASS_RELEASE_URL (base do download), GNOGLASS_NO_LAUNCH=1 (não abre o app).
 set -eu
 
-APP_ID=io.github.luancomputacao.Glass
-RELEASE_URL=${GLASS_RELEASE_URL:-https://github.com/LuanComputacao/glass-theme/releases/latest/download}
+APP_ID=io.github.luancomputacao.GnoGlass
+RELEASE_URL=${GNOGLASS_RELEASE_URL:-https://github.com/LuanComputacao/gnoglass/releases/latest/download}
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
-PAYLOAD=$DATA/glass
+PAYLOAD=$DATA/gnoglass
 DESKTOP=$DATA/applications/$APP_ID.desktop
 ICON=$DATA/icons/hicolor/scalable/apps/$APP_ID.svg
-DL=${XDG_CACHE_HOME:-$HOME/.cache}/glass-theme/dl
+DL=${XDG_CACHE_HOME:-$HOME/.cache}/gnoglass/dl
 ITEMS='VERSION install.sh COPYING bin app extension dist palettes.json locale'
 
 t() { # t <inglês> <português>: segue o idioma do sistema
     case "${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in pt*) printf '%s\n' "$2" ;; *) printf '%s\n' "$1" ;; esac
 }
-die() { t "$1" "$2" | sed 's/^/Glass: /' >&2; exit 1; }
+die() { t "$1" "$2" | sed 's/^/GnoGlass: /' >&2; exit 1; }
 
 fetch() { # fetch <url> <arquivo>: wget (Ubuntu/Debian) ou curl (Fedora)
     if command -v wget >/dev/null 2>&1 && wget -q -O "$2" "$1"; then return 0; fi
@@ -916,13 +916,13 @@ fetch() { # fetch <url> <arquivo>: wget (Ubuntu/Debian) ou curl (Fedora)
 check_requirements() {
     for bin in gnome-shell gjs tar gzip sha256sum; do
         command -v "$bin" >/dev/null 2>&1 ||
-            die "missing $bin. Glass needs GNOME Shell 42, 43 or 44." "falta $bin. O Glass precisa do GNOME Shell 42, 43 ou 44."
+            die "missing $bin. GnoGlass needs GNOME Shell 42, 43 or 44." "falta $bin. O GnoGlass precisa do GNOME Shell 42, 43 ou 44."
     done
     major=$(gnome-shell --version 2>/dev/null | sed -n 's/^GNOME Shell \([0-9][0-9]*\).*/\1/p')
     case "$major" in
         42 | 43 | 44) ;;
-        *) die "GNOME Shell ${major:-?} is not supported. Glass needs GNOME Shell 42, 43 or 44." \
-               "GNOME Shell ${major:-?} não é suportado. O Glass precisa do GNOME Shell 42, 43 ou 44." ;;
+        *) die "GNOME Shell ${major:-?} is not supported. GnoGlass needs GNOME Shell 42, 43 or 44." \
+               "GNOME Shell ${major:-?} não é suportado. O GnoGlass precisa do GNOME Shell 42, 43 ou 44." ;;
     esac
 }
 
@@ -931,7 +931,7 @@ find_source() { # define SRC: esta pasta (./install.sh de um tarball extraído o
     case "$0" in
         install.sh | */install.sh)
             here=$(cd "$(dirname "$0")" && pwd)
-            if [ -f "$here/VERSION" ] && [ -f "$here/bin/glass-theme" ]; then
+            if [ -f "$here/VERSION" ] && [ -f "$here/bin/gnoglass" ]; then
                 [ -d "$here/dist" ] || die "no compiled theme in $here/dist: run tests/build.sh first, or use the release." \
                                            "sem tema compilado em $here/dist: rode tests/build.sh antes, ou use o release."
                 SRC=$here
@@ -939,64 +939,64 @@ find_source() { # define SRC: esta pasta (./install.sh de um tarball extraído o
             fi ;;
     esac
     rm -rf "$DL" && mkdir -p "$DL"
-    if ! fetch "$RELEASE_URL/glass.tar.gz" "$DL/glass.tar.gz" || ! fetch "$RELEASE_URL/glass.tar.gz.sha256" "$DL/glass.tar.gz.sha256"; then
+    if ! fetch "$RELEASE_URL/gnoglass.tar.gz" "$DL/gnoglass.tar.gz" || ! fetch "$RELEASE_URL/gnoglass.tar.gz.sha256" "$DL/gnoglass.tar.gz.sha256"; then
         rm -rf "$DL"
-        die "download failed. Without internet: get glass.tar.gz from the Releases page, extract it and run ./install.sh inside the glass folder." \
-            "o download falhou. Sem internet: baixe o glass.tar.gz na página de Releases, extraia e rode ./install.sh dentro da pasta glass."
+        die "download failed. Without internet: get gnoglass.tar.gz from the Releases page, extract it and run ./install.sh inside the gnoglass folder." \
+            "o download falhou. Sem internet: baixe o gnoglass.tar.gz na página de Releases, extraia e rode ./install.sh dentro da pasta gnoglass."
     fi
-    if ! (cd "$DL" && sha256sum -c --status glass.tar.gz.sha256); then
+    if ! (cd "$DL" && sha256sum -c --status gnoglass.tar.gz.sha256); then
         rm -rf "$DL"
         die "the download is corrupt (checksum mismatch); nothing was changed. Try again." \
             "o download veio corrompido (checksum não bate); nada foi alterado. Tente de novo."
     fi
-    tar -xzf "$DL/glass.tar.gz" -C "$DL"
-    SRC=$DL/glass
+    tar -xzf "$DL/gnoglass.tar.gz" -C "$DL"
+    SRC=$DL/gnoglass
 }
 
 install_payload() { # troca atômica: o app anterior fica intacto se algo falhar antes do último mv
     [ "$SRC" = "$PAYLOAD" ] && return 0
     mkdir -p "$DATA"
-    rm -rf "$DATA/.glass.new" "$DATA/.glass.old"
-    mkdir "$DATA/.glass.new"
+    rm -rf "$DATA/.gnoglass.new" "$DATA/.gnoglass.old"
+    mkdir "$DATA/.gnoglass.new"
     for item in $ITEMS; do
-        [ -e "$SRC/$item" ] && cp -a "$SRC/$item" "$DATA/.glass.new/"
+        [ -e "$SRC/$item" ] && cp -a "$SRC/$item" "$DATA/.gnoglass.new/"
     done
-    [ -d "$PAYLOAD" ] && mv "$PAYLOAD" "$DATA/.glass.old"
-    mv "$DATA/.glass.new" "$PAYLOAD"
-    rm -rf "$DATA/.glass.old" "$DL"
+    [ -d "$PAYLOAD" ] && mv "$PAYLOAD" "$DATA/.gnoglass.old"
+    mv "$DATA/.gnoglass.new" "$PAYLOAD"
+    rm -rf "$DATA/.gnoglass.old" "$DL"
 }
 
 main() {
     if [ "${1:-}" = --remove ]; then
-        rm -rf "$PAYLOAD" "$DATA/.glass.new" "$DATA/.glass.old"
+        rm -rf "$PAYLOAD" "$DATA/.gnoglass.new" "$DATA/.gnoglass.old"
         rm -f "$DESKTOP" "$ICON"
-        t "The Glass app was removed." "O app Glass foi removido."
+        t "The GnoGlass app was removed." "O app GnoGlass foi removido."
         return 0
     fi
     check_requirements
     find_source
     install_payload
-    cli=$PAYLOAD/bin/glass-theme
+    cli=$PAYLOAD/bin/gnoglass
     "$cli" install || exit $?
     if "$cli" status --json | grep -q '"applied": null'; then
-        "$cli" apply auto || t "warning: could not apply a variant; pick one in the Glass app." \
-                               "aviso: não deu para aplicar uma variante; escolha uma no app Glass." >&2
+        "$cli" apply auto || t "warning: could not apply a variant; pick one in the GnoGlass app." \
+                               "aviso: não deu para aplicar uma variante; escolha uma no app GnoGlass." >&2
     fi
     mkdir -p "$(dirname "$DESKTOP")" "$(dirname "$ICON")"
     # shortcut: um caminho com | ou & quebra o sed; HOME assim é raro (trocar por awk se aparecer)
     sed "s|@APP_ROOT@|$PAYLOAD|g" "$PAYLOAD/app/$APP_ID.desktop.in" > "$DESKTOP.tmp" && mv "$DESKTOP.tmp" "$DESKTOP"
     cp "$PAYLOAD/app/icons/$APP_ID.svg" "$ICON"
     command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$DATA/applications" 2>/dev/null || true
-    t "Glass $(cat "$PAYLOAD/VERSION") installed." "Glass $(cat "$PAYLOAD/VERSION") instalado."
+    t "GnoGlass $(cat "$PAYLOAD/VERSION") installed." "GnoGlass $(cat "$PAYLOAD/VERSION") instalado."
     if [ "${XDG_SESSION_TYPE:-}" = wayland ]; then
         t "Last step: log out and back in so the top bar changes too." "Último passo: saia da sessão e entre de novo para a barra superior mudar também."
     else
         t "Last step: press Alt+F2, type r and press Enter so the top bar changes too." "Último passo: aperte Alt+F2, digite r e Enter para a barra superior mudar também."
     fi
-    if [ -z "${GLASS_NO_LAUNCH:-}" ] && { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; }; then
+    if [ -z "${GNOGLASS_NO_LAUNCH:-}" ] && { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; }; then
         setsid gio launch "$DESKTOP" </dev/null >/dev/null 2>&1 &
     else
-        t "Open Glass from the applications menu." "Abra o Glass pelo menu de aplicativos."
+        t "Open GnoGlass from the applications menu." "Abra o GnoGlass pelo menu de aplicativos."
     fi
 }
 
@@ -1009,15 +1009,15 @@ main "$@"
   `tests/test_i18n.sh` monta uma árvore de fixture em `mktemp -d` com:
   - `app/a.js` com `_('Hello app')`;
   - `extension/b.js` com `_('Hello ext')`;
-  - `bin/glass-theme` com `_('Hello cli')`;
+  - `bin/gnoglass` com `_('Hello cli')`;
   - `palettes.json` com uma variante cujo `label` é `Fixture Label`;
   - `po/LINGUAS` com `pt_BR`.
 
   Com `I18N_ROOT=<fixture>`:
-  1. `tools/i18n.sh extract` gera o `po/glass-theme.pot` com os 4 msgids;
+  1. `tools/i18n.sh extract` gera o `po/gnoglass.pot` com os 4 msgids;
   2. crie o `po/pt_BR.po` (`msginit --no-translator -l pt_BR`) e traduza os 4 com Python;
   3. `check` passa;
-  4. `compile $tmp/loc` gera `$tmp/loc/pt_BR/LC_MESSAGES/glass-theme.mo`;
+  4. `compile $tmp/loc` gera `$tmp/loc/pt_BR/LC_MESSAGES/gnoglass.mo`;
   5. acrescente `_('New string')` em `app/a.js` → `check` falha (`.pot` desatualizado);
   6. rode `extract` e `update` → `check` falha (string sem tradução);
   7. marque uma entrada como `#, fuzzy` → `check` falha.
@@ -1027,31 +1027,31 @@ main "$@"
   `tools/i18n.sh` (bash, `set -euo pipefail`, `ROOT=${I18N_ROOT:-<repo>}`):
   - **`extract`:**
     1. gera o `po/.labels.js` com `N_("<label>");` por variante, a partir do `palettes.json` (via `python3` + `json.dumps`);
-    2. roda `xgettext -o po/glass-theme.pot --from-code=UTF-8 --add-location=file --sort-output --package-name=glass-theme -L JavaScript -k_ -kN_` sobre `app/*.js extension/*.js po/.labels.js` (globs que não casam são ignorados);
-    3. depois, `xgettext -j` com `-L Python` sobre `bin/glass-theme`;
+    2. roda `xgettext -o po/gnoglass.pot --from-code=UTF-8 --add-location=file --sort-output --package-name=gnoglass -L JavaScript -k_ -kN_` sobre `app/*.js extension/*.js po/.labels.js` (globs que não casam são ignorados);
+    3. depois, `xgettext -j` com `-L Python` sobre `bin/gnoglass`;
     4. apaga o `po/.labels.js`.
-  - **`update`:** `msgmerge -q --update --backup=none po/<lang>.po po/glass-theme.pot` para cada idioma do `po/LINGUAS`.
-  - **`compile <dest>`:** `msgfmt --check -o <dest>/<lang>/LC_MESSAGES/glass-theme.mo po/<lang>.po`.
+  - **`update`:** `msgmerge -q --update --backup=none po/<lang>.po po/gnoglass.pot` para cada idioma do `po/LINGUAS`.
+  - **`compile <dest>`:** `msgfmt --check -o <dest>/<lang>/LC_MESSAGES/gnoglass.mo po/<lang>.po`.
   - **`check`:**
-    - gera o `.pot` num arquivo temporário e o compara com `po/glass-theme.pot`, ignorando a linha `POT-Creation-Date`;
-    - para cada idioma, falha se `msgfmt --check --statistics -o /dev/null` mencionar `untranslated` ou `fuzzy`, ou se `msgcmp po/<lang>.po po/glass-theme.pot` falhar.
+    - gera o `.pot` num arquivo temporário e o compara com `po/gnoglass.pot`, ignorando a linha `POT-Creation-Date`;
+    - para cada idioma, falha se `msgfmt --check --statistics -o /dev/null` mencionar `untranslated` ou `fuzzy`, ou se `msgcmp po/<lang>.po po/gnoglass.pot` falhar.
 
   Rode `bash tests/test_i18n.sh`. Esperado: `I18N-TESTS ok`.
 - [ ] **Step 6: `po/`.**
   - `po/LINGUAS` com `pt_BR`;
-  - `po/glass-theme.pot` gerado por `tools/i18n.sh extract` no repo; neste ramo ele só tem o que já usa `_()`, e a Task 5 o regenera;
-  - `po/pt_BR.po` criado por `msginit --no-translator -l pt_BR -i po/glass-theme.pot -o po/pt_BR.po`, com o cabeçalho `Content-Type: text/plain; charset=UTF-8`.
+  - `po/gnoglass.pot` gerado por `tools/i18n.sh extract` no repo; neste ramo ele só tem o que já usa `_()`, e a Task 5 o regenera;
+  - `po/pt_BR.po` criado por `msginit --no-translator -l pt_BR -i po/gnoglass.pot -o po/pt_BR.po`, com o cabeçalho `Content-Type: text/plain; charset=UTF-8`.
 
   As traduções são da Task 5.
 - [ ] **Step 7: `tools/release.sh`.**
   1. Sem `--no-build`, roda `SASSC=${SASSC:-sassc} bash tests/build.sh`.
   2. Confere que `VERSION` = `version-name` do `extension/metadata.json`; senão, sai com 1.
   3. Confere que `dist/` tem as 10 pastas do `palettes.json`.
-  4. Monta `build/release/stage/glass/`:
+  4. Monta `build/release/stage/gnoglass/`:
      - copia `VERSION`, `install.sh`, `COPYING`, `bin/`, `app/`, `extension/`, `palettes.json` e só as pastas de `dist/` listadas no `palettes.json`;
-     - roda `tools/i18n.sh compile <stage>/glass/locale` e copia `locale/` para `<stage>/glass/extension/locale/`.
-  5. `tar -C build/release/stage -czf build/release/glass.tar.gz glass`.
-  6. `(cd build/release && sha256sum glass.tar.gz > glass.tar.gz.sha256)`.
+     - roda `tools/i18n.sh compile <stage>/gnoglass/locale` e copia `locale/` para `<stage>/gnoglass/extension/locale/`.
+  5. `tar -C build/release/stage -czf build/release/gnoglass.tar.gz gnoglass`.
+  6. `(cd build/release && sha256sum gnoglass.tar.gz > gnoglass.tar.gz.sha256)`.
   7. `cp install.sh build/release/`.
   8. Apaga o `stage` e imprime os 3 caminhos.
 
@@ -1064,29 +1064,29 @@ main "$@"
 Cole no terminal e aperte Enter:
 
 ```sh
-sh -c "$(wget -qO- https://github.com/LuanComputacao/glass-theme/releases/latest/download/install.sh 2>/dev/null || curl -fsSL https://github.com/LuanComputacao/glass-theme/releases/latest/download/install.sh)"
+sh -c "$(wget -qO- https://github.com/LuanComputacao/gnoglass/releases/latest/download/install.sh 2>/dev/null || curl -fsSL https://github.com/LuanComputacao/gnoglass/releases/latest/download/install.sh)"
 ```
 
-Pronto. O comando baixa o Glass, instala o tema e a extensão, aplica o macOS Claro ou Escuro (conforme o modo do seu sistema) e abre o app **Glass**, que fica no menu de aplicativos. A barra superior muda depois de um último passo, que o próprio comando mostra: no X11, `Alt+F2`, digite `r` e Enter; no Wayland, saia da sessão e entre de novo.
+Pronto. O comando baixa o GnoGlass, instala o tema e a extensão, aplica o macOS Claro ou Escuro (conforme o modo do seu sistema) e abre o app **GnoGlass**, que fica no menu de aplicativos. A barra superior muda depois de um último passo, que o próprio comando mostra: no X11, `Alt+F2`, digite `r` e Enter; no Wayland, saia da sessão e entre de novo.
 
 Não precisa de `sudo`. Funciona no Ubuntu, Pop!_OS, Debian e Fedora com GNOME 42, 43 ou 44.
 
-*English: paste the command above in a terminal and press Enter. It installs Glass, applies a light or dark variant that matches your system, and opens the Glass app.*
+*English: paste the command above in a terminal and press Enter. It installs GnoGlass, applies a light or dark variant that matches your system, and opens the GnoGlass app.*
 
 - **Atualizar:** rode o mesmo comando.
-- **Sem internet na hora de instalar:** baixe o `glass.tar.gz` em [Releases](https://github.com/LuanComputacao/glass-theme/releases), extraia e rode `./install.sh` dentro da pasta `glass`.
-- **Desinstalar:** no app Glass, em Sistema → Desinstalar o Glass. O tema anterior volta.
+- **Sem internet na hora de instalar:** baixe o `gnoglass.tar.gz` em [Releases](https://github.com/LuanComputacao/gnoglass/releases), extraia e rode `./install.sh` dentro da pasta `gnoglass`.
+- **Desinstalar:** no app GnoGlass, em Sistema → Desinstalar o GnoGlass. O tema anterior volta.
 ````
 
   Ajuste o resto do README:
-  - **"Trocar de variante":** primeiro o app Glass; depois o terminal (`glass-theme apply <id>`, incluindo `auto`) e a paleta.
+  - **"Trocar de variante":** primeiro o app GnoGlass; depois o terminal (`gnoglass apply <id>`, incluindo `auto`) e a paleta.
   - **"Requisitos":** para usar, só o GNOME 42–44; para compilar, `sassc`.
-  - **"Compilar do código":** os comandos antigos (`./build.sh && bin/glass-theme install`) e `./install.sh` dentro do clone compilado.
-  - **"Desinstalação":** o app e o `glass-theme uninstall`.
+  - **"Compilar do código":** os comandos antigos (`./build.sh && bin/gnoglass install`) e `./install.sh` dentro do clone compilado.
+  - **"Desinstalação":** o app e o `gnoglass uninstall`.
   - **"Códigos de saída do comando":** continua igual.
 - [ ] **Step 9:** `CHANGELOG.md` ganha `## 0.2.0 — não publicada` com:
   - o comando de instalação;
-  - o app Glass;
+  - o app GnoGlass;
   - `status --json`, `apply auto`, a extensão ligada no install;
   - `Restart()` por D-Bus;
   - as preferências da extensão abrindo o app;
@@ -1103,10 +1103,10 @@ Não precisa de `sudo`. Funciona no Ubuntu, Pop!_OS, Debian e Fedora com GNOME 4
 
 ### Task 5: Integração (traduções pt_BR, testes ponta a ponta locais, CI)
 
-Depois do merge de `app-cli`, `app-ext`, `app-ui` e `app-dist` no `master` (feito pelo controlador). Worktree `../glass-theme-wt/app-int`, branch `app-int`.
+Depois do merge de `app-cli`, `app-ext`, `app-ui` e `app-dist` no `master` (feito pelo controlador). Worktree `../gnoglass-wt/app-int`, branch `app-int`.
 
 **Files:**
-- Modify: `po/glass-theme.pot`, `po/pt_BR.po`, `tests/run-cli-tests.sh`, `tests/test_cli.py`, `tests/app/run.sh`, `tests/app/ui-smoke.js`, `tests/test_install.sh`, `.github/workflows/ci.yml`
+- Modify: `po/gnoglass.pot`, `po/pt_BR.po`, `tests/run-cli-tests.sh`, `tests/test_cli.py`, `tests/app/run.sh`, `tests/app/ui-smoke.js`, `tests/test_install.sh`, `.github/workflows/ci.yml`
 
 **Interfaces:**
 - Consumes: tudo das tarefas 1–4.
@@ -1116,14 +1116,14 @@ Depois do merge de `app-cli`, `app-ext`, `app-ui` e `app-dist` no `master` (feit
   1. `bash tools/i18n.sh extract && bash tools/i18n.sh update`.
   2. Traduza **todas** as entradas do `po/pt_BR.po` para português do Brasil, com acentos.
   3. Onde já havia texto em português antes da v0.2.0, reaproveite-o ao pé da letra. Referências:
-     - `git show e72e1578:bin/glass-theme` (CLI);
+     - `git show e72e1578:bin/` (o CLI);
      - `git show e72e1578:extension/prefs.js` (rótulos das prefs);
      - `git show e72e1578:extension/extension.js` (notificações);
      - `git show e72e1578:palettes.json` (rótulos das variantes).
-  4. Strings novas: tom do README, frases curtas, sem gerúndio desnecessário. Exemplos: `Open Glass` → `Abrir o Glass`; `Uninstall Glass` → `Desinstalar o Glass`.
+  4. Strings novas: tom do README, frases curtas, sem gerúndio desnecessário. Exemplos: `Open GnoGlass` → `Abrir o GnoGlass`; `Uninstall GnoGlass` → `Desinstalar o GnoGlass`.
 - [ ] **Step 2:** `bash tools/i18n.sh check`. Esperado: sai com 0.
 - [ ] **Step 3: testes pt_BR.**
-  - `tests/run-cli-tests.sh` compila as traduções antes (`bash tools/i18n.sh compile "$ROOT/locale"`) e exporta `GLASS_THEME_LOCALE=$ROOT/locale`.
+  - `tests/run-cli-tests.sh` compila as traduções antes (`bash tools/i18n.sh compile "$ROOT/locale"`) e exporta `GNOGLASS_LOCALE=$ROOT/locale`.
   - Em `tests/test_cli.py`, inclua:
 
 ```python
@@ -1133,15 +1133,15 @@ Depois do merge de `app-cli`, `app-ext`, `app-ui` e `app-dist` no `master` (feit
         self.assertIn('variante desconhecida', r.stderr)
 ```
 
-  - `tests/app/run.sh` compila para `$WORK/locale` e roda o cenário novo `pt-br` (`LANGUAGE=pt_BR`, `GLASS_LOCALE_DIR=$WORK/locale`), que confere o rótulo do grupo `Effects` traduzido (`Efeitos`) e o texto de um cartão (`macOS Escuro (Azul)`).
+  - `tests/app/run.sh` compila para `$WORK/locale` e roda o cenário novo `pt-br` (`LANGUAGE=pt_BR`, `GNOGLASS_LOCALE_DIR=$WORK/locale`), que confere o rótulo do grupo `Effects` traduzido (`Efeitos`) e o texto de um cartão (`macOS Escuro (Azul)`).
 - [ ] **Step 4: ponta a ponta local com o CLI real** (caso 11 do `tests/test_install.sh`), dentro de `dbus-run-session` com `XDG_RUNTIME_DIR` próprio, como no `run-cli-tests.sh`:
-  1. monte um payload com o `bin/glass-theme`, o `extension/`, o `app/`, o `palettes.json` e o `VERSION` reais, e um `dist/` mínimo com `Glass-macOS-Light` e `Glass-macOS-Dark` (como o fixture do `test_cli.py`: `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`, `index.theme`, `colors.json`, `assets/`);
+  1. monte um payload com o `bin/gnoglass`, o `extension/`, o `app/`, o `palettes.json` e o `VERSION` reais, e um `dist/` mínimo com `GnoGlass-macOS-Light` e `GnoGlass-macOS-Dark` (como o fixture do `test_cli.py`: `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css`, `index.theme`, `colors.json`, `assets/`);
   2. grave `color-scheme` = `'prefer-dark'` no dconf de teste;
   3. rode `./install.sh` no modo local e confira:
-     - `~/.themes/Glass-macOS-Dark` existe;
+     - `~/.themes/GnoGlass-macOS-Dark` existe;
      - `status --json` dá `"applied": "macos-dark"` e `"ext_enabled": true`;
      - o `.desktop` existe.
-  4. desinstale (`glass-theme uninstall` e `install.sh --remove`) e confira que `gtk-theme` voltou ao valor de antes.
+  4. desinstale (`gnoglass uninstall` e `install.sh --remove`) e confira que `gtk-theme` voltou ao valor de antes.
 - [ ] **Step 5:** confira que o caso 10 (release) **rodou**, sem SKIP: copie ou compile o `dist/` antes.
 - [ ] **Step 6: CI.** Em `.github/workflows/ci.yml`:
   - **dependências:** acrescente `gjs gir1.2-gtk-4.0 gir1.2-adw-1 xvfb gettext`;
@@ -1168,13 +1168,13 @@ Depois do merge de `app-cli`, `app-ext`, `app-ui` e `app-dist` no `master` (feit
           GH_TOKEN: ${{ github.token }}
         run: |
           notes=$(awk -v v="## $(cat VERSION)" 'index($0, v) == 1 {on=1; next} /^## / {on=0} on' CHANGELOG.md)
-          gh release create "$GITHUB_REF_NAME" build/release/install.sh build/release/glass.tar.gz build/release/glass.tar.gz.sha256 \
-            --title "Glass $(cat VERSION)" --notes "$notes"
+          gh release create "$GITHUB_REF_NAME" build/release/install.sh build/release/gnoglass.tar.gz build/release/gnoglass.tar.gz.sha256 \
+            --title "GnoGlass $(cat VERSION)" --notes "$notes"
 ```
 
   Valide o YAML com `/usr/bin/python3 -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"`.
 - [ ] **Step 7: bateria completa** (anote o resultado de cada um no relatório):
-  - `SASSC=/tmp/glass-venv/bin/pysassc bash tests/build.sh`;
+  - `SASSC=/tmp/gnoglass-venv/bin/pysassc bash tests/build.sh`;
   - `python3 tests/test_palette.py`;
   - `bash tests/run-cli-tests.sh`;
   - `bash tests/test_install.sh`;
@@ -1191,7 +1191,7 @@ Depois do merge de `app-cli`, `app-ext`, `app-ui` e `app-dist` no `master` (feit
 
 ### Task 6: Ponta a ponta nas VMs
 
-Depois da Task 5, no `master`, numa worktree `../glass-theme-wt/app-vm`, branch `app-vm`. **Uma VM por vez.**
+Depois da Task 5, no `master`, numa worktree `../gnoglass-wt/app-vm`, branch `app-vm`. **Uma VM por vez.**
 
 **Files:**
 - Create: `tests/vm/app-e2e.sh`
@@ -1202,7 +1202,7 @@ Depois da Task 5, no `master`, numa worktree `../glass-theme-wt/app-vm`, branch 
   - `tools/release.sh --no-build`;
   - o `lib.sh` das VMs (`vm_ssh`, `vm_rsync`, o overlay novo, a checagem de disco, o reinício de sessão pelo gdm que o `run.sh` já usa);
   - `qmp.py` (screendump).
-- Produces: `bash tests/vm/app-e2e.sh <f44|deb43|u42>` → `glass-vm/runs/app-<vm>-<data-hora>/summary.txt` com um PASS/FAIL por checagem e as capturas.
+- Produces: `bash tests/vm/app-e2e.sh <f44|deb43|u42>` → `gnoglass-vm/runs/app-<vm>-<data-hora>/summary.txt` com um PASS/FAIL por checagem e as capturas.
 
 - [ ] **Step 1:** leia `tests/vm/README.md`, `tests/vm/lib.sh` e a função `session()` do `tests/vm/run.sh`; reuse o boot, o reinício pelo gdm e a espera do Shell sem duplicar código (extraia para o `lib.sh` o que for preciso).
 - [ ] **Step 2: `tests/vm/app-e2e.sh <vm>`.**
@@ -1217,7 +1217,7 @@ Depois da Task 5, no `master`, numa worktree `../glass-theme-wt/app-vm`, branch 
   5. **O comando do README, ao pé da letra, só com a URL trocada:**
 
      ```sh
-     GLASS_RELEASE_URL=http://127.0.0.1:8765 sh -c "$(wget -qO- http://127.0.0.1:8765/install.sh 2>/dev/null || curl -fsSL http://127.0.0.1:8765/install.sh)"
+     GNOGLASS_RELEASE_URL=http://127.0.0.1:8765 sh -c "$(wget -qO- http://127.0.0.1:8765/install.sh 2>/dev/null || curl -fsSL http://127.0.0.1:8765/install.sh)"
      ```
 
      Checagens (cada uma vira linha PASS/FAIL):
@@ -1228,7 +1228,7 @@ Depois da Task 5, no `master`, numa worktree `../glass-theme-wt/app-vm`, branch 
 
      ```sh
      gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
-       --method org.gnome.Shell.Extensions.GetExtensionInfo glass-theme@luancomputacao
+       --method org.gnome.Shell.Extensions.GetExtensionInfo gnoglass@luancomputacao
      ```
 
      Precisa conter `'state': <1.0>`.
@@ -1237,13 +1237,13 @@ Depois da Task 5, no `master`, numa worktree `../glass-theme-wt/app-vm`, branch 
      - **`app-no-js-error`:** `journalctl --user -b` sem `JS ERROR` vindo do app.
   8. **Só no `u42`:**
      1. abre um `xterm`;
-     2. chama `Restart` (`gdbus call --session --dest org.gnome.Shell --object-path /io/github/luancomputacao/Glass --method io.github.luancomputacao.Glass.Restart`);
+     2. chama `Restart` (`gdbus call --session --dest org.gnome.Shell --object-path /io/github/luancomputacao/GnoGlass --method io.github.luancomputacao.GnoGlass.Restart`);
      3. espera o Shell voltar (`GetExtensionInfo` com state 1).
 
      Checagens:
      - **`restart-keeps-windows`:** o `xterm` continua lá (`xdotool search --class xterm` dentro da VM);
      - **`restart-ext-enabled`:** a extensão continua ENABLED.
-  9. **Desinstala:** `~/.local/share/glass/bin/glass-theme uninstall` e `sh ~/.local/share/glass/install.sh --remove`. Checagens:
+  9. **Desinstala:** `~/.local/share/gnoglass/bin/gnoglass uninstall` e `sh ~/.local/share/gnoglass/install.sh --remove`. Checagens:
      - **`uninstall-restores-gtk`:** `gtk-theme` volta ao valor de antes;
      - **`uninstall-removes-app`:** sem payload nem `.desktop`.
   10. **Desliga a VM** e apaga o overlay.

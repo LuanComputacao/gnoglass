@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-17
 - **Estado:** desenho aprovado em conversa; aguardando revisão desta especificação
-- **Projetos:** `../glass-theme` (novo) e `gnome-gui-control` (a paleta, integração na fase 4)
+- **Projetos:** `../gnoglass` (novo) e `gnome-gui-control` (a paleta, integração na fase 4)
 
 ## 1. Objetivo
 
@@ -15,7 +15,7 @@ O ponto de partida é um fork organizado do [WhiteSur](https://github.com/vincel
 | Tema | Decisão |
 | :--- | :--- |
 | Base | Fork do WhiteSur, **com o histórico** (o original vira o remote `upstream`) |
-| Local | Projeto separado `../glass-theme`, versionado com semver |
+| Local | Projeto separado `../gnoglass`, versionado com semver |
 | Alvo | GNOME Shell 42 a 44 (GTK 4.6 a 4.10, libadwaita 1.1 a 1.3). Ambiente de desenvolvimento: Pop!_OS 22.04, GNOME 42.9, X11 |
 | Escopo do fork | Apps GTK3 + GTK4/libadwaita, GNOME Shell, Flatpak e dock |
 | Fora do escopo | Firefox, tela de login (GDM), GTK2, Cinnamon, XFCE, Metacity, LabWC, Unity, Plank, Shell < 42 ou > 44 |
@@ -217,7 +217,7 @@ Se um passo do `enable()` lançar, a extensão desfaz o que já fez (inclusive d
 
   A opção só aparece se o schema for achado.
 - **Com a opção ligada,** trocar o tema na paleta escreve a `variant` da gnoglass com o mesmo id. Ligar a opção também sincroniza. O `enable()` não sincroniza: no desbloqueio, isso desfaria um `gnoglass apply` feito no terminal, conforme a ordem das extensões.
-- **Coerência das cores:** um teste em `dev/` compara `themes.js` com `../glass-theme/palettes.json` quando o projeto estiver ao lado, e falha se as cores divergirem ou se o arquivo não tiver o formato `{"variants": [...]}`. O teste de integração é `GGC_GLASS=1 dev/nested.sh dev/harness/sync.js` (as duas extensões no layout real, dconf isolado, sem `GSETTINGS_SCHEMA_DIR`) mais `dev/prefs.sh` (o switch aparece).
+- **Coerência das cores:** um teste em `dev/` compara `themes.js` com `../gnoglass/palettes.json` quando o projeto estiver ao lado, e falha se as cores divergirem ou se o arquivo não tiver o formato `{"variants": [...]}`. O teste de integração é `GGC_GLASS=1 dev/nested.sh dev/harness/sync.js` (as duas extensões no layout real, dconf isolado, sem `GSETTINGS_SCHEMA_DIR`) mais `dev/prefs.sh` (o switch aparece).
 
 ## 8. Testes
 
@@ -251,7 +251,7 @@ Cada fase termina usável e testada. As fases 1 a 3 entregam valor mesmo sem as 
 
 | Fase | Entrega | Pronto quando |
 | :--- | :--- | :--- |
-| 0. Fork | `../glass-theme` clonado do WhiteSur com histórico, `upstream` configurado, commits de limpeza do que está fora do escopo, `COPYING`, `UPSTREAM.md` e esta especificação copiada para `docs/` | Repositório limpo e o build original ainda compila o GTK3 de uma variante |
+| 0. Fork | `../gnoglass` clonado do WhiteSur com histórico, `upstream` configurado, commits de limpeza do que está fora do escopo, `COPYING`, `UPSTREAM.md` e esta especificação copiada para `docs/` | Repositório limpo e o build original ainda compila o GTK3 de uma variante |
 | 1. Apps | `palettes.json`, `build.sh`, GTK3 e GTK4 das 10 variantes, imagens em CSS/SVG, `tests/build.sh` e `tests/test_palette.py` | Build e contraste verdes; capturas do widget-factory revisadas |
 | 2. Comando | `bin/gnoglass` (install, apply, status, uninstall), Flatpak, `tests/run-cli-tests.sh` | Teste de instalação isolada verde; `apply` funciona na máquina real |
 | 3. Shell | SCSS 42/44, dock, `_pop.scss`, extensão (tema do Shell, variante, barra de vidro, relógio), harnesses do shell aninhado | Capturas de todas as variantes revisadas no 42; sem `JS ERROR`; bloquear e desbloquear a tela não pisca os apps |

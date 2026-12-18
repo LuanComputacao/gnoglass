@@ -3,7 +3,7 @@
 - **Data:** 2026-12-17
 - **Estado:** desenho aprovado em conversa, em 4 partes; execução autorizada
 - **Projeto:** `gnoglass` (https://github.com/LuanComputacao/gnoglass)
-- **Base:** a v0.1.0 (tema, CLI `gnoglass` e extensão `gnoglass@luancomputacao`), descrita em `2026-12-17-glass-theme-design.md`
+- **Base:** a v0.1.0 (tema, CLI `gnoglass` e extensão `gnoglass@luancomputacao`), descrita em `2026-12-17-gnoglass-theme-design.md`
 
 ## 1. Objetivo
 

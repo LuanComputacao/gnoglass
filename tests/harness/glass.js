@@ -63,7 +63,7 @@ function _testHarness() {
 
     // Menu de teste na barra, com itens para a pílula.
     const labels = ['Novo documento', 'Abrir…', 'Salvar', 'Salvar como…', 'Exportar', 'Imprimir', 'Preferências', 'Sair'];
-    const testBtn = new PanelMenu.Button(0.5, 'Glass test', false);
+    const testBtn = new PanelMenu.Button(0.5, 'GnoGlass test', false);
     testBtn.add_child(new St.Icon({icon_name: 'emblem-system-symbolic', style_class: 'system-status-icon'}));
     Main.panel.addToStatusArea('ggc-test', testBtn, 0, 'right');
     const items = labels.map((l, i) => {

@@ -6,7 +6,7 @@ set -u
 cd "$(dirname "$0")/.."
 export GIO_USE_VFS=local GVFS_DISABLE_FUSE=1  # nenhum gvfsd ativado (sobrevivia ao fim do teste)
 for bin in gjs xvfb-run glib-compile-schemas; do command -v "$bin" >/dev/null || { echo "falta: $bin" >&2; exit 1; }; done
-WORK=$(mktemp -d /tmp/glass-prefs.XXXXXX); trap 'rm -rf "$WORK"' EXIT
+WORK=$(mktemp -d /tmp/gnoglass-prefs.XXXXXX); trap 'rm -rf "$WORK"' EXIT
 OUT=${1:-$WORK/prefs}
 SCHEMAS=$WORK/schemas; mkdir -p "$SCHEMAS" "$(dirname "$OUT")" "$WORK/com/applications" "$WORK/sem"
 cp extension/schemas/*.xml "$SCHEMAS/"

@@ -63,7 +63,7 @@ Razão 0,999; o limite do harness é 1,2. O vsync mascara a diferença: o dado d
 | Sombra do GTK visível | OK: a diferença entre com e sem máscara fica só dentro de ~13 px das quinas (componentes conexos da diferença); no resto da sombra, zero | `on-gtk3.png`, `off-gtk3.png` e o `crop-cmp-gtk3.png` |
 | Maximizada sem máscara | OK: o efeito sai (checado no harness) e a captura mostra a janela de ponta a ponta | `maximized.png`; volta em `unmaximized.png` |
 | Tela cheia sem máscara | OK (efeito removido, checado no harness) | `fullscreen.png` |
-| Sem `JS ERROR` | OK para a glass-theme. O único `JS ERROR` é `this._app.appInfo is null`, do menu de aplicativo do Shell para janelas do gjs sem `.desktop`, que existe sem a nossa extensão | `nested-run.log` |
+| Sem `JS ERROR` | OK para o gnoglass. O único `JS ERROR` é `this._app.appInfo is null`, do menu de aplicativo do Shell para janelas do gjs sem `.desktop`, que existe sem a nossa extensão | `nested-run.log` |
 | Fluidez com 10 janelas | OK, tabela acima | `harness-log.txt` |
 | Raio ao vivo | OK (24 px) | `r24.png`, `crop-r24.png` |
 | Redimensionar | OK, a máscara acompanha | `resized.png` |
@@ -76,7 +76,7 @@ Razão 0,999; o limite do harness é 1,2. O vsync mascara a diferença: o dado d
 
 ## VMs (sessão real Wayland, Xwayland)
 
-`tests/vm/run.sh` ganhou a sessão `corners` (instala o `xterm` na VM descartável, usa os widget-factory reais). Resultado, tudo PASS (build, palette, cli, gtk-shots, prefs, shell, glass, corners; `GGC-CHECK ok`, zero `JS ERROR` da glass-theme):
+`tests/vm/run.sh` ganhou a sessão `corners` (instala o `xterm` na VM descartável, usa os widget-factory reais). Resultado, tudo PASS (build, palette, cli, gtk-shots, prefs, shell, glass, corners; `GGC-CHECK ok`, zero `JS ERROR` do gnoglass):
 
 - Fedora 38 / GNOME 44 (`f44`), commit `45a2811f`; a sessão `corners` rodou de novo em `04fc71ad`. Capturas: `task-6-shots/vm-f44/`.
 - Debian 12 / GNOME 43 (`deb43`), idem. Capturas: `task-6-shots/vm-deb43/`.

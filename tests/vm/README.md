@@ -9,27 +9,27 @@ Três VMs QEMU/KVM com GNOME real (login automático), para o que o host não co
 | `deb43` | Debian 12 genericcloud | 43 | 2243 | :43 (5943) |
 | `u42` | Ubuntu 22.04 cloud (jammy), sessão **Xorg** (`WaylandEnable=false`) | 42.9 | 2242 | :42 (5942) |
 
-Tudo mora em `/media/luancomputacao/workspace/glass-vm/` (`GNOGLASS_VM_ROOT` muda). Nada usa `/tmp`; antes de cada
+Tudo mora em `/media/luancomputacao/workspace/gnoglass-vm/` (`GNOGLASS_VM_ROOT` muda). Nada usa `/tmp`; antes de cada
 download ou imagem os scripts abortam se sobrariam menos de 4 GB livres. Nada escuta fora de localhost.
 
 ## Criar (uma vez por VM, ~10 min)
 
     bash tests/vm/setup.sh f44        # ou deb43, u42
 
-Baixa a imagem oficial e confere o checksum, gera uma chave ssh nova (`id_glass`), provisiona pelo cloud-init
-(usuário `glass`, pacotes mínimos, GDM com login automático Wayland, sem bloqueio de tela) e deixa
+Baixa a imagem oficial e confere o checksum, gera uma chave ssh nova (`id_gnoglass`), provisiona pelo cloud-init
+(usuário `gnoglass`, pacotes mínimos, GDM com login automático Wayland, sem bloqueio de tela) e deixa
 `<vm>-base.qcow2`. A imagem original fica em `dl-<vm>/`.
 
 ## Rodar
 
     bash tests/vm/run.sh f44 [pasta-do-repo]      # padrão: este repo
 
-Cada execução usa um overlay novo (apagado no fim). Copia o repo (sem `.git`, `dist`, `build`) e roda, como `glass`:
+Cada execução usa um overlay novo (apagado no fim). Copia o repo (sem `.git`, `dist`, `build`) e roda, como `gnoglass`:
 `tests/build.sh` (sassc real), `test_palette.py`, `tests/run-cli-tests.sh`, `tests/gtk-shots.sh` (widget-factory
 reais) e `tests/prefs.sh`. Depois, na sessão real, uma vez para `tests/harness/shell.js`, outra para
 `tests/harness/glass.js` (Task 10) e outra para `tests/harness/corners.js` (Task 6; a VM ganha um `xterm` para a janela X11 sem CSD): `gnoglass install` + `apply macos-dark`, harness anexado à
 extensão, `systemctl stop gdm` + espera + `start` (um `restart` seco corre contra o fim da sessão e o login automático falha) e uma captura (`screendump` via QMP) a cada
-`GGC-SHOT`. Resultado em `glass-vm/runs/<vm>-<data-hora>/` (`summary.txt`, `logs/`, `shots/shell/`, `shots/glass/`, `gtk-shots/`, `prefs/`).
+`GGC-SHOT`. Resultado em `gnoglass-vm/runs/<vm>-<data-hora>/` (`summary.txt`, `logs/`, `shots/shell/`, `shots/glass/`, `gtk-shots/`, `prefs/`).
 
 O `u42` confere o tipo de sessão (`XDG_SESSION_TYPE=x11` do gnome-shell no boot e `Meta.is_wayland_compositor()` falso, registrado
 em `GGC-INFO sessao:` no log de cada harness); a VM em Wayland aceita só `true`, e a sessão do tipo errado reprova. No Xorg o Shell
@@ -55,7 +55,7 @@ não tem DRM, e sem `/dev/dri` o Shell não sobe).
 Monta o release local (`tools/release.sh --no-build`), sobe a VM com overlay novo, serve `build/release/` na própria VM
 (`python3 -m http.server` em 127.0.0.1:8765) e roda o one-liner do README com a URL trocada (`GNOGLASS_RELEASE_URL`).
 Antes, põe o modo do sistema (`u42`: escuro; `deb43`/`f44`: claro). Checagens, uma linha PASS/FAIL cada em
-`glass-vm/runs/app-<vm>-<data-hora>/summary.txt`:
+`gnoglass-vm/runs/app-<vm>-<data-hora>/summary.txt`:
 
 - `install-rc`, `auto-variant` (`macos-dark` no u42, `macos-light` nos outros), `desktop`;
 - `ext-enabled`: depois de reiniciar a sessão pelo gdm, a extensão está ENABLED (`'state': <1.0>`);
@@ -74,5 +74,5 @@ o achado. O `xterm` e o `xdotool` do `u42` vêm do provisionamento (são só do 
 
 ## Apagar
 
-    rm glass-vm/<vm>-base.qcow2 glass-vm/dl-<vm>/*     # uma VM
-    rm -r glass-vm                                      # tudo
+    rm gnoglass-vm/<vm>-base.qcow2 gnoglass-vm/dl-<vm>/*     # uma VM
+    rm -r gnoglass-vm                                      # tudo

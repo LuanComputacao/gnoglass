@@ -1,9 +1,9 @@
 #cloud-config
-# Modelo: setup.sh substitui os marcadores PUBKEY, VM e SCRIPT (o glass-provision.sh, indentado).
-hostname: glass-@VM@
+# Modelo: setup.sh substitui os marcadores PUBKEY, VM e SCRIPT (o gnoglass-provision.sh, indentado).
+hostname: gnoglass-@VM@
 users:
-  - name: glass
-    gecos: Glass test user
+  - name: gnoglass
+    gecos: GnoGlass test user
     shell: /bin/bash
     groups: [systemd-journal]
     sudo: ALL=(ALL) NOPASSWD:ALL
@@ -12,9 +12,9 @@ users:
       - @PUBKEY@
 ssh_pwauth: false
 write_files:
-  - path: /usr/local/sbin/glass-provision.sh
+  - path: /usr/local/sbin/gnoglass-provision.sh
     permissions: '0755'
     content: |
 @SCRIPT@
 runcmd:
-  - [bash, -c, "/usr/local/sbin/glass-provision.sh > /var/log/glass-provision.log 2>&1 || echo FAILED >> /var/log/glass-provision.log"]
+  - [bash, -c, "/usr/local/sbin/gnoglass-provision.sh > /var/log/gnoglass-provision.log 2>&1 || echo FAILED >> /var/log/gnoglass-provision.log"]

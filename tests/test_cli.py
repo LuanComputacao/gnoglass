@@ -348,7 +348,7 @@ class CliTest(unittest.TestCase):
         ext = Path(ENV['XDG_DATA_HOME']) / 'gnome-shell' / 'extensions' / UUID
         self.assertTrue((ext / 'metadata.json').is_file())
         self.assertTrue((ext / 'schemas' / 'gschemas.compiled').is_file())
-        self.assertFalse(list(theme.parent.glob('.*glass-*')))
+        self.assertFalse(list(theme.parent.glob('.*gnoglass-*')))
         run('apply', 'macos-dark'); run('uninstall')
         self.assertEqual(snapshot(), before)
 

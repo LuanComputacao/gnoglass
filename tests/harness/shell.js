@@ -140,7 +140,7 @@ function _testHarness() {
                 return;
             qsToggle = new imports.ui.quickSettings.QuickMenuToggle({});
             sys().menu.addItem(qsToggle);
-            qsItem = new imports.ui.popupMenu.PopupMenuItem('Glass');
+            qsItem = new imports.ui.popupMenu.PopupMenuItem('GnoGlass');
             qsToggle.menu.addMenuItem(qsItem);
             qsToggle.menu.open(false); // liga o "dim" (efeito offscreen) no BoxPointer do Quick Settings
             const fx = sys().menu._boxPointer.get_effects().map(f => f.name);

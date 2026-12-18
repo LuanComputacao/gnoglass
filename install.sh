@@ -87,33 +87,6 @@ install_payload() { # troca atômica: o app anterior fica intacto se algo falhar
     rm -rf "$DATA/.gnoglass.old" "$DL"
 }
 
-migrate_old_glass() { # Glass 0.2.0 (comando glass-theme): o uninstall dele devolve o tema de antes; depois o GnoGlass entra
-    old=
-    for c in "$DATA/glass/bin/glass-theme" "$HOME/.local/bin/glass-theme"; do
-        [ -x "$c" ] && { old=$c; break; }
-    done
-    old_variant=
-    [ -n "$old" ] || return 0
-    st=$("$old" status --json 2>/dev/null) || st=
-    old_variant=$(printf '%s' "$st" | sed -n 's/.*"applied": "\([^"]*\)".*/\1/p')
-    rc=0
-    # comando velho que sobrou sem instalação (o uninstall dele daria 4): só limpa os arquivos
-    case $st in *'"installed": false'*) ;; *) "$old" uninstall || rc=$? ;; esac
-    case $rc in
-        0) ;;
-        5) t "warning: some backup of the old Glass could not be restored." "aviso: algum backup do Glass antigo não pôde ser restaurado." >&2 ;;
-        *) rm -rf "$DL"
-           die "the old Glass could not be removed; nothing of GnoGlass was installed. You can run 'glass-theme uninstall' by hand." \
-               "o Glass antigo não pôde ser removido; nada do GnoGlass foi instalado. Dá para rodar 'glass-theme uninstall' à mão." ;;
-    esac
-    [ -f "$DATA/glass/bin/glass-theme" ] && rm -rf "$DATA/glass"
-    rm -f "$HOME/.local/bin/glass-theme"
-    rm -f "$DATA/applications/io.github.luancomputacao.Glass.desktop" "$DATA/icons/hicolor/scalable/apps/io.github.luancomputacao.Glass.svg"
-    rm -rf "$DATA/.glass.new" "$DATA/.glass.old" "${XDG_CACHE_HOME:-$HOME/.cache}/glass-theme"
-    t "Glass found: it was removed (your previous theme came back) and GnoGlass takes its place." \
-      "Glass encontrado: ele foi removido (o tema de antes voltou) e o GnoGlass entra no lugar."
-}
-
 is_ours() { [ ! -e "$PAYLOAD" ] || [ -f "$PAYLOAD/bin/gnoglass" ]; } # só mexemos no que é nosso
 
 main() {
@@ -144,7 +117,6 @@ main() {
     fi
     check_requirements
     find_source
-    migrate_old_glass
     install_payload
     cli=$PAYLOAD/bin/gnoglass
     "$cli" install || exit $?
@@ -152,7 +124,7 @@ main() {
         t "warning: could not read the current state; pick a variant in the GnoGlass app." \
           "aviso: não deu para ler o estado; escolha a variante no app GnoGlass." >&2
     elif printf '%s' "$state" | grep -q '"applied": null'; then
-        "$cli" apply "${old_variant:-auto}" || t "warning: could not apply a variant; pick one in the GnoGlass app." \
+        "$cli" apply auto || t "warning: could not apply a variant; pick one in the GnoGlass app." \
                                "aviso: não deu para aplicar uma variante; escolha uma no app GnoGlass." >&2
     fi
     mkdir -p "$(dirname "$DESKTOP")" "$(dirname "$ICON")"

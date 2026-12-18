@@ -17,7 +17,7 @@ Depois, `git cherry-pick` manual dos commits relevantes.
 
 ## O que foi removido e por quê
 
-Tudo o que está fora do alvo (GTK3/GTK4 e GNOME Shell 42 a 44). Detalhes na seção 4.1 da spec em `docs/specs/2026-12-17-glass-theme-design.md`.
+Tudo o que está fora do alvo (GTK3/GTK4 e GNOME Shell 42 a 44). Detalhes na seção 4.1 da spec em `docs/specs/2026-12-17-gnoglass-theme-design.md`.
 
 - `release/`, instalador (`install.sh`, `tweaks.sh`, `libs/`, scripts auxiliares): o novo build e o novo comando os substituem.
 - GTK2, metacity, xfwm4, labwc, cinnamon e unity: outros ambientes.

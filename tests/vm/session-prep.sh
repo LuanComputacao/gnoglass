@@ -14,7 +14,7 @@ H=tests/harness/${1:-shell}.js
 [ -f "$H" ] || { echo "sem $H: nada a rodar"; exit 3; }
 # Estado limpo a cada harness (`install` sobre uma instalação anterior falha: symlinks dos assets já existem).
 # Só na VM descartável: o apagão abaixo nunca pode rodar no host.
-case $(hostname) in glass-*) ;; *) echo "ABORTADO: fora da VM"; exit 9 ;; esac
+case $(hostname) in gnoglass-*) ;; *) echo "ABORTADO: fora da VM"; exit 9 ;; esac
 rm -rf ~/.themes ~/.local/share/gnoglass ~/.local/share/gnoglass-cli ~/.local/state/gnoglass "$EXT" ~/.config/gtk-4.0/gtk.css
 bin/gnoglass install
 bin/gnoglass apply macos-dark

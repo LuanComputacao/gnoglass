@@ -1,7 +1,7 @@
 #!/bin/bash
 # Roda como root dentro da VM (via cloud-init). Debian 12 (GNOME 43).
 set -eux
-. /usr/local/sbin/glass-common.sh
+. /usr/local/sbin/gnoglass-common.sh
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends linux-image-amd64 gnome-shell gdm3 gnome-session gnome-settings-daemon \
@@ -11,10 +11,10 @@ apt-get install -y --no-install-recommends linux-image-amd64 gnome-shell gdm3 gn
 # o kernel cloud não tem DRM (sem /dev/dri o Shell não sobe): troca pelo kernel genérico
 apt-get purge -y 'linux-image-*-cloud-amd64' linux-image-cloud-amd64 || true
 update-grub
-glass_gnome_config /etc/gdm3/daemon.conf
+gnoglass_gnome_config /etc/gdm3/daemon.conf
 systemctl enable gdm3
 apt-get clean
 touch /etc/cloud/cloud-init.disabled
 sync
 fstrim -av || true
-touch /var/lib/glass-provisioned
+touch /var/lib/gnoglass-provisioned

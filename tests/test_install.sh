@@ -195,47 +195,6 @@ for v in 0.2.0 0.2.10; do
 done
 mk_fixture 0.2.0; publish
 
-# 15: Glass 0.2.0 instalado -> o instalador roda o uninstall dele, limpa o app velho e reaplica a variante com o CLI novo
-old_glass() { # old_glass <código do uninstall> [status json]: CLI velho falso + payload, .desktop e ícone velhos
-    new_env
-    st=${2:-}; [ -n "$st" ] || st='{"applied": "mocha"}'
-    echo "$st" > "$FAKE_DIR/old-status.json"
-    mkdir -p "$HOME/.local/bin" "$XDG_DATA_HOME/glass/bin" "$XDG_DATA_HOME/applications" "$XDG_DATA_HOME/icons/hicolor/scalable/apps"
-    cat > "$HOME/.local/bin/glass-theme" <<CLI
-#!/bin/sh
-echo "\$*" >> "$FAKE_DIR/old.log"
-[ "\$1" = status ] && cat "$FAKE_DIR/old-status.json"
-[ "\$1" = uninstall ] && exit $1
-exit 0
-CLI
-    chmod +x "$HOME/.local/bin/glass-theme"; cp "$HOME/.local/bin/glass-theme" "$XDG_DATA_HOME/glass/bin/glass-theme"
-    : > "$XDG_DATA_HOME/applications/io.github.luancomputacao.Glass.desktop"
-    : > "$XDG_DATA_HOME/icons/hicolor/scalable/apps/io.github.luancomputacao.Glass.svg"
-    sh -c "$(cat "$REPO/install.sh")" >"$E/out" 2>&1; rc=$?
-}
-old_gone() { [ ! -e "$XDG_DATA_HOME/glass" ] && [ ! -e "$XDG_DATA_HOME/applications/io.github.luancomputacao.Glass.desktop" ] &&
-    [ ! -e "$XDG_DATA_HOME/icons/hicolor/scalable/apps/io.github.luancomputacao.Glass.svg" ]; }
-old_glass 0
-if [ $rc -eq 0 ] && grep -qx uninstall "$FAKE_DIR/old.log" && old_gone && [ -f "$XDG_DATA_HOME/gnoglass/VERSION" ] &&
-    grep -qx 'apply mocha' "$FAKE_DIR/calls.log" && ! grep -q 'apply auto' "$FAKE_DIR/calls.log"; then ok 15
-else bad 15 "rc=$rc $(cat "$E/out")"; fi
-
-# 15b: o uninstall do Glass velho falha -> nada do GnoGlass é instalado e o app velho fica
-old_glass 1
-if [ $rc -ne 0 ] && [ ! -e "$XDG_DATA_HOME/gnoglass" ] && [ -f "$XDG_DATA_HOME/glass/bin/glass-theme" ] && [ ! -e "$XDG_CACHE_HOME/gnoglass/dl" ]; then ok 15b
-else bad 15b "rc=$rc $(cat "$E/out")"; fi
-
-# 15c: uninstall com código 5 (algum backup não voltou) -> avisa e segue
-old_glass 5
-if [ $rc -eq 0 ] && old_gone && [ -f "$XDG_DATA_HOME/gnoglass/VERSION" ] && grep -q 'backup' "$E/out"; then ok 15c
-else bad 15c "rc=$rc $(cat "$E/out")"; fi
-
-# 15d: sobrou só o comando velho, sem instalação -> não roda o uninstall dele (daria 4), limpa e instala
-old_glass 4 '{"installed": false, "version": null, "applied": null}'
-if [ $rc -eq 0 ] && ! grep -qx uninstall "$FAKE_DIR/old.log" && old_gone && [ ! -e "$HOME/.local/bin/glass-theme" ] &&
-    [ -f "$XDG_DATA_HOME/gnoglass/VERSION" ] && grep -qx 'apply auto' "$FAKE_DIR/calls.log"; then ok 15d
-else bad 15d "rc=$rc $(cat "$E/out")"; fi
-
 # 10: release (precisa do app/ e do dist/ do repo)
 if [ -f "$REPO/app/main.js" ] && [ "$(ls "$REPO/dist" 2>/dev/null | grep -c '^GnoGlass-')" -ge 10 ]; then
     R=$REPO/build/release

@@ -27,7 +27,7 @@ note() { echo "$*" | tee -a "$RUN/summary.txt"; }
 vm_boot "$OVERLAY" "$RUN/logs/serial.log"
 { vm_ssh 'gnome-shell --version; loginctl list-sessions --no-legend; for s in $(loginctl list-sessions --no-legend | cut -d" " -f1); do loginctl show-session $s -p Type -p Name -p Desktop | tr "\n" " "; echo; done; uname -r; sassc --version | head -1; (rpm -qa 2>/dev/null || dpkg -l) | grep -E "widget-factory|gtk-[34]-examples|gtk[34]-devel|sassc|mutter" '; } > "$RUN/logs/env.log" 2>&1
 # Tipo de sessão logo no boot (o harness confere de novo, dentro do Shell, depois do restart do gdm).
-{ echo "XDG_SESSION_TYPE do gnome-shell: $(vm_ssh 'tr "\0" "\n" < /proc/$(pgrep -u glass -x gnome-shell | head -1)/environ | sed -n s/^XDG_SESSION_TYPE=//p')"; } >> "$RUN/logs/env.log" 2>&1
+{ echo "XDG_SESSION_TYPE do gnome-shell: $(vm_ssh 'tr "\0" "\n" < /proc/$(pgrep -u gnoglass -x gnome-shell | head -1)/environ | sed -n s/^XDG_SESSION_TYPE=//p')"; } >> "$RUN/logs/env.log" 2>&1
 [ "$VM" != u42 ] || grep -q 'gnome-shell: x11$' "$RUN/logs/env.log" || { vm_shot "$RUN/shots/00-boot-session.png"; die "u42 deveria estar em X11 e não está (veja $RUN/logs/env.log)"; }
 vm_shot "$RUN/shots/00-boot-session.png" || true
 
@@ -37,7 +37,7 @@ echo "repo: $REPO @ $(head -1 "$RUN/commit.txt")" | tee "$RUN/summary.txt"
 vm_rsync --delete --exclude=.git --exclude=dist --exclude=build --exclude=__pycache__ "$REPO/" vm:gnoglass/ \
     || die "rsync falhou"
 
-# 3. Etapas (a) a (d), como glass, com a saída guardada.
+# 3. Etapas (a) a (d), como gnoglass, com a saída guardada.
 step() { # nome comando...
     local n=$1; shift
     echo "== $n"
@@ -49,14 +49,14 @@ step a-build 'bash tests/build.sh'
 step b-palette "python3 -m unittest discover -s tests -p 'test_palette.py'"
 step c-cli 'bash tests/run-cli-tests.sh'
 # GDK_BACKEND=x11: com a sessão Wayland de pé, o GTK abriria as janelas nela (wayland-0) e o Xvfb sairia preto.
-step d-gtk-shots 'GDK_BACKEND=x11 bash tests/gtk-shots.sh ~/glass-shots'
-vm_rsync vm:glass-shots/ "$RUN/gtk-shots/" 2>/dev/null
+step d-gtk-shots 'GDK_BACKEND=x11 bash tests/gtk-shots.sh ~/gnoglass-shots'
+vm_rsync vm:gnoglass-shots/ "$RUN/gtk-shots/" 2>/dev/null
 ngtk=$(ls "$RUN/gtk-shots" | wc -l)
 grep -q 'capturas (widget-factory)' "$RUN/logs/d-gtk-shots.log" || RES[d-gtk-shots]=99  # caiu na galeria gjs: não vale
 [ "$ngtk" -ge 20 ] || RES[d-gtk-shots]=98
 # captura preta = janela fora do Xvfb: não vale
 for f in "$RUN"/gtk-shots/*.png; do [ "$(identify -format '%[fx:mean>0.01?1:0]' "$f")" = 1 ] || { RES[d-gtk-shots]=97; echo "preta: $f" >> "$RUN/logs/d-gtk-shots.log"; }; done
-[ -f "$REPO/tests/prefs.sh" ] && { step f-prefs 'bash tests/prefs.sh ~/glass-prefs/prefs'; vm_rsync vm:glass-prefs/ "$RUN/prefs/" 2>/dev/null; STEPS="$STEPS f-prefs"; }
+[ -f "$REPO/tests/prefs.sh" ] && { step f-prefs 'bash tests/prefs.sh ~/gnoglass-prefs/prefs'; vm_rsync vm:gnoglass-prefs/ "$RUN/prefs/" 2>/dev/null; STEPS="$STEPS f-prefs"; }
 else
     STEPS=''
     vm_ssh 'cd ~/gnoglass && ./build.sh' > "$RUN/logs/a-build.log" 2>&1
@@ -64,8 +64,8 @@ fi
 
 # 4. Sessão real, uma vez por harness (shell.js, glass.js e corners.js): instala, aplica, anexa o harness, habilita, reinicia
 # a sessão (gdm) e captura a cada GGC-SHOT. Capturas em shots/<harness>/, logs em logs/<harness>-*.log.
-# Erros do gnoglass: tests/vm/glass-errors.py (roda na VM) conta, no journal do gnome-shell em execução (PID atual),
-# os JS ERROR cuja entrada inteira (mensagem + pilha) cita gnoglass. Resultado em logs/<harness>-glass-errors.log.
+# Erros do gnoglass: tests/vm/gnoglass-errors.py (roda na VM) conta, no journal do gnome-shell em execução (PID atual),
+# os JS ERROR cuja entrada inteira (mensagem + pilha) cita gnoglass. Resultado em logs/<harness>-gnoglass-errors.log.
 session() { # harness (shell|glass|corners)
     local h=$1 old new i k t0 t1 live n=0 names
     live=$RUN/logs/$h-live.log
@@ -102,7 +102,7 @@ session() { # harness (shell|glass|corners)
     vm_shot "$RUN/shots/$h/99-final.png" || true
     vm_ssh 'sudo journalctl -b -o short-precise --no-pager _COMM=gnome-shell' > "$RUN/logs/$h-shell-full.log" 2>&1
     vm_ssh 'export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; gnome-extensions info gnoglass@luancomputacao; gsettings get org.gnome.desktop.interface gtk-theme' > "$RUN/logs/$h-ext-info.log" 2>&1
-    vm_ssh 'python3 ~/gnoglass/tests/vm/glass-errors.py' > "$RUN/logs/$h-glass-errors.log" 2>&1; local gerr=$?
+    vm_ssh 'python3 ~/gnoglass/tests/vm/gnoglass-errors.py' > "$RUN/logs/$h-gnoglass-errors.log" 2>&1; local gerr=$?
     grep -q "GGC-INFO sessao: .*is_wayland_compositor=$WANT_WAYLAND\$" "$live" || { echo "FALHOU: sessão não é a esperada (Meta.is_wayland_compositor() deveria ser $WANT_WAYLAND)" | tee -a "$live"; gerr=1; }
     grep -q 'GGC-CHECK ok' "$live" && grep -q 'GGC-DONE' "$live" && [ $gerr = 0 ] && RES[e-$h]=0
     return 0
@@ -126,7 +126,7 @@ note "== Resumo $VM ($(date '+%F %T')), commit $(head -1 "$RUN/commit.txt")"
 for k in $STEPS $(for h in $SESSIONS; do echo e-$h; done); do note "$(printf '%-18s' "$k") $(verdict "${RES[$k]:-255}")"; done
 [ -z "${SKIP_TESTS:-}" ] && note "d-gtk-shots: $ngtk capturas em $RUN/gtk-shots"
 for h in $SESSIONS; do
-    note "-- $h: $(ls "$RUN/shots/$h" 2>/dev/null | wc -l) capturas em $RUN/shots/$h; JS ERROR do gnome-shell atual: $(tail -1 "$RUN/logs/$h-glass-errors.log" 2>/dev/null)"
+    note "-- $h: $(ls "$RUN/shots/$h" 2>/dev/null | wc -l) capturas em $RUN/shots/$h; JS ERROR do gnome-shell atual: $(tail -1 "$RUN/logs/$h-gnoglass-errors.log" 2>/dev/null)"
     grep -E 'JS ERROR|GGC-CHECK|GGC-FPS|ABORTADO|AVISO' "$RUN/logs/$h-live.log" 2>/dev/null | cut -c1-240 | sort | uniq -c | tee -a "$RUN/summary.txt"
 done
 echo "resultados em $RUN"
