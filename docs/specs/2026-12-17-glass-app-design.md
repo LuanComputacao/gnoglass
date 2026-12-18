@@ -9,7 +9,7 @@
 
 A pessoa copia um comando do README, cola no terminal, aperta Enter e pronto:
 - o Glass está instalado e aplicado (macOS Claro ou Escuro, conforme o modo do sistema);
-- o app **Glass** fica no menu de aplicativos e abre sozinho no fim.
+- o app **GnoGlass** fica no menu de aplicativos e abre sozinho no fim.
 
 Daí em diante, o app é o painel de tudo: trocar a variante (com prévias), os efeitos, os cantos, o relógio, reiniciar o Shell, atualizar e desinstalar.
 
@@ -17,7 +17,7 @@ Daí em diante, o app é o painel de tudo: trocar a variante (com prévias), os 
 
 | Tema | Decisão |
 | :--- | :--- |
-| Forma | App GTK4/libadwaita "Glass" no menu de aplicativos (id `io.github.luancomputacao.Glass`) |
+| Forma | App GTK4/libadwaita "GnoGlass" no menu de aplicativos (id `io.github.luancomputacao.Glass`) |
 | Distribuição | GitHub Releases + um comando de uma linha no README. Fora: `.deb`, extensions.gnome.org, Flathub |
 | Comando | Instala tudo **e** aplica uma variante na 1ª vez (macOS Claro/Escuro conforme o modo do sistema), depois abre o app |
 | Linguagem do app | GJS (módulos ES) + GTK 4 + libadwaita, chamando o CLI `glass-theme` como motor (abordagem A) |
@@ -98,12 +98,12 @@ Ordem:
 4. **Tema.** Roda `<payload>/bin/glass-theme install`. Se falhar, repassa a mensagem e o código do CLI e para, sem criar o atalho.
 5. **Variante.** Se `glass-theme status --json` disser `"applied": null`, roda `glass-theme apply auto`. Uma falha aqui só gera aviso: o tema fica instalado e o app mostra o erro.
 6. **Atalho.** Grava `${XDG_DATA_HOME}/applications/io.github.luancomputacao.Glass.desktop` (gerado de `app/io.github.luancomputacao.Glass.desktop.in`, trocando `@APP_ROOT@` pelo caminho absoluto do payload) e o ícone em `${XDG_DATA_HOME}/icons/hicolor/scalable/apps/io.github.luancomputacao.Glass.svg`.
-7. **Abrir.** Se houver sessão gráfica (`$DISPLAY` ou `$WAYLAND_DISPLAY`) e não houver `GLASS_NO_LAUNCH`, abre o app com `gio launch <desktop>`, desligado do terminal (`setsid`, sem herdar stdin). Senão, imprime "Abra o Glass pelo menu de aplicativos".
+7. **Abrir.** Se houver sessão gráfica (`$DISPLAY` ou `$WAYLAND_DISPLAY`) e não houver `GLASS_NO_LAUNCH`, abre o app com `gio launch <desktop>`, desligado do terminal (`setsid`, sem herdar stdin). Senão, imprime "Abra o GnoGlass pelo menu de aplicativos".
 8. **Fim.** Imprime a próxima etapa, conforme a sessão: no X11, "Alt+F2, digite r e Enter"; no Wayland, "saia da sessão e entre de novo".
 
 Com `install.sh --remove`, remove só o payload, o `.desktop` e o ícone. Não mexe no tema; o tema sai pelo `glass-theme uninstall`, que o app chama antes.
 
-## 5. O app Glass
+## 5. O app GnoGlass
 
 ### 5.1 Arquivos (`app/`)
 
@@ -115,7 +115,7 @@ Com `install.sh --remove`, remove só o payload, o `.desktop` e o ícone. Não m
 | `preview.js` | Cartão de variante: desenho com Cairo a partir das cores do `palettes.json` |
 | `cli.js` | Roda o CLI de forma assíncrona (`Gio.Subprocess`) e devolve `{code, stdout, stderr}`. Traduz os códigos 2–6 em mensagens |
 | `shell.js` | D-Bus: `GetExtensionInfo`, sinal `ExtensionStateChanged`, `EnableExtension`, o `Restart()` da extensão e `Logout(0)` do `org.gnome.SessionManager` |
-| `io.github.luancomputacao.Glass.desktop.in` | `Name=Glass`, `Comment=` em en + `Comment[pt_BR]=`, `Exec=gjs -m @APP_ROOT@/app/main.js`, `Icon=io.github.luancomputacao.Glass`, `Categories=Settings;DesktopSettings;GTK;GNOME;` |
+| `io.github.luancomputacao.Glass.desktop.in` | `Name=GnoGlass`, `Comment=` em en + `Comment[pt_BR]=`, `Exec=gjs -m @APP_ROOT@/app/main.js`, `Icon=io.github.luancomputacao.Glass`, `Categories=Settings;DesktopSettings;GTK;GNOME;` |
 | `icons/io.github.luancomputacao.Glass.svg` | Ícone do app (um painel de vidro), SVG próprio |
 
 Caminhos:
@@ -217,9 +217,9 @@ Rodando de um clone do git, `APP_ROOT` é a raiz do repo e tudo funciona igual.
 
 ### 5.6 Preferências da extensão
 
-O `prefs.js` passa a devolver uma página com o título "Glass Theme" e o botão "Open Glass", que abre o app pelo `Gio.DesktopAppInfo` `io.github.luancomputacao.Glass.desktop`.
+O `prefs.js` passa a devolver uma página com o título "Glass Theme" e o botão "Open GnoGlass", que abre o app pelo `Gio.DesktopAppInfo` `io.github.luancomputacao.Glass.desktop`.
 
-Se o app não estiver instalado, a página mostra "Install the Glass app with the command in the README" e o link do repo.
+Se o app não estiver instalado, a página mostra "Install the GnoGlass app with the command in the README" e o link do repo.
 
 ## 6. Mudanças no CLI (`bin/glass-theme`)
 

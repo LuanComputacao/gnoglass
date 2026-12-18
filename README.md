@@ -12,15 +12,15 @@ Cole no terminal e aperte Enter:
 sh -c "$(wget -qO- https://github.com/LuanComputacao/glass-theme/releases/latest/download/install.sh 2>/dev/null || curl -fsSL https://github.com/LuanComputacao/glass-theme/releases/latest/download/install.sh)"
 ```
 
-Pronto. O comando baixa o Glass, instala o tema e a extensão, aplica o macOS Claro ou Escuro (conforme o modo do seu sistema) e abre o app **Glass**, que fica no menu de aplicativos. A barra superior muda depois de um último passo, que o próprio comando mostra: no X11, `Alt+F2`, digite `r` e Enter; no Wayland, saia da sessão e entre de novo.
+Pronto. O comando baixa o Glass, instala o tema e a extensão, aplica o macOS Claro ou Escuro (conforme o modo do seu sistema) e abre o app **GnoGlass**, que fica no menu de aplicativos. A barra superior muda depois de um último passo, que o próprio comando mostra: no X11, `Alt+F2`, digite `r` e Enter; no Wayland, saia da sessão e entre de novo.
 
 Não precisa de `sudo`. Funciona no Ubuntu, Pop!_OS, Debian e Fedora com GNOME 42, 43 ou 44.
 
-*English: paste the command above in a terminal and press Enter. It installs Glass, applies a light or dark variant that matches your system, and opens the Glass app.*
+*English: paste the command above in a terminal and press Enter. It installs Glass, applies a light or dark variant that matches your system, and opens the GnoGlass app.*
 
-- **Atualizar:** rode o mesmo comando, ou use o app Glass, em Sistema → Atualizar o Glass.
+- **Atualizar:** rode o mesmo comando, ou use o app GnoGlass, em Sistema → Atualizar o Glass.
 - **Sem internet na hora de instalar:** baixe o `glass.tar.gz` em [Releases](https://github.com/LuanComputacao/glass-theme/releases), extraia e rode `./install.sh` dentro da pasta `glass`.
-- **Desinstalar:** no app Glass, em Sistema → Desinstalar o Glass. O tema anterior volta.
+- **Desinstalar:** no app GnoGlass, em Sistema → Desinstalar o Glass. O tema anterior volta.
 
 | Calendário, escuro (Mocha) | Calendário, claro (Latte) |
 | :---: | :---: |
@@ -50,7 +50,7 @@ Ou, no clone já compilado, `./install.sh` instala tudo como o comando acima (ap
 
 ## Trocar de variante
 
-- No app **Glass** (menu de aplicativos); as preferências da extensão abrem o app.
+- No app **GnoGlass** (menu de aplicativos); as preferências da extensão abrem o app.
 - No terminal: `glass-theme apply macos-dark` (ids: `latte`, `latte-mauve`, `latte-rose`, `frappe`, `macchiato`, `mocha`, `macos-light`, `macos-dark`, `macos-graphite-light`, `macos-graphite-dark`, ou `auto` para seguir o modo claro/escuro do sistema).
 - Pela paleta do `gnome-gui-control`, com "Aplicar tema ao sistema" ligado.
 
@@ -58,7 +58,7 @@ Ou, no clone já compilado, `./install.sh` instala tudo como o comando acima (ap
 
 ## Desinstalação
 
-Pelo app Glass (Sistema → Desinstalar o Glass) ou, no terminal:
+Pelo app GnoGlass (Sistema → Desinstalar o Glass) ou, no terminal:
 
 ```bash
 glass-theme uninstall

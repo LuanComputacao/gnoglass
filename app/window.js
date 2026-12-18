@@ -38,7 +38,7 @@ const readText = path => {
 
 export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.ApplicationWindow {
     constructor({paths, ...props}) {
-        super({title: 'Glass', default_width: 640, default_height: 600, ...props});
+        super({title: 'GnoGlass', default_width: 640, default_height: 600, ...props});
         this.paths = paths;
         this._token = 0;
         this._removed = false;
@@ -449,7 +449,7 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
     }
 
     _showAbout() {
-        const d = new Gtk.AboutDialog({transient_for: this, modal: true, program_name: 'Glass', version: this._appVersion,
+        const d = new Gtk.AboutDialog({transient_for: this, modal: true, program_name: 'GnoGlass', version: this._appVersion,
             license_type: Gtk.License.MIT_X11, website: REPO, logo_icon_name: 'io.github.luancomputacao.Glass',
             comments: _('Install and configure the Glass theme')});
         d.add_credit_section(_('Based on'), ['WhiteSur', 'Catppuccin']);

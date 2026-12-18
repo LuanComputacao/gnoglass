@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Glass
+Name=GnoGlass
 Comment=Install and configure the Glass theme
 Comment[pt_BR]=Instale e configure o tema Glass
 Exec=gjs -m "@APP_ROOT@/app/main.js"

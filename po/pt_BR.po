@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: glass-theme\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:20-0300\n"
+"POT-Creation-Date: 2026-12-18 17:24-0300\n"
 "PO-Revision-Date: 2026-12-17 21:40-0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -44,8 +44,8 @@ msgid "About Glass"
 msgstr "Sobre o Glass"
 
 #: extension/prefs.js
-msgid "All Glass settings live in the Glass app."
-msgstr "Todas as configurações do Glass ficam no app Glass."
+msgid "All Glass settings live in the GnoGlass app."
+msgstr "Todas as configurações do Glass ficam no app GnoGlass."
 
 #: app/cli.js
 msgid "Another glass-theme is running; try again in a moment"
@@ -156,10 +156,11 @@ msgstr "O Glass não está instalado"
 
 #: extension/extension.js
 msgid ""
-"Glass is not installed. Open the Glass app or run the install command again."
+"Glass is not installed. Open the GnoGlass app or run the install command "
+"again."
 msgstr ""
-"O Glass não está instalado. Abra o app Glass ou rode o comando de instalação "
-"de novo."
+"O Glass não está instalado. Abra o app GnoGlass ou rode o comando de "
+"instalação de novo."
 
 #: app/window.js
 #, javascript-format
@@ -179,8 +180,8 @@ msgid "Install and configure the Glass theme"
 msgstr "Instale e configure o tema Glass"
 
 #: extension/prefs.js
-msgid "Install the Glass app with the command in the README:"
-msgstr "Instale o app Glass com o comando do README:"
+msgid "Install the GnoGlass app with the command in the README:"
+msgstr "Instale o app GnoGlass com o comando do README:"
 
 #: app/window.js
 #, javascript-format
@@ -219,8 +220,8 @@ msgstr ""
 "extensão do Glass."
 
 #: extension/prefs.js
-msgid "Open Glass"
-msgstr "Abrir o Glass"
+msgid "Open GnoGlass"
+msgstr "Abrir o GnoGlass"
 
 #: app/cli.js
 msgid "Removed, but some settings could not be restored"

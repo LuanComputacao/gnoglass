@@ -262,7 +262,7 @@ class GlassThemeExtension {
         const path = this._cssPath(this._variant());
         if (!path || !GLib.file_test(path, GLib.FileTest.EXISTS)) {
             if (!_warnedMissing)
-                Main.notify('Glass', _('Glass is not installed. Open the Glass app or run the install command again.'));
+                Main.notify('Glass', _('Glass is not installed. Open the GnoGlass app or run the install command again.'));
             _warnedMissing = true;
             return false;
         }

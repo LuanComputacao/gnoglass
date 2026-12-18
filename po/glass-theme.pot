@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: glass-theme\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:20-0300\n"
+"POT-Creation-Date: 2026-12-18 17:24-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -40,7 +40,7 @@ msgid "About Glass"
 msgstr ""
 
 #: extension/prefs.js
-msgid "All Glass settings live in the Glass app."
+msgid "All Glass settings live in the GnoGlass app."
 msgstr ""
 
 #: app/cli.js
@@ -150,7 +150,8 @@ msgstr ""
 
 #: extension/extension.js
 msgid ""
-"Glass is not installed. Open the Glass app or run the install command again."
+"Glass is not installed. Open the GnoGlass app or run the install command "
+"again."
 msgstr ""
 
 #: app/window.js
@@ -171,7 +172,7 @@ msgid "Install and configure the Glass theme"
 msgstr ""
 
 #: extension/prefs.js
-msgid "Install the Glass app with the command in the README:"
+msgid "Install the GnoGlass app with the command in the README:"
 msgstr ""
 
 #: app/window.js
@@ -206,7 +207,7 @@ msgid ""
 msgstr ""
 
 #: extension/prefs.js
-msgid "Open Glass"
+msgid "Open GnoGlass"
 msgstr ""
 
 #: app/cli.js

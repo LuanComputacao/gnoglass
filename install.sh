@@ -95,7 +95,7 @@ main() {
         rm -f "$DESKTOP" "$ICON"
         if is_ours; then
             rm -rf "$PAYLOAD"
-            t "The Glass app was removed." "O app Glass foi removido."
+            t "The GnoGlass app was removed." "O app GnoGlass foi removido."
             return 0
         fi
         t "$PAYLOAD is not a Glass installation; it was left untouched." "$PAYLOAD não é uma instalação do Glass; não foi tocado." >&2
@@ -121,11 +121,11 @@ main() {
     cli=$PAYLOAD/bin/glass-theme
     "$cli" install || exit $?
     if ! state=$("$cli" status --json); then
-        t "warning: could not read the current state; pick a variant in the Glass app." \
-          "aviso: não deu para ler o estado; escolha a variante no app Glass." >&2
+        t "warning: could not read the current state; pick a variant in the GnoGlass app." \
+          "aviso: não deu para ler o estado; escolha a variante no app GnoGlass." >&2
     elif printf '%s' "$state" | grep -q '"applied": null'; then
-        "$cli" apply auto || t "warning: could not apply a variant; pick one in the Glass app." \
-                               "aviso: não deu para aplicar uma variante; escolha uma no app Glass." >&2
+        "$cli" apply auto || t "warning: could not apply a variant; pick one in the GnoGlass app." \
+                               "aviso: não deu para aplicar uma variante; escolha uma no app GnoGlass." >&2
     fi
     mkdir -p "$(dirname "$DESKTOP")" "$(dirname "$ICON")"
     # shortcut: um caminho com | ou & quebra o sed; HOME assim é raro (trocar por awk se aparecer)
@@ -141,7 +141,7 @@ main() {
     if [ -z "${GLASS_NO_LAUNCH:-}" ] && { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; }; then
         setsid gio launch "$DESKTOP" </dev/null >/dev/null 2>&1 &
     else
-        t "Open Glass from the applications menu." "Abra o Glass pelo menu de aplicativos."
+        t "Open GnoGlass from the applications menu." "Abra o GnoGlass pelo menu de aplicativos."
     fi
 }
 
