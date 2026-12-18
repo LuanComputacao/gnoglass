@@ -38,7 +38,7 @@ const readText = path => {
 
 export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.ApplicationWindow {
     constructor({paths, ...props}) {
-        super({title: 'Glass', default_width: 640, default_height: 760, ...props});
+        super({title: 'Glass', default_width: 640, default_height: 600, ...props});
         this.paths = paths;
         this._token = 0;
         this._removed = false;
