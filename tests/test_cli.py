@@ -75,7 +75,7 @@ class CliTest(unittest.TestCase):
         shutil.rmtree(FAKE_DIST, ignore_errors=True)
         shutil.rmtree(SYS_EXT, ignore_errors=True)
         SYS_EXT.mkdir()
-        for d in ('Glass-Latte', 'Glass-macOS-Dark'):
+        for d in ('Glass-Latte', 'Glass-macOS-Dark', 'Glass-macOS-Light'):
             for gtk in ('gtk-3.0', 'gtk-4.0'):
                 (FAKE_DIST / d / gtk).mkdir(parents=True)
                 (FAKE_DIST / d / gtk / 'gtk.css').write_text(f'/* {d} {gtk} */\n')
@@ -115,7 +115,7 @@ class CliTest(unittest.TestCase):
         self.assertEqual(dconf('read', KEYS[3]), 'false')
         css = (self.gtk4 / 'gtk.css').read_text()
         self.assertIn('/.themes/Glass-Latte/gtk-4.0/gtk.css', css)
-        self.assertIn('variante aplicada: latte', run('status').stdout)
+        self.assertIn('applied variant: latte', run('status').stdout)
 
     def test_pop_shell_hint_color_roundtrip(self):
         dconf('write', KEYS[4], "'rgb(111,0,198)'")  # valor do usuário
@@ -259,7 +259,7 @@ class CliTest(unittest.TestCase):
         r = run('uninstall')
         self.assertTrue(css.is_symlink())
         self.assertEqual(os.readlink(css), '../../dotfiles/gtk.css')
-        self.assertIn('estado anterior restaurado', r.stdout)
+        self.assertIn('previous state restored', r.stdout)
         self.assertEqual(snapshot(), before)
 
     def test_gtk_css_broken_symlink_not_written_through(self):  # B-I1, variante
@@ -278,7 +278,7 @@ class CliTest(unittest.TestCase):
         shutil.rmtree(Path(ENV['XDG_STATE_HOME']) / 'glass-theme' / 'backup' / 'gtk-4.0')
         r = run('uninstall', check=False)
         self.assertEqual(r.returncode, 5)
-        self.assertNotIn('estado anterior restaurado', r.stdout)
+        self.assertNotIn('previous state restored', r.stdout)
         self.assertIn('gtk.css', r.stderr)
 
     @unittest.skipUnless(shutil.which('flatpak'), 'flatpak ausente')
@@ -472,7 +472,7 @@ class CliTest(unittest.TestCase):
             t = time.monotonic()
             r = run('apply', 'latte', check=False, GLASS_THEME_LOCK_TIMEOUT='1')
             self.assertEqual(r.returncode, 6, r.stderr)
-            self.assertIn('ocupado', r.stderr)
+            self.assertIn('busy', r.stderr)
             self.assertLess(time.monotonic() - t, 15)
         finally:
             fcntl.flock(fd, fcntl.LOCK_UN)
@@ -487,7 +487,7 @@ class CliTest(unittest.TestCase):
         t = time.monotonic()
         r = run('status', check=False, PATH=f'{stub}:{os.environ["PATH"]}', GLASS_THEME_CMD_TIMEOUT='1')
         self.assertEqual(r.returncode, 1)
-        self.assertIn('tempo esgotado', r.stderr)
+        self.assertIn('timed out', r.stderr)
         self.assertLess(time.monotonic() - t, 15)
 
     def test_leftover_swap_dirs_are_removed_by_install_and_uninstall(self):  # B-M-d
@@ -505,8 +505,91 @@ class CliTest(unittest.TestCase):
 
     def test_help_documents_exit_codes(self):
         r = run('--help')
-        for code in ('0 ok', '2 dependência', '3 variante', '4 tema não instalado', '5 desinstalado', '6 ocupado'):
+        for code in ('0 ok', '2 missing dependency', '3 variant', '4 theme not installed', '5 uninstalled', '6 busy'):
             self.assertIn(code, r.stdout)
+
+    def status_json(self):
+        r = run('status', '--json')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def test_status_json_not_installed(self):
+        self.assertEqual(self.status_json(), {'installed': False, 'version': None, 'applied': None,
+                                              'gtk_theme': 'Pop-dark', 'ext_installed': False, 'ext_enabled': False})
+
+    def test_status_json_installed_and_applied(self):
+        run('install')
+        run('apply', 'macos-dark')
+        s = self.status_json()
+        self.assertEqual(s, {'installed': True, 'version': (REPO / 'VERSION').read_text().strip(), 'applied': 'macos-dark',
+                             'gtk_theme': 'Glass-macOS-Dark', 'ext_installed': True, 'ext_enabled': True})
+
+    def test_status_json_corrupt_manifest(self):
+        run('install')
+        (Path(ENV['XDG_STATE_HOME']) / 'glass-theme' / 'manifest.json').write_text('{nope')
+        r = run('status', '--json')
+        self.assertEqual(r.returncode, 0)
+        self.assertFalse(json.loads(r.stdout)['installed'])
+        self.assertTrue(r.stderr.strip())
+
+    def test_install_records_version_also_on_reinstall(self):
+        run('install')
+        manifest = Path(ENV['XDG_STATE_HOME']) / 'glass-theme' / 'manifest.json'
+        m = json.loads(manifest.read_text())
+        m['installed_version'] = '0.0.1'
+        manifest.write_text(json.dumps(m))
+        run('install')
+        self.assertEqual(self.status_json()['version'], (REPO / 'VERSION').read_text().strip())
+
+    def test_install_enables_extension_and_uninstall_restores_lists(self):
+        dconf('write', EXT_KEYS[0], "['other@x']")
+        dconf('write', EXT_KEYS[1], f"['{UUID}', 'gone@y']")
+        run('install')
+        self.assertEqual(dconf('read', EXT_KEYS[0]), f"['other@x', '{UUID}']")
+        self.assertEqual(dconf('read', EXT_KEYS[1]), "['gone@y']")
+        run('uninstall')
+        # o UUID sai das duas listas (a extensão foi apagada); o resto volta como era
+        self.assertEqual(dconf('read', EXT_KEYS[0]), "['other@x']")
+        self.assertEqual(dconf('read', EXT_KEYS[1]), "['gone@y']")
+
+    def test_install_enables_extension_from_unset_lists(self):
+        run('install')
+        self.assertEqual(dconf('read', EXT_KEYS[0]), f"['{UUID}']")
+        run('uninstall')
+        self.assertEqual(dconf('read', EXT_KEYS[0]), '')
+
+    def test_reinstall_does_not_duplicate_uuid(self):
+        run('install')
+        run('install')
+        self.assertEqual(dconf('read', EXT_KEYS[0]).count(UUID), 1)
+
+    def test_apply_auto(self):
+        run('install')
+        for scheme, gtk, want in (("'prefer-dark'", "'Adwaita'", 'macos-dark'), ("'default'", "'Pop-dark'", 'macos-dark'),
+                                  ("'default'", "'Adwaita'", 'macos-light')):
+            with self.subTest(scheme=scheme, gtk=gtk):
+                dconf('write', KEYS[1], scheme)
+                dconf('write', KEYS[0], gtk)
+                r = run('apply', 'auto')
+                self.assertIn(f'variant {want} applied', r.stdout)
+                self.assertEqual(self.status_json()['applied'], want)
+
+    def test_apply_auto_not_installed(self):
+        self.assertEqual(run('apply', 'auto', check=False).returncode, 4)
+
+    def test_install_copies_locale(self):
+        src = Path(ROOT) / 'locale-src'
+        (src / 'xx' / 'LC_MESSAGES').mkdir(parents=True, exist_ok=True)
+        (src / 'xx' / 'LC_MESSAGES' / 'glass-theme.mo').write_bytes(b'fake')
+        run('install', GLASS_THEME_LOCALE=str(src))
+        self.assertTrue((Path(ENV['XDG_DATA_HOME']) / 'glass-theme' / 'locale' / 'xx' / 'LC_MESSAGES' / 'glass-theme.mo').is_file())
+        run('uninstall', GLASS_THEME_LOCALE=str(src))
+        self.assertFalse((Path(ENV['XDG_DATA_HOME']) / 'glass-theme' / 'locale').exists())
+
+    def test_messages_are_english_source(self):
+        r = run('apply', 'nope', check=False)
+        self.assertEqual(r.returncode, 3)
+        self.assertIn('unknown variant', r.stderr)
 
 
 if __name__ == '__main__':
