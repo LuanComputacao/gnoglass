@@ -48,6 +48,25 @@ Ajustes só do ambiente da VM: `GDK_BACKEND=x11` no `gtk-shots.sh` (com a sessã
 janelas nela e o Xvfb sairia preto; o runner reprova capturas pretas) e kernel genérico no Debian (o kernel cloud
 não tem DRM, e sem `/dev/dri` o Shell não sobe).
 
+## Ponta a ponta do comando do README
+
+    bash tests/vm/app-e2e.sh f44      # ou deb43, u42 (precisa de dist/ compilado)
+
+Monta o release local (`tools/release.sh --no-build`), sobe a VM com overlay novo, serve `build/release/` na própria VM
+(`python3 -m http.server` em 127.0.0.1:8765) e roda o one-liner do README com a URL trocada (`GLASS_RELEASE_URL`).
+Antes, põe o modo do sistema (`u42`: escuro; `deb43`/`f44`: claro). Checagens, uma linha PASS/FAIL cada em
+`glass-vm/runs/app-<vm>-<data-hora>/summary.txt`:
+
+- `install-rc`, `auto-variant` (`macos-dark` no u42, `macos-light` nos outros), `desktop`;
+- `ext-enabled`: depois de reiniciar a sessão pelo gdm, a extensão está ENABLED (`'state': <1.0>`);
+- `app-running`, `app-no-js-error`: o app abre com `gio launch` (captura em `shots/app-panel.png`);
+- só no `u42` (X11): `restart-keeps-windows`, `restart-ext-enabled`: o `Restart()` D-Bus da extensão reinicia o Shell e o
+  `xterm` aberto continua lá;
+- `uninstall-restores-gtk`, `uninstall-removes-app`: `glass-theme uninstall` + `install.sh --remove`.
+
+Nada é instalado na VM para passar: sem `gjs`, `gir1.2-adw-1`/`libadwaita`, `wget` ou `curl`, o one-liner falha e isso é
+o achado. O `xterm` e o `xdotool` do `u42` vêm do provisionamento (são só do teste).
+
 ## Espiar e depurar
 
     bash tests/vm/vm.sh f44 up | ssh | shot <arquivo.png> | down    # overlay de depuração
