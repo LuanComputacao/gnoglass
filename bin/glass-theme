@@ -493,7 +493,7 @@ def rebuild_manifest(p):
         split = lambda b: (re.sub(r'\.\d+$', '', b.name), int(b.suffix[1:]) if re.search(r'\.\d+$', b.name) else 0)
         for b in sorted((p['backup'] / kind).glob('*'), key=split) if (p['backup'] / kind).is_dir() else []:
             m['moved'].append({'from': str(base / split(b)[0]), 'to': str(b)})
-    ours = [p['bin'], p['data'] / 'palettes.json', p['ext']]
+    ours = [p['bin'], p['data'] / 'palettes.json', p['data'] / 'locale', p['ext']]
     try:
         ours += [p['themes'] / v['dir'] for v in load_variants(p).values()]
     except Fail:

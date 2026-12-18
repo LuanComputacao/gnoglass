@@ -3,10 +3,14 @@ import Adw from 'gi://Adw?version=1';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
+import Gettext from 'gettext';
 import System from 'system';
 import {GlassWindow, makePaths} from '../../app/window.js';
 
 const scenario = GLib.getenv('SCENARIO');
+if (GLib.getenv('GLASS_LOCALE_DIR'))
+    Gettext.bindtextdomain('glass-theme', GLib.getenv('GLASS_LOCALE_DIR')); // o main.js faz isto no app real
+
 const out = GLib.getenv('OUT');
 const fakeDir = GLib.getenv('FAKE_DIR');
 const root = GLib.path_get_dirname(GLib.path_get_dirname(GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0])));
@@ -133,6 +137,16 @@ const checks = {
         expect(await waitFor(() => lines('calls.log').includes('apply auto')), 'install não foi seguido de apply auto');
         expect(lines('calls.log').indexOf('install') < lines('calls.log').indexOf('apply auto'), 'ordem install/apply auto');
         expect(lines('calls.log').filter(l => l === 'install').length === 1, 'install rodou mais de uma vez');
+    },
+    async 'pt-br'(win) {
+        // Rótulos de grupo, cartão (palettes.json) e botão vêm do .mo compilado do po/pt_BR.po.
+        const texts = [];
+        walk(win, w => { if (w instanceof Gtk.Label) texts.push(w.get_label()); if (w instanceof Adw.PreferencesGroup) texts.push(w.get_title()); });
+        expect(texts.includes('Efeitos'), 'grupo Effects não está em Efeitos');
+        expect(texts.includes('macOS Escuro (Azul)'), 'cartão não está em macOS Escuro (Azul)');
+        expect(find(win, 'button-uninstall').get_label() === 'Desinstalar', 'button-uninstall não está em Desinstalar');
+        expect(!texts.includes('macOS Dark (Blue)'), 'sobrou o rótulo em inglês');
+        await capture(win);
     },
     async 'cli-error'(win) {
         expect(win.stack.visible_child_name === 'page-error', 'página não é page-error');

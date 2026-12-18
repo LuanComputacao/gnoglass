@@ -64,8 +64,13 @@ class GlassThemeExtension {
     }
 
     _enable() {
-        this._restart = new RestartService();
-        this._restart.export();
+        try {
+            this._restart = new RestartService();
+            this._restart.export();
+        } catch (e) {
+            logError(e, 'glass-theme: Restart() no D-Bus'); // sem o D-Bus o tema continua
+            this._restart = null;
+        }
         // Sinais antes de qualquer retorno antecipado: instalar o tema depois e trocar a variante
         // nas prefs tem de funcionar sem reabilitar a extensão.
         this._variantSignal = this._settings.connect('changed::variant', () => this._onVariantChanged());
@@ -338,7 +343,7 @@ class GlassThemeExtension {
             expired = true;
             this._watchdogs.delete(clear);
             this._gen++; // o resultado tardio deste apply é descartado
-            this._warnError(_('glass-theme apply took more than %s s; moving on without waiting').replace('%s', WATCHDOG_SECONDS));
+            this._warnError(_('glass-theme apply took more than %s s; moving on without waiting').replace('%s', () => WATCHDOG_SECONDS));
             this._running = false;
             if (this._pending)
                 this._runPending();
@@ -368,7 +373,7 @@ class GlassThemeExtension {
         } catch (e) {
             // Sem o CLI o Shell ainda troca de CSS: carrega direto do tema instalado.
             if (done()) {
-                this._warnError(_('Could not run glass-theme: %s').replace('%s', e.message));
+                this._warnError(_('Could not run glass-theme: %s').replace('%s', () => e.message));
                 if (reloadAfter && this._loadTheme())
                     this._decorate();
             }
