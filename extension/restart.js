@@ -21,7 +21,7 @@ var RestartService = class {
     RestartAsync(_params, invocation) {
         if (Meta.is_wayland_compositor()) {
             invocation.return_dbus_error('org.freedesktop.DBus.Error.NotSupported',
-                'GNOME Shell can only restart on X11; log out instead');
+                _('GNOME Shell can only restart on X11; log out instead'));
             return;
         }
         invocation.return_value(null);

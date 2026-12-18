@@ -54,7 +54,10 @@ find_source() { # define SRC: esta pasta (./install.sh de um tarball extraído o
         die "download failed. Without internet: get glass.tar.gz from the Releases page, extract it and run ./install.sh inside the glass folder." \
             "o download falhou. Sem internet: baixe o glass.tar.gz na página de Releases, extraia e rode ./install.sh dentro da pasta glass."
     fi
-    if ! (cd "$DL" && sha256sum -c --status glass.tar.gz.sha256); then
+    # compara o hash direto: o nome de arquivo escrito no .sha256 não é confiável
+    want=$(cut -d' ' -f1 "$DL/glass.tar.gz.sha256")
+    got=$(sha256sum "$DL/glass.tar.gz" | cut -d' ' -f1)
+    if [ -z "$want" ] || [ "$want" != "$got" ]; then
         rm -rf "$DL"
         die "the download is corrupt (checksum mismatch); nothing was changed. Try again." \
             "o download veio corrompido (checksum não bate); nada foi alterado. Tente de novo."
@@ -80,13 +83,22 @@ install_payload() { # troca atômica: o app anterior fica intacto se algo falhar
     rm -rf "$DATA/.glass.old" "$DL"
 }
 
+is_ours() { [ ! -e "$PAYLOAD" ] || [ -f "$PAYLOAD/bin/glass-theme" ]; } # só mexemos no que é nosso
+
 main() {
     if [ "${1:-}" = --remove ]; then
-        rm -rf "$PAYLOAD" "$DATA/.glass.new" "$DATA/.glass.old"
+        rm -rf "$DATA/.glass.new" "$DATA/.glass.old"
         rm -f "$DESKTOP" "$ICON"
-        t "The Glass app was removed." "O app Glass foi removido."
-        return 0
+        if is_ours; then
+            rm -rf "$PAYLOAD"
+            t "The Glass app was removed." "O app Glass foi removido."
+            return 0
+        fi
+        t "$PAYLOAD is not a Glass installation; it was left untouched." "$PAYLOAD não é uma instalação do Glass; não foi tocado." >&2
+        return 1
     fi
+    is_ours || die "$PAYLOAD exists and is not a Glass installation; I will not touch it. Move it away and try again." \
+                   "$PAYLOAD existe e não é uma instalação do Glass; não vou mexer nele. Mova-o e tente de novo."
     check_requirements
     find_source
     install_payload

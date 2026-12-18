@@ -147,6 +147,23 @@ rm -f "$STUBS/mv"
 if [ $rc -eq 1 ] && [ "$(cat "$XDG_DATA_HOME/glass/VERSION")" = 0.2.0 ]; then ok 9b; else bad 9b "rc=$rc $(cat "$E/out")"; fi
 mk_fixture 0.2.0; publish
 
+# 12: $XDG_DATA_HOME/glass alheio -> a instalação recusa e não toca nos dados
+new_env
+mkdir -p "$XDG_DATA_HOME/glass"; echo x > "$XDG_DATA_HOME/glass/dados.txt"
+sh -c "$(cat "$REPO/install.sh")" >"$E/out" 2>&1; rc=$?
+if [ $rc -ne 0 ] && [ -f "$XDG_DATA_HOME/glass/dados.txt" ] && grep -q 'not a Glass installation' "$E/out" && [ ! -e "$XDG_DATA_HOME/applications/$DESK" ]; then ok 12
+else bad 12 "rc=$rc $(cat "$E/out")"; fi
+
+# 13: --remove com pasta alheia -> mantém os dados, remove só o .desktop e o ícone
+new_env
+mkdir -p "$XDG_DATA_HOME/glass" "$XDG_DATA_HOME/applications" "$XDG_DATA_HOME/icons/hicolor/scalable/apps"
+echo x > "$XDG_DATA_HOME/glass/dados.txt"
+touch "$XDG_DATA_HOME/applications/$DESK" "$XDG_DATA_HOME/icons/hicolor/scalable/apps/$ICONF"
+sh "$REPO/install.sh" --remove >"$E/out" 2>&1; rc=$?
+if [ $rc -ne 0 ] && [ -f "$XDG_DATA_HOME/glass/dados.txt" ] && grep -q 'not a Glass installation' "$E/out" &&
+    [ ! -e "$XDG_DATA_HOME/applications/$DESK" ] && [ ! -e "$XDG_DATA_HOME/icons/hicolor/scalable/apps/$ICONF" ]; then ok 13
+else bad 13 "rc=$rc $(cat "$E/out")"; fi
+
 # 10: release (precisa do app/ e do dist/ do repo)
 if [ -f "$REPO/app/main.js" ] && [ "$(ls "$REPO/dist" 2>/dev/null | grep -c '^Glass-')" -ge 10 ]; then
     R=$REPO/build/release

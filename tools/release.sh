@@ -22,7 +22,7 @@ cp -r VERSION install.sh COPYING bin app extension palettes.json "$S/"
 for d in $dirs; do cp -r "dist/$d" "$S/dist/"; done
 find "$S" \( -name __pycache__ -o -name '*.pyc' \) -prune -exec rm -rf {} +
 bash tools/i18n.sh compile "$S/locale"
-cp -r "$S/locale" "$S/extension/locale"
+cp -r "$S/locale" "$S/extension/"
 tar -C "$R/stage" -czf "$R/glass.tar.gz" glass
 (cd "$R" && sha256sum glass.tar.gz > glass.tar.gz.sha256)
 cp install.sh "$R/"

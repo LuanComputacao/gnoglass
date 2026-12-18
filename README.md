@@ -46,7 +46,7 @@ Latte, Latte Mauve, Latte Rose, Frappé, Macchiato, Mocha, macOS Claro, macOS Es
 ./build.sh && bin/glass-theme install && gnome-extensions enable glass-theme@luancomputacao
 ```
 
-Ou, no clone já compilado, `./install.sh` instala tudo como o comando acima (app, tema, extensão). Nada usa `sudo`. O `install` copia o tema para `~/.themes`, o comando para `~/.local/bin` e a extensão para `~/.local/share/gnome-shell/extensions`. Antes, ele guarda o estado atual para a desinstalação restaurar. Se a extensão não aparecer, saia e entre na sessão.
+Ou, no clone já compilado, `./install.sh` instala tudo como o comando acima (app, tema, extensão). Nada usa `sudo`. O `install` copia o tema para `~/.themes`, o comando para `~/.local/bin` e a extensão para `~/.local/share/gnome-shell/extensions`. Antes, ele guarda o estado atual para a desinstalação restaurar. Se a extensão não aparecer, saia e entre na sessão. A instalação pelo clone fica em inglês, a menos que se compile o locale antes: `bash tools/i18n.sh compile locale`.
 
 ## Trocar de variante
 
