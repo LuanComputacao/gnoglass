@@ -99,12 +99,13 @@ git log --oneline d5782652d412137e26fb8ff55b55a5572e4c6995..upstream/master -- s
 git cherry-pick <commit>
 ```
 
-Depois do cherry-pick: `SASSC=sassc bash tests/build.sh`, confira as capturas e atualize o commit de origem em `UPSTREAM.md`. O remote `upstream` aponta para o WhiteSur e não há `origin`.
+Depois do cherry-pick: `SASSC=sassc bash tests/build.sh`, confira as capturas e atualize o commit de origem em `UPSTREAM.md`. O remote `upstream` aponta para o WhiteSur; o `origin` é `https://github.com/LuanComputacao/glass-theme` e a branch é `master`.
 
 ---
 
-## 7. Lançar uma versão
+## 7. Publicar um release
 
-1. Atualize `version-name` em `extension/metadata.json` e o `CHANGELOG.md`.
-2. Rode a seção 4 inteira, inclusive `tests/vm/run.sh` nas três VMs.
-3. `git tag -a vX.Y.Z -m "Glass X.Y.Z"`.
+1. Suba `VERSION` e o `version` + `version-name` do `extension/metadata.json`.
+2. No `CHANGELOG.md`, troque "não publicada" pela data.
+3. Rode a seção 4 inteira, inclusive `tests/vm/run.sh` nas três VMs, e `bash tools/i18n.sh check`.
+4. Commit, `git tag -a vX.Y.Z -m "Glass X.Y.Z"`, `git push origin master vX.Y.Z`. O job de release do CI cria o release com `install.sh`, `glass.tar.gz` e `glass.tar.gz.sha256` (`bash tools/release.sh` monta os mesmos arquivos em `build/release/`).

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 — não publicada
+
+- Instalação por um comando (`wget`/`curl` + `install.sh`): baixa o release, confere o checksum, instala app, tema e extensão, aplica uma variante na 1ª vez e abre o app Glass. `install.sh --remove` tira o app.
+- App **Glass** (GTK4/libadwaita) para trocar de variante, ajustar a extensão e desinstalar.
+- Comando: `status --json`, `apply auto` (segue o modo claro/escuro do sistema) e a extensão ligada pelo `install`.
+- A extensão reinicia por D-Bus (`Restart()`); as preferências da extensão abrem o app.
+- Interface em inglês e pt_BR (gettext, `tools/i18n.sh`); `tools/release.sh` monta o release.
+
 ## 0.1.0 — 2026-12-17
 
 Primeira versão. Fork enxuto do WhiteSur para GNOME 42 a 44.

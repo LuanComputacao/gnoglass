@@ -1,0 +1,58 @@
+# Portuguese translations for glass-theme package.
+# Copyright (C) 2026 THE glass-theme'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the glass-theme package.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: glass-theme\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-17 21:40-0300\n"
+"PO-Revision-Date: 2026-12-17 21:40-0300\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: po/.labels.js
+msgid "Catppuccin Frappé (Escuro · Suave)"
+msgstr ""
+
+#: po/.labels.js
+msgid "Catppuccin Latte (Claro · Blue)"
+msgstr ""
+
+#: po/.labels.js
+msgid "Catppuccin Latte Mauve (Claro · Mauve)"
+msgstr ""
+
+#: po/.labels.js
+msgid "Catppuccin Latte Rose (Claro · Rose)"
+msgstr ""
+
+#: po/.labels.js
+msgid "Catppuccin Macchiato (Escuro · Equilibrado)"
+msgstr ""
+
+#: po/.labels.js
+msgid "Catppuccin Mocha (Escuro · Profundo)"
+msgstr ""
+
+#: po/.labels.js
+msgid "macOS Claro (Azul)"
+msgstr ""
+
+#: po/.labels.js
+msgid "macOS Claro (Grafite)"
+msgstr ""
+
+#: po/.labels.js
+msgid "macOS Escuro (Azul)"
+msgstr ""
+
+#: po/.labels.js
+msgid "macOS Escuro (Grafite)"
+msgstr ""

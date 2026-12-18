@@ -4,6 +4,24 @@ Tema GTK3, GTK4 e GNOME Shell (42 a 44) no estilo macOS, com variantes Catppucci
 
 Fork enxuto do [WhiteSur](https://github.com/vinceliuice/WhiteSur-gtk-theme) (MIT, Copyright (c) 2021 WhiteSur Developers). Veja `COPYING` e `UPSTREAM.md`.
 
+## Instalar
+
+Cole no terminal e aperte Enter:
+
+```sh
+sh -c "$(wget -qO- https://github.com/LuanComputacao/glass-theme/releases/latest/download/install.sh 2>/dev/null || curl -fsSL https://github.com/LuanComputacao/glass-theme/releases/latest/download/install.sh)"
+```
+
+Pronto. O comando baixa o Glass, instala o tema e a extensão, aplica o macOS Claro ou Escuro (conforme o modo do seu sistema) e abre o app **Glass**, que fica no menu de aplicativos. A barra superior muda depois de um último passo, que o próprio comando mostra: no X11, `Alt+F2`, digite `r` e Enter; no Wayland, saia da sessão e entre de novo.
+
+Não precisa de `sudo`. Funciona no Ubuntu, Pop!_OS, Debian e Fedora com GNOME 42, 43 ou 44.
+
+*English: paste the command above in a terminal and press Enter. It installs Glass, applies a light or dark variant that matches your system, and opens the Glass app.*
+
+- **Atualizar:** rode o mesmo comando.
+- **Sem internet na hora de instalar:** baixe o `glass.tar.gz` em [Releases](https://github.com/LuanComputacao/glass-theme/releases), extraia e rode `./install.sh` dentro da pasta `glass`.
+- **Desinstalar:** no app Glass, em Sistema → Desinstalar o Glass. O tema anterior volta.
+
 | Calendário, escuro (Mocha) | Calendário, claro (Latte) |
 | :---: | :---: |
 | ![Shell escuro](docs/images/shell-mocha-calendar.png) | ![Shell claro](docs/images/shell-latte-calendar.png) |
@@ -18,28 +36,29 @@ Latte, Latte Mauve, Latte Rose, Frappé, Macchiato, Mocha, macOS Claro, macOS Es
 
 ## Requisitos
 
-- GNOME Shell 42, 43 ou 44.
-- Para compilar: `sudo apt install sassc`.
-- Para o comando: `python3`, `dconf-cli` e `libglib2.0-bin` (o comando diz o que falta).
+- Para usar: GNOME Shell 42, 43 ou 44. O resto (`gjs`, `python3`, `dconf-cli`, `libglib2.0-bin`) vem no GNOME; o comando diz o que faltar.
+- Para compilar do código: `sassc`.
 - Opcional: Flatpak.
 
-## Instalação
+## Compilar do código
 
 ```bash
 ./build.sh && bin/glass-theme install && gnome-extensions enable glass-theme@luancomputacao
 ```
 
-Nada usa `sudo`. O `install` copia o tema para `~/.themes`, o comando para `~/.local/bin` e a extensão para `~/.local/share/gnome-shell/extensions`. Antes, ele guarda o estado atual para a desinstalação restaurar. Se a extensão não aparecer, saia e entre na sessão.
+Ou, no clone já compilado, `./install.sh` instala tudo como o comando acima (app, tema, extensão). Nada usa `sudo`. O `install` copia o tema para `~/.themes`, o comando para `~/.local/bin` e a extensão para `~/.local/share/gnome-shell/extensions`. Antes, ele guarda o estado atual para a desinstalação restaurar. Se a extensão não aparecer, saia e entre na sessão.
 
 ## Trocar de variante
 
-- Nas preferências da extensão (`gnome-extensions prefs glass-theme@luancomputacao`).
-- No terminal: `glass-theme apply macos-dark` (ids: `latte`, `latte-mauve`, `latte-rose`, `frappe`, `macchiato`, `mocha`, `macos-light`, `macos-dark`, `macos-graphite-light`, `macos-graphite-dark`).
+- No app **Glass** (menu de aplicativos); as preferências da extensão abrem o app.
+- No terminal: `glass-theme apply macos-dark` (ids: `latte`, `latte-mauve`, `latte-rose`, `frappe`, `macchiato`, `mocha`, `macos-light`, `macos-dark`, `macos-graphite-light`, `macos-graphite-dark`, ou `auto` para seguir o modo claro/escuro do sistema).
 - Pela paleta do `gnome-gui-control`, com "Aplicar tema ao sistema" ligado.
 
 `glass-theme status` mostra a variante aplicada.
 
 ## Desinstalação
+
+Pelo app Glass (Sistema → Desinstalar o Glass) ou, no terminal:
 
 ```bash
 glass-theme uninstall
@@ -73,6 +92,8 @@ Restaura configurações, arquivos movidos e o override do Flatpak, e remove só
 SASSC=sassc bash tests/build.sh      # compila as 10 variantes e confere contraste
 bash tests/run-cli-tests.sh           # comando em HOME, dconf e Flatpak descartáveis
 bash tests/prefs.sh                   # preferências da extensão no Xvfb
+bash tests/test_install.sh            # install.sh com CLI falso e servidor local
+bash tests/test_i18n.sh               # tools/i18n.sh
 bash tests/gtk-shots.sh [pasta]       # capturas GTK3/GTK4 no Xvfb
 bash tests/nested.sh tests/harness/shell.js   # Shell headless num monitor virtual
 bash tests/vm/run.sh f44              # VM: f44, deb43 ou u42
