@@ -72,7 +72,11 @@ install_payload() { # troca atômica: o app anterior fica intacto se algo falhar
         [ -e "$SRC/$item" ] && cp -a "$SRC/$item" "$DATA/.glass.new/"
     done
     [ -d "$PAYLOAD" ] && mv "$PAYLOAD" "$DATA/.glass.old"
-    mv "$DATA/.glass.new" "$PAYLOAD"
+    if ! mv "$DATA/.glass.new" "$PAYLOAD"; then
+        [ -d "$DATA/.glass.old" ] && mv "$DATA/.glass.old" "$PAYLOAD"
+        die "could not install into $PAYLOAD; the previous app was kept." \
+            "não deu para instalar em $PAYLOAD; o app anterior foi mantido."
+    fi
     rm -rf "$DATA/.glass.old" "$DL"
 }
 
@@ -88,7 +92,10 @@ main() {
     install_payload
     cli=$PAYLOAD/bin/glass-theme
     "$cli" install || exit $?
-    if "$cli" status --json | grep -q '"applied": null'; then
+    if ! state=$("$cli" status --json); then
+        t "warning: could not read the current state; pick a variant in the Glass app." \
+          "aviso: não deu para ler o estado; escolha a variante no app Glass." >&2
+    elif printf '%s' "$state" | grep -q '"applied": null'; then
         "$cli" apply auto || t "warning: could not apply a variant; pick one in the Glass app." \
                                "aviso: não deu para aplicar uma variante; escolha uma no app Glass." >&2
     fi

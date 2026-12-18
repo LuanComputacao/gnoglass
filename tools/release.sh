@@ -20,6 +20,7 @@ rm -rf "$R" && mkdir -p "$R/stage/glass/dist"
 S=$R/stage/glass
 cp -r VERSION install.sh COPYING bin app extension palettes.json "$S/"
 for d in $dirs; do cp -r "dist/$d" "$S/dist/"; done
+find "$S" \( -name __pycache__ -o -name '*.pyc' \) -prune -exec rm -rf {} +
 bash tools/i18n.sh compile "$S/locale"
 cp -r "$S/locale" "$S/extension/locale"
 tar -C "$R/stage" -czf "$R/glass.tar.gz" glass

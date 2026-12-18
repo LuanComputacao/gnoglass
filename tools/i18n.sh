@@ -7,6 +7,7 @@ cd "$ROOT"
 DOMAIN=glass-theme
 POT=po/$DOMAIN.pot
 
+trap 'rm -f po/.labels.js' EXIT
 langs() { grep -v '^\s*\(#\|$\)' po/LINGUAS; }
 
 extract() { # extract [destino]: gera o .pot (JS do app e da extensão, rótulos das paletas, CLI em Python)
@@ -37,15 +38,16 @@ case "${1:-}" in
             msgfmt --check -o "$2/$l/LC_MESSAGES/$DOMAIN.mo" "po/$l.po"
         done ;;
     check)
-        tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+        tmp=$(mktemp -d); trap 'rm -rf "$tmp"; rm -f po/.labels.js' EXIT
         extract "$tmp/new.pot"
         if ! diff <(grep -v '^"POT-Creation-Date' "$POT") <(grep -v '^"POT-Creation-Date' "$tmp/new.pot") >/dev/null; then
             echo "i18n: $POT desatualizado: rode tools/i18n.sh extract e update" >&2; exit 1
         fi
         rc=0
         for l in $(langs); do
-            stats=$(msgfmt --check --statistics -o /dev/null "po/$l.po" 2>&1) || { echo "i18n: $l: $stats" >&2; rc=1; }
-            case "$stats" in *untranslated* | *fuzzy*) echo "i18n: $l: $stats" >&2; rc=1 ;; esac
+            if ! stats=$(msgfmt --check --statistics -o /dev/null "po/$l.po" 2>&1); then
+                echo "i18n: $l: $stats" >&2; rc=1
+            else case "$stats" in *untranslated* | *fuzzy*) echo "i18n: $l: $stats" >&2; rc=1 ;; esac; fi
             msgcmp "po/$l.po" "$POT" || { echo "i18n: $l diverge do .pot" >&2; rc=1; }
         done
         exit $rc ;;

@@ -136,6 +136,17 @@ echo 6 > "$FAKE_DIR/code.install"
 sh -c "$(cat "$REPO/install.sh")" >"$E/out" 2>&1; rc=$?
 if [ $rc -eq 6 ] && [ ! -e "$XDG_DATA_HOME/applications/$DESK" ]; then ok 9; else bad 9 "rc=$rc $(cat "$E/out")"; fi
 
+# 9b: falha no 2º mv da troca -> o app anterior continua e sai com 1
+new_env
+sh -c "$(cat "$REPO/install.sh")" >/dev/null 2>&1
+mk_fixture 0.2.1; publish
+REALMV=$(command -v mv)
+printf '#!/bin/sh\n[ "$1" = "$XDG_DATA_HOME/.glass.new" ] && exit 1\nexec %s "$@"\n' "$REALMV" > "$STUBS/mv"; chmod +x "$STUBS/mv"
+sh -c "$(cat "$REPO/install.sh")" >"$E/out" 2>&1; rc=$?
+rm -f "$STUBS/mv"
+if [ $rc -eq 1 ] && [ "$(cat "$XDG_DATA_HOME/glass/VERSION")" = 0.2.0 ]; then ok 9b; else bad 9b "rc=$rc $(cat "$E/out")"; fi
+mk_fixture 0.2.0; publish
+
 # 10: release (precisa do app/ e do dist/ do repo)
 if [ -f "$REPO/app/main.js" ] && [ "$(ls "$REPO/dist" 2>/dev/null | grep -c '^Glass-')" -ge 10 ]; then
     R=$REPO/build/release

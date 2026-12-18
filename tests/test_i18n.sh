@@ -31,9 +31,9 @@ $I compile "$T/loc"
 [ -f "$T/loc/pt_BR/LC_MESSAGES/glass-theme.mo" ] || fail "sem .mo"
 
 echo "_('New string')" >> app/a.js
-$I check 2>/dev/null && fail "check deveria falhar (.pot desatualizado)"
+out=$($I check 2>&1 || true); grep -q 'desatualizado' <<<"$out" || fail "check deveria falhar por .pot desatualizado"
 $I extract; $I update
-$I check 2>/dev/null && fail "check deveria falhar (sem tradução)"
+out=$($I check 2>&1 || true); grep -q 'untranslated' <<<"$out" || fail "check deveria falhar por string sem tradução"
 
 python3 - <<'PY'
 p = open("po/pt_BR.po", encoding="utf-8").read()
@@ -41,5 +41,5 @@ p = p.replace('msgid "New string"\nmsgstr ""', 'msgid "New string"\nmsgstr "Nova
 p = p.replace('msgid "Hello app"', '#, fuzzy\nmsgid "Hello app"', 1)
 open("po/pt_BR.po", "w", encoding="utf-8").write(p)
 PY
-$I check 2>/dev/null && fail "check deveria falhar (fuzzy)"
+out=$($I check 2>&1 || true); grep -q 'fuzzy' <<<"$out" || fail "check deveria falhar por fuzzy"
 echo "I18N-TESTS ok"
