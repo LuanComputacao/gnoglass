@@ -8,6 +8,8 @@ const Me = ExtensionUtils.getCurrentExtension();
 const {VARIANTS} = Me.imports.variants;
 const {Effects} = Me.imports.effects;
 const {RoundedCorners} = Me.imports.roundedCorners;
+const {RestartService} = Me.imports.restart;
+const _ = imports.gettext.domain('glass-theme').gettext;
 
 // Os testes apontam para dist/ e desligam o CLI; no uso normal vale ~/.themes.
 const THEMES_DIR = GLib.getenv('GLASS_THEME_THEMES_DIR') || GLib.build_filenamev([GLib.get_home_dir(), '.themes']);
@@ -28,6 +30,7 @@ let _warnedError = false;
 class GlassThemeExtension {
     constructor() {
         this._settings = null;
+        this._restart = null;
         this._signals = [];
         this._prevStylesheet = null;
         this._themeLoaded = false;
@@ -61,6 +64,8 @@ class GlassThemeExtension {
     }
 
     _enable() {
+        this._restart = new RestartService();
+        this._restart.export();
         // Sinais antes de qualquer retorno antecipado: instalar o tema depois e trocar a variante
         // nas prefs tem de funcionar sem reabilitar a extensão.
         this._variantSignal = this._settings.connect('changed::variant', () => this._onVariantChanged());
@@ -103,6 +108,8 @@ class GlassThemeExtension {
     disable() {
         // O apply em andamento não é morto (deixaria o CLI pela metade): _running segura o próximo
         // até ele sair, e _gen faz o resultado dele ser descartado.
+        this._restart?.unexport();
+        this._restart = null;
         this._gen++;
         this._pending = null;
         for (const clear of [...this._watchdogs])
@@ -250,7 +257,7 @@ class GlassThemeExtension {
         const path = this._cssPath(this._variant());
         if (!path || !GLib.file_test(path, GLib.FileTest.EXISTS)) {
             if (!_warnedMissing)
-                Main.notify('Glass', 'Tema não instalado. Rode: glass-theme install');
+                Main.notify('Glass', _('Glass is not installed. Open the Glass app or run the install command again.'));
             _warnedMissing = true;
             return false;
         }
@@ -331,7 +338,7 @@ class GlassThemeExtension {
             expired = true;
             this._watchdogs.delete(clear);
             this._gen++; // o resultado tardio deste apply é descartado
-            this._warnError(`glass-theme apply passou de ${WATCHDOG_SECONDS}s; seguindo sem esperar`);
+            this._warnError(_('glass-theme apply took more than %s s; moving on without waiting').replace('%s', WATCHDOG_SECONDS));
             this._running = false;
             if (this._pending)
                 this._runPending();
@@ -351,7 +358,7 @@ class GlassThemeExtension {
                         if (reloadAfter)
                             this._loadTheme() && this._decorate();
                     } else {
-                        this._warnError(stderr.trim() || 'glass-theme apply falhou');
+                        this._warnError(stderr.trim() || _('glass-theme apply failed'));
                     }
                 } catch (e) {
                     if (done())
@@ -361,7 +368,7 @@ class GlassThemeExtension {
         } catch (e) {
             // Sem o CLI o Shell ainda troca de CSS: carrega direto do tema instalado.
             if (done()) {
-                this._warnError(`Não consegui rodar glass-theme: ${e.message}`);
+                this._warnError(_('Could not run glass-theme: %s').replace('%s', e.message));
                 if (reloadAfter && this._loadTheme())
                     this._decorate();
             }
@@ -477,6 +484,7 @@ class GlassThemeExtension {
 let _extension = null;
 
 function init() {
+    ExtensionUtils.initTranslations('glass-theme');
     _extension = new GlassThemeExtension();
 }
 
