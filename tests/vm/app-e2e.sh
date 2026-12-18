@@ -86,11 +86,12 @@ python3 -I "$HERE/qmp.py" "$SOCK" keydown esc; python3 -I "$HERE/qmp.py" "$SOCK"
 sleep 2
 vm_shot "$RUN/shots/app-panel.png" || echo "falhou a captura do app" >&2
 sv 'pgrep -af "[g]js.*app/main.js"' > "$RUN/logs/app-ps.log" 2>&1; check app-running $? "$(head -1 "$RUN/logs/app-ps.log" | cut -c1-100)"
-sv 'cat ~/app.log' > "$RUN/logs/app.log" 2>&1
-sv 'sudo journalctl -b --no-pager -o short-precise _UID=$(id -u)' > "$RUN/logs/journal-user.log" 2>&1
+sv 'cat ~/app.log' > "$RUN/logs/app.log" 2>&1; rc_applog=$?
+sv 'sudo journalctl -b --no-pager -o short-precise _UID=$(id -u)' > "$RUN/logs/journal-user.log" 2>&1; rc_journal=$?
 # erro de JS do app (os Gtk-WARNING da VM mínima, como o a11y bus ausente, não contam): stderr do app ou entrada do journal do próprio gjs (os JS ERROR do Shell não contam)
 { grep -E 'JS ERROR|Gjs-CRITICAL|Gjs-WARNING|^(Type|Reference|Syntax)Error' "$RUN/logs/app.log"; grep -E 'JS ERROR' "$RUN/logs/journal-user.log" | grep -E 'gjs|Glass|app/main.js'; } > "$RUN/logs/app-errors.log"
-[ ! -s "$RUN/logs/app-errors.log" ]; check app-no-js-error $? "$(wc -l < "$RUN/logs/app-errors.log") linhas em logs/app-errors.log"
+# os dois logs precisam ter sido lidos de fato: log vazio por falha de leitura não pode virar PASS
+[ $rc_applog = 0 ] && [ $rc_journal = 0 ] && [ -s "$RUN/logs/journal-user.log" ] && [ ! -s "$RUN/logs/app-errors.log" ]; check app-no-js-error $? "$(wc -l < "$RUN/logs/app-errors.log") linhas em logs/app-errors.log"
 
 # 7. Só no u42 (X11): o Shell reinicia sem derrubar as janelas.
 if [ "$VM" = u42 ]; then
@@ -116,7 +117,10 @@ fi
 sv 'kill $(pgrep -f "[g]js.*app/main.js") 2>/dev/null; sleep 1; true'
 sv "$PAYLOAD/bin/glass-theme uninstall; echo \"uninstall rc=\$?\"; sh $PAYLOAD/install.sh --remove" > "$RUN/logs/uninstall.log" 2>&1
 GTK_AFTER=$(sv 'gsettings get org.gnome.desktop.interface gtk-theme')
-[ "$GTK_AFTER" = "$GTK_BEFORE" ]; check uninstall-restores-gtk $? "antes=$GTK_BEFORE depois=$GTK_AFTER"
+GTK_INST=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("gtk_theme") or "")' "$RUN/logs/status-after-install.json" 2>/dev/null)
+# o install precisa ter trocado o tema (Glass-*) e o valor de antes precisa ter sido lido
+[ -n "$GTK_BEFORE" ] && [ "${GTK_INST#Glass-}" != "$GTK_INST" ] && [ "$GTK_AFTER" = "$GTK_BEFORE" ]
+check uninstall-restores-gtk $? "antes=$GTK_BEFORE instalado=$GTK_INST depois=$GTK_AFTER"
 sv "[ ! -e $PAYLOAD ] && [ ! -e $DESKTOP ]"; check uninstall-removes-app $? "payload e .desktop"
 vm_shot "$RUN/shots/03-after-uninstall.png" || true
 
