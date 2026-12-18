@@ -1,14 +1,5 @@
 #!/usr/bin/env python3
-"""glass-theme: instala, aplica, mostra o status e desinstala o tema, com backup e restauração exatos.
-
-Uso: glass-theme install | apply <id> | status | uninstall [--force]
-Saída: 0 ok, 1 uso ou erro inesperado (GLASS_THEME_DEBUG=1 mostra o traceback), 2 dependência faltando,
-3 variante não instalada ou desconhecida, 4 tema não instalado, 5 desinstalado, mas algum backup não pôde ser restaurado,
-6 ocupado: outro glass-theme segurou a trava por mais de 120 s (GLASS_THEME_LOCK_TIMEOUT=<s> muda o prazo; só para testes).
-Cada comando externo (dconf, gsettings) tem prazo de 60 s (GLASS_THEME_CMD_TIMEOUT=<s>; só para testes).
-uninstall --force: com o manifesto corrompido, restaura o que o manifest.orig.json e a pasta de backup permitirem.
-"""
-import ast, configparser, contextlib, fcntl, hashlib, json, os, re, shutil, subprocess, sys, time, traceback
+import ast, configparser, contextlib, fcntl, gettext, hashlib, json, os, re, shutil, subprocess, sys, time, traceback
 from pathlib import Path
 
 UUID = 'glass-theme@luancomputacao'
@@ -50,6 +41,34 @@ def paths():
 
 SCRIPT = Path(__file__).resolve()
 REPO = SCRIPT.parent.parent
+LOCALE_SRC = Path(os.environ.get('GLASS_THEME_LOCALE') or REPO / 'locale')
+
+
+def _localedir():
+    if LOCALE_SRC.is_dir():
+        return str(LOCALE_SRC)
+    data = Path(os.environ.get('XDG_DATA_HOME') or Path(os.environ.get('HOME') or Path.home()) / '.local' / 'share')
+    return str(data / 'glass-theme' / 'locale')
+
+
+_ = gettext.translation('glass-theme', _localedir(), fallback=True).gettext
+
+
+def N_(s):
+    return s
+
+
+HELP = N_("""glass-theme: installs, applies, shows the status of and uninstalls the theme, with exact backup and restore.
+
+Usage: glass-theme install | apply <id|auto> | status [--json] | uninstall [--force]
+Exit: 0 ok, 1 usage or unexpected error (GLASS_THEME_DEBUG=1 shows the traceback), 2 missing dependency,
+3 variant not installed or unknown, 4 theme not installed, 5 uninstalled, but some backup could not be restored,
+6 busy: another glass-theme held the lock for more than 120 s (GLASS_THEME_LOCK_TIMEOUT=<s> changes the limit; tests only).
+Each external command (dconf, gsettings) has a 60 s limit (GLASS_THEME_CMD_TIMEOUT=<s>; tests only).
+apply auto: picks macos-dark if the system is dark (color-scheme or a gtk-theme with "dark"), else macos-light.
+status --json: one JSON line with installed, version, applied, gtk_theme, ext_installed and ext_enabled.
+uninstall --force: with a corrupt manifest, restores what manifest.orig.json and the backup folder allow.
+""")
 
 
 def find_palettes(p):
@@ -57,7 +76,7 @@ def find_palettes(p):
     for c in cands:
         if c and Path(c).is_file():
             return Path(c)
-    raise Fail('palettes.json não encontrado', 2)
+    raise Fail(_('palettes.json not found'), 2)
 
 
 def load_variants(p):
@@ -68,30 +87,30 @@ def sh(*cmd, check=True):
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=float(os.environ.get('GLASS_THEME_CMD_TIMEOUT') or 60))
     except subprocess.TimeoutExpired:
-        raise Fail(f'tempo esgotado: {" ".join(cmd)} não respondeu')
+        raise Fail(_('timed out: {cmd} did not respond').format(cmd=' '.join(cmd)))
     if check and r.returncode:
-        raise Fail(f'falhou: {" ".join(cmd)}: {r.stderr.strip()}')
+        raise Fail(_('failed: {cmd}: {err}').format(cmd=' '.join(cmd), err=r.stderr.strip()))
     return r.stdout
 
 
 def need_tools():
     missing = [(t, pkg) for t, pkg in (('dconf', 'dconf-cli'), ('gsettings', 'libglib2.0-bin')) if not shutil.which(t)]
     if missing:
-        raise Fail('dependência faltando: ' + ', '.join(t for t, _ in missing)
-                   + '. Instale: sudo apt install ' + ' '.join(pkg for _, pkg in missing), 2)
+        raise Fail(_('missing dependency: {tools}. Install: sudo apt install {pkgs}').format(
+            tools=', '.join(t for t, pkg in missing), pkgs=' '.join(pkg for t, pkg in missing)), 2)
 
 
 def read_manifest(p):
     try:
         m = json.loads(p['manifest'].read_text())
         if not isinstance(m, dict):
-            raise ValueError('não é um objeto JSON')
+            raise ValueError(_('not a JSON object'))
         return m
     except FileNotFoundError:
         return None
     except ValueError as e:
-        raise Fail(f'manifesto corrompido: {p["manifest"]} ({e}). '
-                   'Para restaurar o que os backups permitirem, rode: glass-theme uninstall --force')
+        raise Fail(_('corrupt manifest: {path} ({e}). To restore what the backups allow, run: glass-theme uninstall --force')
+                   .format(path=p['manifest'], e=e))
 
 
 @contextlib.contextmanager
@@ -110,7 +129,7 @@ def locked(p):
                 break
             except BlockingIOError:
                 if time.monotonic() >= deadline:
-                    raise Fail('ocupado: outro glass-theme está em execução; tente de novo depois', 6)
+                    raise Fail(_('busy: another glass-theme is running; try again later'), 6)
                 time.sleep(0.2)
         yield
     finally:
@@ -191,6 +210,19 @@ def read_bytes_text(f):
     return f.read_bytes().decode('utf-8', errors='surrogateescape')
 
 
+def enable_extension():
+    """Põe o UUID em enabled-extensions e o tira de disabled-extensions: o Shell carrega a extensão no próximo início.
+    O backup das listas (m['ext_lists']) é o da 1ª instalação; o uninstall o restaura."""
+    en_key, dis_key = EXT_LISTS
+    en = parse_strv(sh('dconf', 'read', en_key).strip())
+    dis = parse_strv(sh('dconf', 'read', dis_key).strip())
+    if UUID not in en:
+        sh('dconf', 'write', en_key, str(en + [UUID]))
+    if UUID in dis:
+        rest = [x for x in dis if x != UUID]
+        sh('dconf', 'write', dis_key, str(rest) if rest else '@as []')
+
+
 def cmd_install():
     need_tools()
     p = paths()
@@ -200,7 +232,7 @@ def cmd_install():
     wanted = {v['dir'] for v in json.loads(palettes.read_text())['variants']}
     themes = sorted(d for d in dist.glob('*') if d.is_dir() and d.name in wanted) if dist.is_dir() else []
     if not themes:
-        raise Fail(f'{dist} não tem temas compilados; rode ./build.sh primeiro', 2)
+        raise Fail(_('{dist} has no compiled themes; run ./build.sh first').format(dist=dist), 2)
     m = read_manifest(p)
     if m is None:  # primeira instalação: backup do estado atual
         m = {'version': 1, 'applied': None,
@@ -227,8 +259,13 @@ def cmd_install():
         if (p['ext'] / 'schemas').is_dir():
             r = subprocess.run(['glib-compile-schemas', str(p['ext'] / 'schemas')], capture_output=True, text=True)
             if r.returncode:
-                print(f'aviso: glib-compile-schemas falhou: {r.stderr.strip()}', file=sys.stderr)
-    print(f'glass-theme instalado em {p["themes"]}. Aplique com: glass-theme apply <variante>')
+                print(_('warning: glib-compile-schemas failed: {err}').format(err=r.stderr.strip()), file=sys.stderr)
+    m['installed_version'] = (REPO / 'VERSION').read_text().strip() if (REPO / 'VERSION').is_file() else None
+    if LOCALE_SRC.is_dir():
+        copy_tree(p, m, LOCALE_SRC, p['data'] / 'locale', 'data')
+    write_manifest(p, m)  # manifesto antes de escrever no dconf
+    enable_extension()
+    print(_('glass-theme installed in {dir}. Apply with: glass-theme apply <variant>').format(dir=p['themes']))
 
 
 def read_keyfile(path, text=None):
@@ -329,14 +366,18 @@ def cmd_apply(vid):
     need_tools()
     p = paths()
     variants = load_variants(p)
+    if vid == 'auto':
+        scheme = sh('dconf', 'read', KEYS['scheme']).strip()
+        gtk = sh('dconf', 'read', KEYS['gtk']).strip()
+        vid = 'macos-dark' if scheme == "'prefer-dark'" or 'dark' in gtk.lower() else 'macos-light'
     if vid not in variants:
-        raise Fail(f'variante desconhecida: {vid}. Opções: {", ".join(variants)}', 3)
+        raise Fail(_('unknown variant: {vid}. Options: {opts}').format(vid=vid, opts=', '.join(variants)), 3)
     m = read_manifest(p)
     if m is None:
-        raise Fail('tema não instalado: rode "glass-theme install" primeiro', 4)
+        raise Fail(_('theme not installed: run "glass-theme install" first'), 4)
     v = variants[vid]
     if not (p['themes'] / v['dir']).is_dir():
-        raise Fail(f'variante {vid} não instalada em {p["themes"]}: rode "glass-theme install"', 3)
+        raise Fail(_('variant {vid} not installed in {dir}: run "glass-theme install"').format(vid=vid, dir=p['themes']), 3)
     css = p['gtk4'] / 'gtk.css'
     # css do usuário (ou de outra ferramenta); link (stow) também: vai para o backup como link, nunca escrevemos através dele
     if css.is_symlink() or (css.is_file() and MARKER not in css.read_text(errors='replace')):
@@ -363,7 +404,7 @@ def cmd_apply(vid):
         flatpak_override(p, m, v['dir'])
     m['applied'] = vid
     write_manifest(p, m)
-    print(f'variante {vid} aplicada ({v["dir"]})')
+    print(_('variant {vid} applied ({dir})').format(vid=vid, dir=v['dir']))
 
 
 def cmd_status():
@@ -372,14 +413,29 @@ def cmd_status():
         m = read_manifest(p)
     except Fail as e:
         m = None
-        print(f'aviso: {e}', file=sys.stderr)
+        print(_('warning: {e}').format(e=e), file=sys.stderr)
     cur = sh('dconf', 'read', KEYS['gtk']).strip() if shutil.which('dconf') else ''
-    print(f'instalado: {"sim" if m else "não"}')
-    print(f'variante aplicada: {(m or {}).get("applied") or "nenhuma"}')
-    print(f'tema GTK atual: {cur or "(padrão)"}')
-    print(f'comando: {p["bin"] if p["bin"].is_file() else "não instalado"}')
-    print(f'extensão: {"instalada" if p["ext"].is_dir() else "não instalada"}')
-    print(f'manifesto: {p["manifest"]}')
+    print(_('installed: {v}').format(v=_('yes') if m else _('no')))
+    print(_('applied variant: {v}').format(v=(m or {}).get('applied') or _('none')))
+    print(_('current GTK theme: {v}').format(v=cur or _('(default)')))
+    print(_('command: {v}').format(v=p['bin'] if p['bin'].is_file() else _('not installed')))
+    print(_('extension: {v}').format(v=_('installed') if p['ext'].is_dir() else _('not installed')))
+    print(_('manifest: {v}').format(v=p['manifest']))
+
+
+def cmd_status_json():
+    p = paths()
+    try:
+        m = read_manifest(p)
+    except Fail as e:
+        m = None
+        print(_('warning: {e}').format(e=e), file=sys.stderr)
+    rd = lambda k: sh('dconf', 'read', k).strip() if shutil.which('dconf') else ''
+    gtk = rd(KEYS['gtk'])
+    enabled, disabled = (parse_strv(rd(k)) for k in EXT_LISTS)
+    print(json.dumps({'installed': bool(m), 'version': (m or {}).get('installed_version'), 'applied': (m or {}).get('applied'),
+                      'gtk_theme': ast.literal_eval(gtk) if gtk else None, 'ext_installed': p['ext'].is_dir(),
+                      'ext_enabled': UUID in enabled and UUID not in disabled}))
 
 
 def parse_strv(raw):
@@ -431,7 +487,7 @@ def rebuild_manifest(p):
             added, prev = flatpak_orig(g)
             m['flatpak_global'] = dict(g, sha256=None, prev_theme=prev, added_fs=added)
     except (OSError, ValueError, KeyError):
-        print('aviso: sem manifest.orig.json; as configurações do dconf e do Flatpak não serão restauradas', file=sys.stderr)
+        print(_('warning: no manifest.orig.json; the dconf and Flatpak settings will not be restored'), file=sys.stderr)
     bases = {'gtk-4.0': p['gtk4'], 'themes': p['themes'], 'bin': p['bin'].parent, 'data': p['data'], 'ext': p['ext'].parent}
     for kind, base in bases.items():
         split = lambda b: (re.sub(r'\.\d+$', '', b.name), int(b.suffix[1:]) if re.search(r'\.\d+$', b.name) else 0)
@@ -455,7 +511,7 @@ def prune(created):
         if c.is_symlink() or c.is_file():
             c.unlink()
         elif c.is_dir():
-            if c.name.startswith('Glass-') or c.name == UUID:  # árvores que nós copiamos
+            if c.name.startswith('Glass-') or c.name == UUID or (c.name == 'locale' and c.parent.name == 'glass-theme'):  # árvores que nós copiamos
                 shutil.rmtree(c)
             else:
                 try:
@@ -470,7 +526,7 @@ def is_ours_file(f):
 
 def cmd_uninstall(flag=None):
     if flag not in (None, '--force'):
-        raise Fail('uso: glass-theme uninstall [--force]')
+        raise Fail(_('usage: glass-theme uninstall [--force]'))
     p = paths()
     try:
         m = read_manifest(p)
@@ -479,7 +535,7 @@ def cmd_uninstall(flag=None):
             raise
         m = rebuild_manifest(p)
     if m is None:
-        print('nada a desinstalar')
+        print(_('nothing to uninstall'))
         return
     need_tools()
     disable_extension(p, m)
@@ -503,7 +559,7 @@ def cmd_uninstall(flag=None):
             while os.path.lexists(side):
                 n += 1
                 side = dst.with_name(f'{dst.name}.glass-backup.{n}')
-            print(f'aviso: {dst} já existia; a cópia anterior foi guardada em {side}', file=sys.stderr)
+            print(_('warning: {dst} already existed; the previous copy was kept in {side}').format(dst=dst, side=side), file=sys.stderr)
             dst = side
         shutil.move(src, dst)
     g = m.get('flatpak_global')
@@ -523,31 +579,34 @@ def cmd_uninstall(flag=None):
     ORIG(p).unlink(missing_ok=True)
     prune(created)  # agora a pasta do estado está vazia
     if lost:
-        print('aviso: backups não encontrados, não restaurados: ' + ', '.join(lost), file=sys.stderr)
-        print('glass-theme desinstalado, mas parte do estado anterior não pôde ser restaurada')
+        print(_('warning: backups not found, not restored: {lost}').format(lost=', '.join(lost)), file=sys.stderr)
+        print(_('glass-theme uninstalled, but part of the previous state could not be restored'))
         raise Fail('', 5)
-    print('glass-theme desinstalado; estado anterior restaurado')
+    print(_('glass-theme uninstalled; previous state restored'))
 
 
 def main(argv):
     cmds = {'install': (cmd_install, 0), 'apply': (cmd_apply, 1), 'status': (cmd_status, 0), 'uninstall': (cmd_uninstall, 0)}
+    if argv == ['status', '--json']:  # sem a trava, como o status
+        argv = ['status-json']
+        cmds['status-json'] = (cmd_status_json, 0)
     if argv in (['-h'], ['--help']):
-        print(__doc__.strip())
+        print(_(HELP).strip())
         return 0
     if not argv or argv[0] not in cmds or not (len(argv) == cmds[argv[0]][1] + 1 or argv == ['uninstall', '--force']):
-        print(__doc__.strip().splitlines()[2], file=sys.stderr)
+        print(_(HELP).strip().splitlines()[2], file=sys.stderr)
         return 1
     try:
-        with locked(paths()) if argv[0] != 'status' else contextlib.nullcontext():
+        with locked(paths()) if argv[0] not in ('status', 'status-json') else contextlib.nullcontext():
             cmds[argv[0]][0](*argv[1:])
     except Fail as e:
         if str(e):
-            print(f'erro: {e}', file=sys.stderr)
+            print(_('error: {e}').format(e=e), file=sys.stderr)
         return e.code
     except Exception as e:  # bug nosso ou ambiente estranho: uma linha, sem traceback, a menos que se peça
         if os.environ.get('GLASS_THEME_DEBUG') == '1':
             traceback.print_exc()
-        print(f'erro inesperado: {type(e).__name__}: {e} (GLASS_THEME_DEBUG=1 mostra o traceback)', file=sys.stderr)
+        print(_('unexpected error: {kind}: {e} (GLASS_THEME_DEBUG=1 shows the traceback)').format(kind=type(e).__name__, e=e), file=sys.stderr)
         return 1
     return 0
 
