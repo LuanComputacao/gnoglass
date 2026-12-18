@@ -1,4 +1,4 @@
-# Glass: tema do sistema no estilo macOS (fork do WhiteSur)
+# GnoGlass: tema do sistema no estilo macOS (fork do WhiteSur)
 
 - **Data:** 2026-12-17
 - **Estado:** desenho aprovado em conversa; aguardando revisão desta especificação
@@ -20,16 +20,16 @@ O ponto de partida é um fork organizado do [WhiteSur](https://github.com/vincel
 | Escopo do fork | Apps GTK3 + GTK4/libadwaita, GNOME Shell, Flatpak e dock |
 | Fora do escopo | Firefox, tela de login (GDM), GTK2, Cinnamon, XFCE, Metacity, LabWC, Unity, Plank, Shell < 42 ou > 44 |
 | Variantes | As 8 da paleta + macOS Grafite Claro e Escuro (seção 4.2) |
-| Arquitetura | Opção A: tema + comando `glass-theme` + extensão aplicadora no projeto novo. A paleta só sincroniza |
+| Arquitetura | Opção A: tema + comando `gnoglass` + extensão aplicadora no projeto novo. A paleta só sincroniza |
 | Botões das janelas | À esquerda (`close,minimize,maximize:appmenu`), como no macOS |
 | Relógio | À direita da barra superior |
 
 ## 3. Arquitetura
 
 ```
-gnome-gui-control (paleta)                 glass-theme (projeto novo)
+gnome-gui-control (paleta)                 gnoglass (projeto novo)
 ┌───────────────────────────┐               ┌──────────────────────────────────────┐
-│ tema escolhido na paleta  │  escreve a    │ extensão glass-theme@luancomputacao  │
+│ tema escolhido na paleta  │  escreve a    │ extensão gnoglass@luancomputacao  │
 │ + "Aplicar tema ao        │──────────────▶│  · carrega o tema do Shell           │
 │    sistema" (opcional)    │  variant      │  · barra de vidro, relógio à direita │
 └───────────────────────────┘ (gsettings)   │  · cantos arredondados (fase 5)      │
@@ -37,22 +37,22 @@ gnome-gui-control (paleta)                 glass-theme (projeto novo)
                                             └───────────────────────┼──────────────┘
                                                                     ▼
                                             ┌──────────────────────────────────────┐
-                                            │ ~/.local/bin/glass-theme apply <id>  │
+                                            │ ~/.local/bin/gnoglass apply <id>  │
                                             │  GTK3 · GTK4/libadwaita · botões ·   │
                                             │  Flatpak · backup/restauração        │
                                             └──────────────────────────────────────┘
 ```
 
-- **Dependência num sentido só:** a paleta conhece a glass-theme (opcionalmente); a glass-theme não conhece a paleta.
-- **A lógica de aplicar fica num lugar só**, o comando `glass-theme`. A extensão o chama; ele pode ser testado sem o Shell.
+- **Dependência num sentido só:** a paleta conhece a gnoglass (opcionalmente); a gnoglass não conhece a paleta.
+- **A lógica de aplicar fica num lugar só**, o comando `gnoglass`. A extensão o chama; ele pode ser testado sem o Shell.
 - **Os ids das variantes são os mesmos da paleta.**
 
-## 4. Projeto `glass-theme`
+## 4. Projeto `gnoglass`
 
 ### 4.1 Estrutura
 
 ```
-glass-theme/
+gnoglass/
 ├─ COPYING               MIT: aviso do WhiteSur mantido + o nosso
 ├─ UPSTREAM.md           commit de origem do WhiteSur e como trazer correções
 ├─ CHANGELOG.md
@@ -64,9 +64,9 @@ glass-theme/
 │  ├─ shell/_pop.scss    sobreposições para pop-cosmic, cosmic-dock e pop-shell
 │  ├─ dock/              Cosmic Dock e Dash to Dock
 │  └─ assets/            só SVG (botões semáforo, ícones da barra lateral)
-├─ bin/glass-theme       o comando (bash)
+├─ bin/gnoglass       o comando (bash)
 ├─ build.sh              palettes.json → SCSS → sassc → dist/
-├─ extension/            extensão glass-theme@luancomputacao
+├─ extension/            extensão gnoglass@luancomputacao
 ├─ tests/                seção 8
 └─ docs/                 guia de manutenção (como o docs/LAYOUT.md da paleta)
 ```
@@ -82,10 +82,10 @@ O que sai do WhiteSur:
 
 | id | dir | Base | Mantle | Crust | Text | Subtext | Accent | onAccent |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `macos-graphite-light` | `Glass-Graphite-Light` | `#f2f2f7` | `#e5e5ea` | `#d1d1d6` | `#1d1d1f` | `#6e6e73` | `#6e6e73` | `#ffffff` |
-| `macos-graphite-dark` | `Glass-Graphite-Dark` | `#2c2c2e` | `#1c1c1e` | `#000000` | `#f5f5f7` | `#98989d` | `#636366` | `#ffffff` |
+| `macos-graphite-light` | `GnoGlass-Graphite-Light` | `#f2f2f7` | `#e5e5ea` | `#d1d1d6` | `#1d1d1f` | `#6e6e73` | `#6e6e73` | `#ffffff` |
+| `macos-graphite-dark` | `GnoGlass-Graphite-Dark` | `#2c2c2e` | `#1c1c1e` | `#000000` | `#f5f5f7` | `#98989d` | `#636366` | `#ffffff` |
 
-Nomes das pastas das outras variantes: `Glass-Latte`, `Glass-Latte-Mauve`, `Glass-Latte-Rose`, `Glass-Frappe-Dark`, `Glass-Macchiato-Dark`, `Glass-Mocha-Dark`, `Glass-macOS-Light` e `Glass-macOS-Dark`.
+Nomes das pastas das outras variantes: `GnoGlass-Latte`, `GnoGlass-Latte-Mauve`, `GnoGlass-Latte-Rose`, `GnoGlass-Frappe-Dark`, `GnoGlass-Macchiato-Dark`, `GnoGlass-Mocha-Dark`, `GnoGlass-macOS-Light` e `GnoGlass-macOS-Dark`.
 
 **Contraste garantido no build.** Contraste medido nas paletas atuais (WCAG):
 
@@ -118,45 +118,45 @@ Regra:
 - **Imagens:** sliders e setas de combobox, que no original eram PNG com a cor de destaque embutida, passam a ser desenhados em CSS. Os botões semáforo viram SVG com cores fixas (vermelho, amarelo e verde do macOS). Nenhuma imagem depende da cor de destaque.
 - **Erros:** o build para no primeiro erro do `sassc` e mostra a variante e o arquivo. Sem `sassc` instalado, ele diz o comando para instalar (`sudo apt install sassc`) e para.
 
-## 5. O comando `glass-theme`
+## 5. O comando `gnoglass`
 
 ```
-glass-theme install            build (se preciso) + copia dist/ para ~/.themes + backup
-glass-theme apply <id>         aplica a variante no sistema
-glass-theme status             variante aplicada, estado do backup, o que está instalado
-glass-theme uninstall          restaura o estado anterior e remove só o que é nosso
-glass-theme uninstall --force  com o manifesto corrompido: restaura o que os backups permitirem
+gnoglass install            build (se preciso) + copia dist/ para ~/.themes + backup
+gnoglass apply <id>         aplica a variante no sistema
+gnoglass status             variante aplicada, estado do backup, o que está instalado
+gnoglass uninstall          restaura o estado anterior e remove só o que é nosso
+gnoglass uninstall --force  com o manifesto corrompido: restaura o que os backups permitirem
 ```
 
 Princípios:
 - **Nada de `sudo`** e **nada de instalar pacotes**. Tudo fica no usuário.
 - **Mensagens de erro dizem o que fazer.**
-- **O comando se instala** em `~/.local/bin/glass-theme`. A extensão o chama por caminho absoluto, porque o `PATH` do Shell pode não incluir essa pasta.
+- **O comando se instala** em `~/.local/bin/gnoglass`. A extensão o chama por caminho absoluto, porque o `PATH` do Shell pode não incluir essa pasta.
 
 ### 5.1 Backup e restauração
 
-No primeiro `install`, antes de qualquer mudança, ele grava `~/.local/state/glass-theme/manifest.json` com:
+No primeiro `install`, antes de qualquer mudança, ele grava `~/.local/state/gnoglass/manifest.json` com:
 - **Configurações:**
   - `org.gnome.desktop.interface gtk-theme` e `color-scheme`;
   - `org.gnome.desktop.wm.preferences button-layout`.
 
   Para cada chave, o manifesto guarda **se havia valor do usuário** (`dconf read`): o `uninstall` repõe o valor ou faz `gsettings reset`, deixando o dconf como estava.
-- **Arquivos:** o `~/.config/gtk-4.0/gtk.css` que já existia é **movido** para `~/.local/state/glass-theme/backup/`, nunca apagado; se for um link simbólico (GNU stow), o próprio link é movido e volta como link. O CLI não toca no `gtk-dark.css` (suposto: o GTK4 só carrega o `gtk.css` do usuário para o tema; o CLI é a fonte da verdade). O mesmo backup vale para um `Glass-*`, `~/.local/bin/glass-theme`, `palettes.json` ou pasta da extensão que já existissem antes e **não** foram instalados por nós.
+- **Arquivos:** o `~/.config/gtk-4.0/gtk.css` que já existia é **movido** para `~/.local/state/gnoglass/backup/`, nunca apagado; se for um link simbólico (GNU stow), o próprio link é movido e volta como link. O CLI não toca no `gtk-dark.css` (suposto: o GTK4 só carrega o `gtk.css` do usuário para o tema; o CLI é a fonte da verdade). O mesmo backup vale para um `GnoGlass-*`, `~/.local/bin/gnoglass`, `palettes.json` ou pasta da extensão que já existissem antes e **não** foram instalados por nós.
 - **Flatpak:** o conteúdo anterior de `~/.local/share/flatpak/overrides/global`, ou a anotação de que ele não existia. O `apply` guarda também o hash do que escreveu, o que acrescentou ao `filesystems` e o `GTK_THEME` anterior.
 - **Extensão:** o valor original de `enabled-extensions` e `disabled-extensions`, e uma cópia imutável do manifesto (`manifest.orig.json`).
-- **O que criamos:** a lista de arquivos e pastas (`~/.themes/Glass-*`, `~/.local/bin/glass-theme`, o `gtk.css` nosso).
+- **O que criamos:** a lista de arquivos e pastas (`~/.themes/GnoGlass-*`, `~/.local/bin/gnoglass`, o `gtk.css` nosso).
 
 Regras:
 - **`install` repetido não refaz o backup**, para preservar o estado original. Ele atualiza o tema, o comando, a paleta e a extensão (upgrade): copia para uma pasta ao lado e troca, o que funciona com os symlinks do `dist/`.
 - **`uninstall`** restaura as configurações, os arquivos movidos e o Flatpak, e remove só o que está na lista do que criamos. Por fim apaga o manifesto.
-  - **Extensão ativa:** antes de apagar os arquivos, se o Shell estiver no barramento, chama `org.gnome.Shell.Extensions.DisableExtension` e espera; tira o UUID de `enabled-extensions` e `disabled-extensions` (mesmo que já estivesse lá antes do `install`, porque apagamos a extensão; a chave volta a "sem valor" se era o único item e não havia valor antes) e roda `dconf reset -f /org/gnome/shell/extensions/glass-theme/`. Sem o Shell no barramento, só o dconf. Se a pasta da extensão já existia antes e não é nossa, nada disso é feito.
-  - **Flatpak:** se o `overrides/global` é idêntico ao que escrevemos, volta o backup exato. Se o usuário mexeu depois (por exemplo no Flatseal), o `uninstall` tira só o que acrescentamos (`~/.themes:ro`, `xdg-config/gtk-4.0:ro`, o `GTK_THEME` Glass-*, que volta ao valor anterior) e preserva o resto. O `apply` marca `edited` no manifesto quando o arquivo já difere do último hash gravado (ou, no 1º `apply`, do backup): um `apply` posterior, como o da sync da paleta, não "limpa" a edição. Manifesto de um CLI antigo, sem hash, mas já aplicado, conta como editado e a lista do que acrescentamos sai do backup. Limite: se o usuário acrescentar, depois do `apply`, uma entrada igual à nossa, o `uninstall` a remove; o caminho cirúrgico regrava o arquivo e descarta comentários e CRLF.
-  - **Sobras de troca interrompida** (`.<nome>.glass-old`/`.glass-new`): o próximo `install` e o `uninstall` as apagam.
+  - **Extensão ativa:** antes de apagar os arquivos, se o Shell estiver no barramento, chama `org.gnome.Shell.Extensions.DisableExtension` e espera; tira o UUID de `enabled-extensions` e `disabled-extensions` (mesmo que já estivesse lá antes do `install`, porque apagamos a extensão; a chave volta a "sem valor" se era o único item e não havia valor antes) e roda `dconf reset -f /org/gnome/shell/extensions/gnoglass/`. Sem o Shell no barramento, só o dconf. Se a pasta da extensão já existia antes e não é nossa, nada disso é feito.
+  - **Flatpak:** se o `overrides/global` é idêntico ao que escrevemos, volta o backup exato. Se o usuário mexeu depois (por exemplo no Flatseal), o `uninstall` tira só o que acrescentamos (`~/.themes:ro`, `xdg-config/gtk-4.0:ro`, o `GTK_THEME` GnoGlass-*, que volta ao valor anterior) e preserva o resto. O `apply` marca `edited` no manifesto quando o arquivo já difere do último hash gravado (ou, no 1º `apply`, do backup): um `apply` posterior, como o da sync da paleta, não "limpa" a edição. Manifesto de um CLI antigo, sem hash, mas já aplicado, conta como editado e a lista do que acrescentamos sai do backup. Limite: se o usuário acrescentar, depois do `apply`, uma entrada igual à nossa, o `uninstall` a remove; o caminho cirúrgico regrava o arquivo e descarta comentários e CRLF.
+  - **Sobras de troca interrompida** (`.<nome>.gnoglass-old`/`.gnoglass-new`): o próximo `install` e o `uninstall` as apagam.
   - Só diz "estado anterior restaurado" se tudo foi restaurado; backup que sumiu vira aviso e saída 5.
 - **Se algo falhar no meio**, o manifesto continua lá e o `uninstall` pode ser repetido.
-- **Manifesto corrompido:** `status`, `apply`, `install` e `uninstall` dizem o caminho e sugerem `glass-theme uninstall --force`, que reconstrói o que dá a partir do `manifest.orig.json` (dconf e Flatpak originais) e da pasta de backup. Limite: pastas vazias que criamos podem sobrar.
-- **Trava:** `install`, `apply` e `uninstall` pegam um `flock` na pasta de estado; dois comandos não gravam o manifesto ao mesmo tempo. Quem espera a trava tenta por até 120 s e depois sai com 6 (`GLASS_THEME_LOCK_TIMEOUT=<s>` muda o prazo, para testes). Cada `dconf` e `gsettings` tem prazo de 60 s (`GLASS_THEME_CMD_TIMEOUT`), para o CLI nunca travar para sempre.
-- **Saídas:** 0 ok, 1 uso ou erro inesperado (uma linha; `GLASS_THEME_DEBUG=1` mostra o traceback), 2 dependência faltando, 3 variante não instalada ou desconhecida, 4 tema não instalado, 5 desinstalado com restauração parcial, 6 ocupado (a trava não liberou no prazo). Tudo também no `--help`.
+- **Manifesto corrompido:** `status`, `apply`, `install` e `uninstall` dizem o caminho e sugerem `gnoglass uninstall --force`, que reconstrói o que dá a partir do `manifest.orig.json` (dconf e Flatpak originais) e da pasta de backup. Limite: pastas vazias que criamos podem sobrar.
+- **Trava:** `install`, `apply` e `uninstall` pegam um `flock` na pasta de estado; dois comandos não gravam o manifesto ao mesmo tempo. Quem espera a trava tenta por até 120 s e depois sai com 6 (`GNOGLASS_LOCK_TIMEOUT=<s>` muda o prazo, para testes). Cada `dconf` e `gsettings` tem prazo de 60 s (`GNOGLASS_CMD_TIMEOUT`), para o CLI nunca travar para sempre.
+- **Saídas:** 0 ok, 1 uso ou erro inesperado (uma linha; `GNOGLASS_DEBUG=1` mostra o traceback), 2 dependência faltando, 3 variante não instalada ou desconhecida, 4 tema não instalado, 5 desinstalado com restauração parcial, 6 ocupado (a trava não liberou no prazo). Tudo também no `--help`.
 
 ### 5.2 `apply <id>`
 
@@ -174,9 +174,9 @@ O `apply` grava a variante aplicada no manifesto (`status` a mostra) e falha com
 
 **Limite documentado:** VS Code, Chrome e outros apps Electron desenham os próprios botões. O README ensina a ligar a barra nativa em cada um (VS Code: `window.titleBarStyle: native`; Chrome: tema GTK nas configurações). O comando não altera a configuração desses apps.
 
-## 6. Extensão `glass-theme@luancomputacao`
+## 6. Extensão `gnoglass@luancomputacao`
 
-Configurações (`org.gnome.shell.extensions.glass-theme`):
+Configurações (`org.gnome.shell.extensions.gnoglass`):
 - `variant`: os 10 ids; padrão `macos-dark`;
 - `round-windows`: bool, padrão `true` (fase 5);
 - `corner-radius`: int, padrão 12;
@@ -194,9 +194,9 @@ Configurações (`org.gnome.shell.extensions.glass-theme`):
 
 Se um passo do `enable()` lançar, a extensão desfaz o que já fez (inclusive descarrega o CSS) e relança o erro.
 
-**Mudança de `variant`:** chama `glass-theme apply <id>` com `Gio.Subprocess` assíncrono e, ao terminar, recarrega o CSS do Shell. Um apply por vez: pedidos que chegam durante um viram um só (o último, que mantém o recarregamento pedido pelos anteriores). O processo nunca é morto: um `disable()` só descarta o resultado dele, e o próximo apply espera ele sair. Se o comando falhar, mostra uma notificação com a mensagem de erro dele. Se o CLI nem puder ser executado (fora do `~/.local/bin`), o Shell troca de CSS mesmo assim, carregando direto do tema instalado.
+**Mudança de `variant`:** chama `gnoglass apply <id>` com `Gio.Subprocess` assíncrono e, ao terminar, recarrega o CSS do Shell. Um apply por vez: pedidos que chegam durante um viram um só (o último, que mantém o recarregamento pedido pelos anteriores). O processo nunca é morto: um `disable()` só descarta o resultado dele, e o próximo apply espera ele sair. Se o comando falhar, mostra uma notificação com a mensagem de erro dele. Se o CLI nem puder ser executado (fora do `~/.local/bin`), o Shell troca de CSS mesmo assim, carregando direto do tema instalado.
 
-**`disable()`:** restaura a folha de estilo anterior, remove o desfoque, devolve o relógio ao lugar, remove os efeitos das janelas e o monitor do manifesto. **Nunca reverte o GTK.** O GNOME desliga as extensões a cada bloqueio de tela, e reverter faria os apps piscarem. A reversão do GTK é só com `glass-theme uninstall`.
+**`disable()`:** restaura a folha de estilo anterior, remove o desfoque, devolve o relógio ao lugar, remove os efeitos das janelas e o monitor do manifesto. **Nunca reverte o GTK.** O GNOME desliga as extensões a cada bloqueio de tela, e reverter faria os apps piscarem. A reversão do GTK é só com `gnoglass uninstall`.
 
 **Convívio com o Pop:** `pop-cosmic`, `cosmic-dock` e `pop-shell` carregam folhas de estilo próprias. As sobreposições ficam em `src/shell/_pop.scss`, compilado junto com o CSS do Shell, e as capturas no shell aninhado verificam (seção 8). Se a User Themes estiver ativa, a extensão avisa nas preferências que as duas disputam o tema do Shell.
 
@@ -211,12 +211,12 @@ Se um passo do `enable()` lançar, a extensão desfaz o que já fez (inclusive d
 ## 7. Integração com a paleta (fase 4)
 
 - A paleta ganha os temas `macos-graphite-light` e `macos-graphite-dark`: `themes.js`, bloco CSS, schema e README. O teste visual é o `dev/harness/themes.js`, e as cores são as da seção 4.2.
-- A paleta ganha a configuração `apply-to-system` (bool, padrão `false`) e a opção "Aplicar tema ao sistema" nas preferências. O schema da glass-theme só existe na pasta da extensão (`schemas/`), não no source padrão, então `SettingsSchemaSource.get_default().lookup` devolve `null`. A busca é por `Gio.SettingsSchemaSource.new_from_directory`:
-  - no Shell, em `Main.extensionManager.lookup('glass-theme@luancomputacao').dir/schemas`;
+- A paleta ganha a configuração `apply-to-system` (bool, padrão `false`) e a opção "Aplicar tema ao sistema" nas preferências. O schema da gnoglass só existe na pasta da extensão (`schemas/`), não no source padrão, então `SettingsSchemaSource.get_default().lookup` devolve `null`. A busca é por `Gio.SettingsSchemaSource.new_from_directory`:
+  - no Shell, em `Main.extensionManager.lookup('gnoglass@luancomputacao').dir/schemas`;
   - nas preferências (outro processo), em `GLib.get_user_data_dir()/gnome-shell/extensions/<uuid>/schemas` e `/usr/share/gnome-shell/extensions/<uuid>/schemas`.
 
   A opção só aparece se o schema for achado.
-- **Com a opção ligada,** trocar o tema na paleta escreve a `variant` da glass-theme com o mesmo id. Ligar a opção também sincroniza. O `enable()` não sincroniza: no desbloqueio, isso desfaria um `glass-theme apply` feito no terminal, conforme a ordem das extensões.
+- **Com a opção ligada,** trocar o tema na paleta escreve a `variant` da gnoglass com o mesmo id. Ligar a opção também sincroniza. O `enable()` não sincroniza: no desbloqueio, isso desfaria um `gnoglass apply` feito no terminal, conforme a ordem das extensões.
 - **Coerência das cores:** um teste em `dev/` compara `themes.js` com `../glass-theme/palettes.json` quando o projeto estiver ao lado, e falha se as cores divergirem ou se o arquivo não tiver o formato `{"variants": [...]}`. O teste de integração é `GGC_GLASS=1 dev/nested.sh dev/harness/sync.js` (as duas extensões no layout real, dconf isolado, sem `GSETTINGS_SCHEMA_DIR`) mais `dev/prefs.sh` (o switch aparece).
 
 ## 8. Testes
@@ -253,7 +253,7 @@ Cada fase termina usável e testada. As fases 1 a 3 entregam valor mesmo sem as 
 | :--- | :--- | :--- |
 | 0. Fork | `../glass-theme` clonado do WhiteSur com histórico, `upstream` configurado, commits de limpeza do que está fora do escopo, `COPYING`, `UPSTREAM.md` e esta especificação copiada para `docs/` | Repositório limpo e o build original ainda compila o GTK3 de uma variante |
 | 1. Apps | `palettes.json`, `build.sh`, GTK3 e GTK4 das 10 variantes, imagens em CSS/SVG, `tests/build.sh` e `tests/test_palette.py` | Build e contraste verdes; capturas do widget-factory revisadas |
-| 2. Comando | `bin/glass-theme` (install, apply, status, uninstall), Flatpak, `tests/run-cli-tests.sh` | Teste de instalação isolada verde; `apply` funciona na máquina real |
+| 2. Comando | `bin/gnoglass` (install, apply, status, uninstall), Flatpak, `tests/run-cli-tests.sh` | Teste de instalação isolada verde; `apply` funciona na máquina real |
 | 3. Shell | SCSS 42/44, dock, `_pop.scss`, extensão (tema do Shell, variante, barra de vidro, relógio), harnesses do shell aninhado | Capturas de todas as variantes revisadas no 42; sem `JS ERROR`; bloquear e desbloquear a tela não pisca os apps |
 | 4. Paleta | Temas Grafite e "Aplicar tema ao sistema" na paleta, teste de coerência das cores | Trocar o tema na paleta troca o sistema |
 | 5. Cantos | Teste de viabilidade e depois implementação ou plano B | Decisão registrada; se implementado, sem artefatos nas janelas GTK3, GTK4, X11 e tiling |

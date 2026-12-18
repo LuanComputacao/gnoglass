@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paletas do Glass e derivação de cores com contraste garantido (WCAG AA)."""
+"""Paletas do GnoGlass e derivação de cores com contraste garantido (WCAG AA)."""
 import argparse
 import json
 import sys

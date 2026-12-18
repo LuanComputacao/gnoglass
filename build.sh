@@ -34,7 +34,7 @@ for id in "${ids[@]}"; do
     done
   done
   label=$(python3 tools/palette.py get "$id" label)
-  printf '[Desktop Entry]\nType=X-GNOME-Metatheme\nName=%s\nComment=Glass — %s\nEncoding=UTF-8\n\n[X-GNOME-Metatheme]\nGtkTheme=%s\nMetacityTheme=%s\nButtonLayout=close,minimize,maximize:appmenu\n' \
+  printf '[Desktop Entry]\nType=X-GNOME-Metatheme\nName=%s\nComment=GnoGlass — %s\nEncoding=UTF-8\n\n[X-GNOME-Metatheme]\nGtkTheme=%s\nMetacityTheme=%s\nButtonLayout=close,minimize,maximize:appmenu\n' \
     "$(basename "$dir")" "$label" "$(basename "$dir")" "$(basename "$dir")" > "$dir/index.theme"
 done
 echo "dist: ${#ids[@]} variante(s)"

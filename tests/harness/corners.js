@@ -6,7 +6,7 @@
 // (3 vezes com e 3 sem, em ordem alternada).
 // Anexado ao fim do extension.js da cópia de teste.
 function _testHarness() {
-    if (!GLib.getenv('GLASS_THEME_ISOLATED')) {
+    if (!GLib.getenv('GNOGLASS_ISOLATED')) {
         log('GGC-CHECK FALHOU: fora do ambiente isolado de tests/nested.sh');
         return;
     }
@@ -59,9 +59,9 @@ function _testHarness() {
 
     // --- janelas ------------------------------------------------------------------------------------
     const which = p => GLib.find_program_in_path(p);
-    // Nas VMs não há o ambiente isolado; o repo copiado fica em ~/glass-theme (tests/vm/run.sh).
-    const vmRepo = GLib.build_filenamev([GLib.get_home_dir(), 'glass-theme']);
-    const repo = GLib.getenv('GLASS_THEME_THEMES_DIR') ? GLib.path_get_dirname(GLib.getenv('GLASS_THEME_THEMES_DIR'))
+    // Nas VMs não há o ambiente isolado; o repo copiado fica em ~/gnoglass (tests/vm/run.sh).
+    const vmRepo = GLib.build_filenamev([GLib.get_home_dir(), 'gnoglass']);
+    const repo = GLib.getenv('GNOGLASS_THEMES_DIR') ? GLib.path_get_dirname(GLib.getenv('GNOGLASS_THEMES_DIR'))
         : (GLib.file_test(`${vmRepo}/tests/gtk-gallery.js`, GLib.FileTest.EXISTS) ? vmRepo : null);
     const gallery = v => (repo ? ['gjs', `${repo}/tests/gtk-gallery.js`, v] : null);
     const gtk3 = which('gtk3-widget-factory') ? ['gtk3-widget-factory'] : gallery('3.0');
@@ -82,11 +82,11 @@ function _testHarness() {
     };
     // Tema GTK do dist/ visível só ao GTK dos testes: link no XDG_DATA_HOME isolado.
     const gtkEnv = {};
-    if (GLib.getenv('GLASS_THEME_THEMES_DIR')) {
+    if (GLib.getenv('GNOGLASS_THEMES_DIR')) {
         const themes = GLib.build_filenamev([GLib.getenv('XDG_DATA_HOME'), 'themes']);
         GLib.mkdir_with_parents(themes, 0o755);
-        Gio.File.new_for_path(GLib.build_filenamev([themes, 'Glass-macOS-Dark'])).make_symbolic_link(`${repo}/dist/Glass-macOS-Dark`, null);
-        gtkEnv.GTK_THEME = 'Glass-macOS-Dark';
+        Gio.File.new_for_path(GLib.build_filenamev([themes, 'GnoGlass-macOS-Dark'])).make_symbolic_link(`${repo}/dist/GnoGlass-macOS-Dark`, null);
+        gtkEnv.GTK_THEME = 'GnoGlass-macOS-Dark';
     }
     let popHint = null;
     const pids = {};

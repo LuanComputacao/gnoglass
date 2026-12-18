@@ -1,5 +1,5 @@
 # Funções comuns de tests/vm. Use com: source "$(dirname "$0")/lib.sh"; vm_config <f44|deb43|u42>
-VMROOT=${GLASS_VM_ROOT:-/media/luancomputacao/workspace/glass-vm}
+VMROOT=${GNOGLASS_VM_ROOT:-/media/luancomputacao/workspace/glass-vm}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # A raiz do host está cheia: nada vai para /tmp nem /var/tmp.
 mkdir -p "$VMROOT/tmp"

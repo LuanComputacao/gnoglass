@@ -1,12 +1,12 @@
 // Harness de tests/nested.sh: o objeto D-Bus do Restart() aparece no enable(), responde NotSupported
 // no Wayland (o Shell de teste é --headless --wayland) e some no disable().
 function _testHarness() {
-    if (!GLib.getenv('GLASS_THEME_ISOLATED')) {
+    if (!GLib.getenv('GNOGLASS_ISOLATED')) {
         log('GGC-CHECK FALHOU: fora do ambiente isolado de tests/nested.sh');
         return;
     }
     const {Gio} = imports.gi;
-    const PATH = '/io/github/luancomputacao/Glass', IFACE = 'io.github.luancomputacao.Glass';
+    const PATH = '/io/github/luancomputacao/GnoGlass', IFACE = 'io.github.luancomputacao.GnoGlass';
     const failures = [];
     const check = (ok, what) => { if (!ok) { failures.push(what); log(`GGC-CHECK problema: ${what}`); } };
     // Assíncrono: o próprio Shell responde pelo barramento; uma chamada síncrona travaria o loop.

@@ -15,9 +15,9 @@ OVERLAY=$VMROOT/$VM-overlay.qcow2
 vm_overlay "$OVERLAY"
 trap 'vm_stop; rm -f "$OVERLAY"' EXIT
 
-UUID=glass-theme@luancomputacao
-DESKTOP='~/.local/share/applications/io.github.luancomputacao.Glass.desktop'
-PAYLOAD='~/.local/share/glass'
+UUID=gnoglass@luancomputacao
+DESKTOP='~/.local/share/applications/io.github.luancomputacao.GnoGlass.desktop'
+PAYLOAD='~/.local/share/gnoglass'
 # Barramento da sessão para gsettings/gdbus via ssh; GUI: o display da sessão (x11: DISPLAY=:0 + XAUTHORITY do Shell).
 VENV='export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus;'
 if [ "$VM" = u42 ]; then
@@ -66,10 +66,10 @@ GTK_BEFORE=$(sv 'gsettings get org.gnome.desktop.interface gtk-theme')
 echo "color-scheme=$SCHEME, gtk-theme antes: $GTK_BEFORE, variante esperada: $WANT" | tee -a "$RUN/logs/env.log"
 
 # 4. O comando do README, só com a URL trocada.
-INSTALL='GLASS_RELEASE_URL=http://127.0.0.1:8765 sh -c "$(wget -qO- http://127.0.0.1:8765/install.sh 2>/dev/null || curl -fsSL http://127.0.0.1:8765/install.sh)"'
+INSTALL='GNOGLASS_RELEASE_URL=http://127.0.0.1:8765 sh -c "$(wget -qO- http://127.0.0.1:8765/install.sh 2>/dev/null || curl -fsSL http://127.0.0.1:8765/install.sh)"'
 sv "cd; $INSTALL" > "$RUN/logs/install.log" 2>&1; rc=$?
 check install-rc $rc "rc=$rc, veja logs/install.log"
-sv "$PAYLOAD/bin/glass-theme status --json" > "$RUN/logs/status-after-install.json" 2>&1
+sv "$PAYLOAD/bin/gnoglass status --json" > "$RUN/logs/status-after-install.json" 2>&1
 applied=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("applied"))' "$RUN/logs/status-after-install.json" 2>/dev/null)
 [ "$applied" = "$WANT" ]; check auto-variant $? "applied=$applied, esperado $WANT"
 sv "test -f $DESKTOP"; check desktop $? ".desktop em ~/.local/share/applications"
@@ -89,7 +89,7 @@ sv 'pgrep -af "[g]js.*app/main.js"' > "$RUN/logs/app-ps.log" 2>&1; check app-run
 sv 'cat ~/app.log' > "$RUN/logs/app.log" 2>&1; rc_applog=$?
 sv 'sudo journalctl -b --no-pager -o short-precise _UID=$(id -u)' > "$RUN/logs/journal-user.log" 2>&1; rc_journal=$?
 # erro de JS do app (os Gtk-WARNING da VM mínima, como o a11y bus ausente, não contam): stderr do app ou entrada do journal do próprio gjs (os JS ERROR do Shell não contam)
-{ grep -E 'JS ERROR|Gjs-CRITICAL|Gjs-WARNING|^(Type|Reference|Syntax)Error' "$RUN/logs/app.log"; grep -E 'JS ERROR' "$RUN/logs/journal-user.log" | grep -E 'gjs|Glass|app/main.js'; } > "$RUN/logs/app-errors.log"
+{ grep -E 'JS ERROR|Gjs-CRITICAL|Gjs-WARNING|^(Type|Reference|Syntax)Error' "$RUN/logs/app.log"; grep -E 'JS ERROR' "$RUN/logs/journal-user.log" | grep -E 'gjs|GnoGlass|app/main.js'; } > "$RUN/logs/app-errors.log"
 # os dois logs precisam ter sido lidos de fato: log vazio por falha de leitura não pode virar PASS
 [ $rc_applog = 0 ] && [ $rc_journal = 0 ] && [ -s "$RUN/logs/journal-user.log" ] && [ ! -s "$RUN/logs/app-errors.log" ]; check app-no-js-error $? "$(wc -l < "$RUN/logs/app-errors.log") linhas em logs/app-errors.log"
 
@@ -99,7 +99,7 @@ if [ "$VM" = u42 ]; then
     sleep 3
     n0=$(sv 'sudo journalctl -b -o cat _COMM=gnome-shell | grep -c "GNOME Shell started"')
     sg 'xdotool search --class xterm' > "$RUN/logs/xterm-before.log" 2>&1 || echo "AVISO: xterm não achado antes do Restart" | tee -a "$RUN/logs/xterm-before.log"
-    sv 'gdbus call --session --dest org.gnome.Shell --object-path /io/github/luancomputacao/Glass --method io.github.luancomputacao.Glass.Restart' > "$RUN/logs/restart-call.log" 2>&1
+    sv 'gdbus call --session --dest org.gnome.Shell --object-path /io/github/luancomputacao/GnoGlass --method io.github.luancomputacao.GnoGlass.Restart' > "$RUN/logs/restart-call.log" 2>&1
     for ((i = 0; i < 120; i += 3)); do  # o Shell novo escreve "GNOME Shell started" de novo
         [ "$(sv 'sudo journalctl -b -o cat _COMM=gnome-shell | grep -c "GNOME Shell started"' 2>/dev/null)" -gt "$n0" ] 2>/dev/null && break
         sleep 3
@@ -115,11 +115,11 @@ fi
 
 # 8. Desinstala (o app fecha antes) e confere.
 sv 'kill $(pgrep -f "[g]js.*app/main.js") 2>/dev/null; sleep 1; true'
-sv "$PAYLOAD/bin/glass-theme uninstall; echo \"uninstall rc=\$?\"; sh $PAYLOAD/install.sh --remove" > "$RUN/logs/uninstall.log" 2>&1
+sv "$PAYLOAD/bin/gnoglass uninstall; echo \"uninstall rc=\$?\"; sh $PAYLOAD/install.sh --remove" > "$RUN/logs/uninstall.log" 2>&1
 GTK_AFTER=$(sv 'gsettings get org.gnome.desktop.interface gtk-theme')
 GTK_INST=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("gtk_theme") or "")' "$RUN/logs/status-after-install.json" 2>/dev/null)
-# o install precisa ter trocado o tema (Glass-*) e o valor de antes precisa ter sido lido
-[ -n "$GTK_BEFORE" ] && [ "${GTK_INST#Glass-}" != "$GTK_INST" ] && [ "$GTK_AFTER" = "$GTK_BEFORE" ]
+# o install precisa ter trocado o tema (GnoGlass-*) e o valor de antes precisa ter sido lido
+[ -n "$GTK_BEFORE" ] && [ "${GTK_INST#GnoGlass-}" != "$GTK_INST" ] && [ "$GTK_AFTER" = "$GTK_BEFORE" ]
 check uninstall-restores-gtk $? "antes=$GTK_BEFORE instalado=$GTK_INST depois=$GTK_AFTER"
 sv "[ ! -e $PAYLOAD ] && [ ! -e $DESKTOP ]"; check uninstall-removes-app $? "payload e .desktop"
 vm_shot "$RUN/shots/03-after-uninstall.png" || true

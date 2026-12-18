@@ -4,6 +4,6 @@ const {Gio} = imports.gi;
 let _settings = null;
 var getCurrentExtension = () => ({imports});
 var getSettings = () => {
-    _settings = _settings ?? new Gio.Settings({schema_id: 'org.gnome.shell.extensions.glass-theme'});
+    _settings = _settings ?? new Gio.Settings({schema_id: 'org.gnome.shell.extensions.gnoglass'});
     return _settings;
 };

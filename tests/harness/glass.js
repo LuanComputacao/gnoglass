@@ -6,7 +6,7 @@
 // taxa de quadros abrindo e fechando um menu 10 vezes, confere as chaves ao vivo e o ciclo
 // enable -> disable -> enable. Anexado ao fim do extension.js da cópia de teste.
 function _testHarness() {
-    if (!GLib.getenv('GLASS_THEME_ISOLATED')) {
+    if (!GLib.getenv('GNOGLASS_ISOLATED')) {
         log('GGC-CHECK FALHOU: fora do ambiente isolado de tests/nested.sh');
         return;
     }
@@ -89,7 +89,7 @@ function _testHarness() {
     const leftovers = what => {
         const names = [];
         walk(Main.uiGroup, a => {
-            if (a.name?.startsWith('glass-') && !a.name.startsWith('glass-theme'))
+            if (a.name?.startsWith('glass-') && !a.name.startsWith('gnoglass'))
                 names.push(a.name);
             for (const ef of a.get_effects?.() ?? [])
                 if (ef.name?.startsWith('glass-'))
@@ -249,7 +249,7 @@ function _testHarness() {
         at(200, () => Main.panel.statusArea.dateMenu.menu.close(FULL));
 
         // 5. notificação.
-        at(600, () => Main.notify('Glass', 'Teste de notificação com vidro'));
+        at(600, () => Main.notify('GnoGlass', 'Teste de notificação com vidro'));
         shot(`${id}-5-notification`);
         at(300, () => Main.messageTray.getSources().forEach(src => src.destroy()));
 

@@ -11,7 +11,7 @@ OUT=${1:-$WORK/prefs}
 SCHEMAS=$WORK/schemas; mkdir -p "$SCHEMAS" "$(dirname "$OUT")" "$WORK/com/applications" "$WORK/sem"
 cp extension/schemas/*.xml "$SCHEMAS/"
 glib-compile-schemas "$SCHEMAS" || exit 1
-printf '[Desktop Entry]\nType=Application\nName=Glass\nExec=true\n' > "$WORK/com/applications/io.github.luancomputacao.Glass.desktop"
+printf '[Desktop Entry]\nType=Application\nName=GnoGlass\nExec=true\n' > "$WORK/com/applications/io.github.luancomputacao.GnoGlass.desktop"
 run() {  # run <png> <XDG_DATA_HOME>
     GSETTINGS_BACKEND=memory GSETTINGS_SCHEMA_DIR=$SCHEMAS GSK_RENDERER=cairo XDG_DATA_HOME=$2 \
         timeout 60 xvfb-run -a -s "-screen 0 1600x1400x24" gjs tests/prefs/render.js "$PWD/extension" "$PWD/tests/prefs/stub" "$1" 2>&1 |
@@ -20,6 +20,6 @@ run() {  # run <png> <XDG_DATA_HOME>
 echo "== com o app"; run "$OUT.png" "$WORK/com" | tee "$WORK/a.txt"
 echo "== sem o app"; run "$OUT-sem-app.png" "$WORK/sem" | tee "$WORK/b.txt"
 ! grep -q 'PREFS-CHECK FALHOU' "$WORK"/[ab].txt &&
-    grep -q 'botão Open Glass: sim' "$WORK/a.txt" && grep -q 'link do repo: não' "$WORK/a.txt" &&
-    grep -q 'botão Open Glass: não' "$WORK/b.txt" && grep -q 'link do repo: sim' "$WORK/b.txt" &&
+    grep -q 'botão Open GnoGlass: sim' "$WORK/a.txt" && grep -q 'link do repo: não' "$WORK/a.txt" &&
+    grep -q 'botão Open GnoGlass: não' "$WORK/b.txt" && grep -q 'link do repo: sim' "$WORK/b.txt" &&
     echo "PREFS-CHECK ok"

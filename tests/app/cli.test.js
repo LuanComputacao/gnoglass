@@ -17,8 +17,8 @@ const loop = new GLib.MainLoop(null, false);
     check('inexistente', (await runCli('/nao/existe', [])).code, 127);
     check('morto por sinal', (await runCli('/bin/sh', ['-c', 'kill -9 $$'])).code, 1);
     const msgs = {
-        2: 'A required tool is missing', 3: 'This variant is not installed', 4: 'Glass is not installed',
-        5: 'Removed, but some settings could not be restored', 6: 'Another glass-theme is running; try again in a moment',
+        2: 'A required tool is missing', 3: 'This variant is not installed', 4: 'GnoGlass is not installed',
+        5: 'Removed, but some settings could not be restored', 6: 'Another gnoglass is running; try again in a moment',
         1: 'Something went wrong', 99: 'Something went wrong',
     };
     for (const [c, m] of Object.entries(msgs))

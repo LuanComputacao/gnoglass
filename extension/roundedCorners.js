@@ -10,7 +10,7 @@ const Main = imports.ui.main;
 
 const WINDOW_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG];
 
-const RoundedMaskEffect = GObject.registerClass({GTypeName: 'GlassThemeWindowMask'},
+const RoundedMaskEffect = GObject.registerClass({GTypeName: 'GnoGlassWindowMask'},
 class RoundedMaskEffect extends Shell.GLSLEffect {
     // Medidas em px de palco (buffer, raio, quadro); `k` é quantos px de palco vale uma unidade da superfície (2 num cliente
     // Wayland em escala 2 no modo físico, onde o Mutter amplia a superfície por um child transform; 1 nos demais).

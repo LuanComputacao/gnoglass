@@ -5,11 +5,11 @@ import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
 import Gettext from 'gettext';
 import System from 'system';
-import {GlassWindow, makePaths} from '../../app/window.js';
+import {GnoGlassWindow, makePaths} from '../../app/window.js';
 
 const scenario = GLib.getenv('SCENARIO');
-if (GLib.getenv('GLASS_LOCALE_DIR'))
-    Gettext.bindtextdomain('glass-theme', GLib.getenv('GLASS_LOCALE_DIR')); // o main.js faz isto no app real
+if (GLib.getenv('GNOGLASS_LOCALE_DIR'))
+    Gettext.bindtextdomain('gnoglass', GLib.getenv('GNOGLASS_LOCALE_DIR')); // o main.js faz isto no app real
 
 const out = GLib.getenv('OUT');
 const fakeDir = GLib.getenv('FAKE_DIR');
@@ -64,7 +64,7 @@ const checks = {
         find(win, 'card-latte').emit('clicked');
         expect(await waitFor(() => lines('calls.log').includes('apply latte')), 'clique no cartão não rodou apply latte');
         await sleep(300);
-        const s = new Gio.Settings({schema_id: 'org.gnome.shell.extensions.glass-theme'});
+        const s = new Gio.Settings({schema_id: 'org.gnome.shell.extensions.gnoglass'});
         find(win, 'switch-panel-blur').active = false;
         expect(s.get_boolean('panel-blur') === false, 'panel-blur continua ligado');
         find(win, 'switch-round-windows').active = false;
@@ -78,7 +78,7 @@ const checks = {
     },
     async 'update-fail'(win) {
         find(win, 'button-update').emit('clicked');
-        expect(await waitFor(() => win._details?.title === 'Could not update Glass'), `toast: ${win._details?.title}`);
+        expect(await waitFor(() => win._details?.title === 'Could not update GnoGlass'), `toast: ${win._details?.title}`);
         await capture(win);
     },
     async 'activate-x11'(win) {
@@ -164,11 +164,11 @@ const checks = {
     },
 };
 
-const app = new Adw.Application({application_id: 'io.github.luancomputacao.Glass.Test', flags: Gio.ApplicationFlags.NON_UNIQUE});
+const app = new Adw.Application({application_id: 'io.github.luancomputacao.GnoGlass.Test', flags: Gio.ApplicationFlags.NON_UNIQUE});
 app.connect('activate', async () => {
     let win;
     try {
-        win = new GlassWindow({application: app, paths: makePaths(root)});
+        win = new GnoGlassWindow({application: app, paths: makePaths(root)});
         win.set_default_size(640, 1900); // painel inteiro na captura; sem WM, o tamanho vale
         win.present();
         await win.refresh();

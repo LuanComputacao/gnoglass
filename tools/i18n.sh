@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Ferramenta de traduções do Glass. Uso: i18n.sh extract | update | compile <dest> | check
+# Ferramenta de traduções do GnoGlass. Uso: i18n.sh extract | update | compile <dest> | check
 # I18N_ROOT muda a raiz (só testes).
 set -euo pipefail
 ROOT=${I18N_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
 cd "$ROOT"
-DOMAIN=glass-theme
+DOMAIN=gnoglass
 POT=po/$DOMAIN.pot
 
 trap 'rm -f po/.labels.js' EXIT
@@ -22,8 +22,8 @@ for v in json.load(open("palettes.json"))["variants"]:
     rm -f "$out"
     xgettext -o "$out" --from-code=UTF-8 --add-location=file --sort-output --package-name=$DOMAIN \
         -L JavaScript -k_ -kN_ "${js[@]}"
-    [ -f bin/glass-theme ] && xgettext -j -o "$out" --from-code=UTF-8 --add-location=file --sort-output \
-        --package-name=$DOMAIN -L Python -k_ -kN_ bin/glass-theme
+    [ -f bin/gnoglass ] && xgettext -j -o "$out" --from-code=UTF-8 --add-location=file --sort-output \
+        --package-name=$DOMAIN -L Python -k_ -kN_ bin/gnoglass
     rm -f po/.labels.js
 }
 

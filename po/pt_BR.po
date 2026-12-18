@@ -1,13 +1,13 @@
-# Portuguese translations for glass-theme package.
-# Copyright (C) 2026 THE glass-theme'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the glass-theme package.
+# Portuguese translations for gnoglass package.
+# Copyright (C) 2026 THE gnoglass'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the gnoglass package.
 # Automatically generated, 2026.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: glass-theme\n"
+"Project-Id-Version: gnoglass\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 17:24-0300\n"
+"POT-Creation-Date: 2026-12-18 17:39-0300\n"
 "PO-Revision-Date: 2026-12-17 21:40-0300\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: bin/glass-theme
+#: bin/gnoglass
 msgid "(default)"
 msgstr "(padrão)"
 
@@ -40,16 +40,16 @@ msgid "A required tool is missing"
 msgstr "Falta uma ferramenta necessária"
 
 #: app/window.js
-msgid "About Glass"
-msgstr "Sobre o Glass"
+msgid "About GnoGlass"
+msgstr "Sobre o GnoGlass"
 
 #: extension/prefs.js
-msgid "All Glass settings live in the GnoGlass app."
-msgstr "Todas as configurações do Glass ficam no app GnoGlass."
+msgid "All GnoGlass settings live in the GnoGlass app."
+msgstr "Todas as configurações do GnoGlass ficam no app GnoGlass."
 
 #: app/cli.js
-msgid "Another glass-theme is running; try again in a moment"
-msgstr "Outro glass-theme está em execução; tente de novo em instantes"
+msgid "Another gnoglass is running; try again in a moment"
+msgstr "Outro gnoglass está em execução; tente de novo em instantes"
 
 #: app/window.js
 msgid "Based on"
@@ -96,17 +96,17 @@ msgid "Close"
 msgstr "Fechar"
 
 #: app/window.js
-msgid "Could not read the Glass status"
-msgstr "Não foi possível ler o estado do Glass"
+msgid "Could not read the GnoGlass status"
+msgstr "Não foi possível ler o estado do GnoGlass"
 
 #: app/window.js
-msgid "Could not remove Glass"
-msgstr "Não foi possível remover o Glass"
+msgid "Could not remove GnoGlass"
+msgstr "Não foi possível remover o GnoGlass"
 
 #: extension/extension.js
 #, javascript-format
-msgid "Could not run glass-theme: %s"
-msgstr "Não consegui rodar glass-theme: %s"
+msgid "Could not run gnoglass: %s"
+msgstr "Não consegui rodar gnoglass: %s"
 
 #: app/window.js
 msgid ""
@@ -121,8 +121,8 @@ msgid "Could not turn on the extension"
 msgstr "Não foi possível ligar a extensão"
 
 #: app/window.js
-msgid "Could not update Glass"
-msgstr "Não deu para atualizar o Glass"
+msgid "Could not update GnoGlass"
+msgstr "Não deu para atualizar o GnoGlass"
 
 #: app/window.js
 msgid "Details"
@@ -142,42 +142,42 @@ msgstr "O GNOME Shell só reinicia no X11; saia da sessão"
 
 #: app/window.js
 #, javascript-format
-msgid "Glass %s is ready to install."
-msgstr "O Glass %s está pronto para instalar."
+msgid "GnoGlass %s is ready to install."
+msgstr "O GnoGlass %s está pronto para instalar."
 
 #: app/window.js
 #, javascript-format
-msgid "Glass %s is the latest version."
-msgstr "O Glass %s já é a versão mais recente."
+msgid "GnoGlass %s is the latest version."
+msgstr "O GnoGlass %s já é a versão mais recente."
 
 #: app/cli.js app/window.js
-msgid "Glass is not installed"
-msgstr "O Glass não está instalado"
+msgid "GnoGlass is not installed"
+msgstr "O GnoGlass não está instalado"
 
 #: extension/extension.js
 msgid ""
-"Glass is not installed. Open the GnoGlass app or run the install command "
+"GnoGlass is not installed. Open the GnoGlass app or run the install command "
 "again."
 msgstr ""
-"O Glass não está instalado. Abra o app GnoGlass ou rode o comando de "
+"O GnoGlass não está instalado. Abra o app GnoGlass ou rode o comando de "
 "instalação de novo."
 
 #: app/window.js
 #, javascript-format
-msgid "Glass updated to %s. Reopen this window to see what is new."
-msgstr "Glass atualizado para %s. Reabra esta janela para ver as novidades."
+msgid "GnoGlass updated to %s. Reopen this window to see what is new."
+msgstr "GnoGlass atualizado para %s. Reabra esta janela para ver as novidades."
 
 #: app/window.js
-msgid "Glass was removed. Your previous theme is back."
-msgstr "O Glass foi removido. Seu tema anterior voltou."
+msgid "GnoGlass was removed. Your previous theme is back."
+msgstr "O GnoGlass foi removido. Seu tema anterior voltou."
 
 #: app/window.js
 msgid "Install"
 msgstr "Instalar"
 
 #: app/window.js
-msgid "Install and configure the Glass theme"
-msgstr "Instale e configure o tema Glass"
+msgid "Install and configure the GnoGlass theme"
+msgstr "Instale e configure o tema GnoGlass"
 
 #: extension/prefs.js
 msgid "Install the GnoGlass app with the command in the README:"
@@ -206,18 +206,18 @@ msgid "On Wayland, log out and back in instead."
 msgstr "No Wayland, saia da sessão e entre de novo."
 
 #: app/window.js
-msgid "One more step: log out and back in to turn on the Glass extension."
+msgid "One more step: log out and back in to turn on the GnoGlass extension."
 msgstr ""
 "Falta um passo: saia da sessão e entre de novo para ligar a extensão do "
-"Glass."
+"GnoGlass."
 
 #: app/window.js
 msgid ""
-"One more step: press Alt+F2, type r and press Enter to turn on the Glass "
+"One more step: press Alt+F2, type r and press Enter to turn on the GnoGlass "
 "extension."
 msgstr ""
 "Falta um passo: pressione Alt+F2, digite r e pressione Enter para ligar a "
-"extensão do Glass."
+"extensão do GnoGlass."
 
 #: extension/prefs.js
 msgid "Open GnoGlass"
@@ -253,12 +253,12 @@ msgstr "Sistema"
 
 #: app/window.js
 #, javascript-format
-msgid "The Glass extension failed: %s"
-msgstr "A extensão do Glass falhou: %s"
+msgid "The GnoGlass extension failed: %s"
+msgstr "A extensão do GnoGlass falhou: %s"
 
 #: app/window.js
-msgid "The Glass extension is turned off."
-msgstr "A extensão do Glass está desligada."
+msgid "The GnoGlass extension is turned off."
+msgstr "A extensão do GnoGlass está desligada."
 
 #: app/window.js
 msgid ""
@@ -291,20 +291,20 @@ msgid "Uninstall"
 msgstr "Desinstalar"
 
 #: app/window.js
-msgid "Uninstall Glass"
-msgstr "Desinstalar o Glass"
+msgid "Uninstall GnoGlass"
+msgstr "Desinstalar o GnoGlass"
 
 #: app/window.js
-msgid "Uninstall Glass?"
-msgstr "Desinstalar o Glass?"
+msgid "Uninstall GnoGlass?"
+msgstr "Desinstalar o GnoGlass?"
 
 #: app/window.js
 msgid "Update"
 msgstr "Atualizar"
 
 #: app/window.js
-msgid "Update Glass"
-msgstr "Atualizar o Glass"
+msgid "Update GnoGlass"
+msgstr "Atualizar o GnoGlass"
 
 #: app/window.js
 msgid "Variant"
@@ -321,97 +321,97 @@ msgstr "Janelas"
 #: app/window.js
 msgid ""
 "Your previous GTK theme, color scheme, window buttons and Flatpak settings "
-"come back. The Glass themes, the extension, the command and this app are "
+"come back. The GnoGlass themes, the extension, the command and this app are "
 "removed."
 msgstr ""
 "Seu tema GTK, esquema de cores, botões de janela e configurações do Flatpak "
-"anteriores voltam. Os temas Glass, a extensão, o comando e este app são "
+"anteriores voltam. Os temas GnoGlass, a extensão, o comando e este app são "
 "removidos."
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "applied variant: {v}"
 msgstr "variante aplicada: {v}"
 
-#: bin/glass-theme
-msgid "busy: another glass-theme is running; try again later"
-msgstr "ocupado: outro glass-theme está em execução; tente de novo depois"
+#: bin/gnoglass
+msgid "busy: another gnoglass is running; try again later"
+msgstr "ocupado: outro gnoglass está em execução; tente de novo depois"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "command: {v}"
 msgstr "comando: {v}"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid ""
 "corrupt manifest: {path} ({e}). To restore what the backups allow, run: "
-"glass-theme uninstall --force"
+"gnoglass uninstall --force"
 msgstr ""
 "manifesto corrompido: {path} ({e}). Para restaurar o que os backups "
-"permitirem, rode: glass-theme uninstall --force"
+"permitirem, rode: gnoglass uninstall --force"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "current GTK theme: {v}"
 msgstr "tema GTK atual: {v}"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "error: {e}"
 msgstr "erro: {e}"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "extension: {v}"
 msgstr "extensão: {v}"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "failed: {cmd}: {err}"
 msgstr "falhou: {cmd}: {err}"
 
 #: extension/extension.js
-msgid "glass-theme apply failed"
-msgstr "glass-theme apply falhou"
+msgid "gnoglass apply failed"
+msgstr "gnoglass apply falhou"
 
 #: extension/extension.js
 #, javascript-format
-msgid "glass-theme apply took more than %s s; moving on without waiting"
-msgstr "glass-theme apply passou de %s s; seguindo sem esperar"
+msgid "gnoglass apply took more than %s s; moving on without waiting"
+msgstr "gnoglass apply passou de %s s; seguindo sem esperar"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
-msgid "glass-theme installed in {dir}. Apply with: glass-theme apply <variant>"
+msgid "gnoglass installed in {dir}. Apply with: gnoglass apply <variant>"
 msgstr ""
-"glass-theme instalado em {dir}. Aplique com: glass-theme apply <variante>"
+"gnoglass instalado em {dir}. Aplique com: gnoglass apply <variante>"
 
-#: bin/glass-theme
+#: bin/gnoglass
 msgid ""
-"glass-theme uninstalled, but part of the previous state could not be restored"
+"gnoglass uninstalled, but part of the previous state could not be restored"
 msgstr ""
-"glass-theme desinstalado, mas parte do estado anterior não pôde ser "
+"gnoglass desinstalado, mas parte do estado anterior não pôde ser "
 "restaurada"
 
-#: bin/glass-theme
-msgid "glass-theme uninstalled; previous state restored"
-msgstr "glass-theme desinstalado; estado anterior restaurado"
+#: bin/gnoglass
+msgid "gnoglass uninstalled; previous state restored"
+msgstr "gnoglass desinstalado; estado anterior restaurado"
 
-#: bin/glass-theme
+#: bin/gnoglass
 msgid ""
-"glass-theme: installs, applies, shows the status of and uninstalls the "
-"theme, with exact backup and restore.\n"
+"gnoglass: installs, applies, shows the status of and uninstalls the theme, "
+"with exact backup and restore.\n"
 "\n"
-"Usage: glass-theme install | apply <id|auto> | status [--json] | uninstall "
-"[--force]\n"
-"Exit: 0 ok, 1 usage or unexpected error (GLASS_THEME_DEBUG=1 shows the "
+"Usage: gnoglass install | apply <id|auto> | status [--json] | uninstall [--"
+"force]\n"
+"Exit: 0 ok, 1 usage or unexpected error (GNOGLASS_DEBUG=1 shows the "
 "traceback), 2 missing dependency,\n"
 "3 variant not installed or unknown, 4 theme not installed, 5 uninstalled, "
 "but some backup could not be restored,\n"
-"6 busy: another glass-theme held the lock for more than 120 s "
-"(GLASS_THEME_LOCK_TIMEOUT=<s> changes the limit; tests only).\n"
+"6 busy: another gnoglass held the lock for more than 120 s "
+"(GNOGLASS_LOCK_TIMEOUT=<s> changes the limit; tests only).\n"
 "Each external command (dconf, gsettings) has a 60 s limit "
-"(GLASS_THEME_CMD_TIMEOUT=<s>; tests only).\n"
+"(GNOGLASS_CMD_TIMEOUT=<s>; tests only).\n"
 "apply auto: picks macos-dark if the system is dark (color-scheme or a gtk-"
 "theme with \"dark\"), else macos-light.\n"
 "status --json: one JSON line with installed, version, applied, gtk_theme, "
@@ -419,19 +419,19 @@ msgid ""
 "uninstall --force: with a corrupt manifest, restores what manifest.orig.json "
 "and the backup folder allow.\n"
 msgstr ""
-"glass-theme: instala, aplica, mostra o status e desinstala o tema, com "
+"gnoglass: instala, aplica, mostra o status e desinstala o tema, com "
 "backup e restauração exatos.\n"
 "\n"
-"Uso: glass-theme install | apply <id|auto> | status [--json] | uninstall [--"
+"Uso: gnoglass install | apply <id|auto> | status [--json] | uninstall [--"
 "force]\n"
-"Saída: 0 ok, 1 uso ou erro inesperado (GLASS_THEME_DEBUG=1 mostra o "
+"Saída: 0 ok, 1 uso ou erro inesperado (GNOGLASS_DEBUG=1 mostra o "
 "traceback), 2 dependência faltando,\n"
 "3 variante não instalada ou desconhecida, 4 tema não instalado, 5 "
 "desinstalado, mas algum backup não pôde ser restaurado,\n"
-"6 ocupado: outro glass-theme segurou a trava por mais de 120 s "
-"(GLASS_THEME_LOCK_TIMEOUT=<s> muda o prazo; só para testes).\n"
+"6 ocupado: outro gnoglass segurou a trava por mais de 120 s "
+"(GNOGLASS_LOCK_TIMEOUT=<s> muda o prazo; só para testes).\n"
 "Cada comando externo (dconf, gsettings) tem prazo de 60 s "
-"(GLASS_THEME_CMD_TIMEOUT=<s>; só para testes).\n"
+"(GNOGLASS_CMD_TIMEOUT=<s>; só para testes).\n"
 "apply auto: escolhe macos-dark se o sistema é escuro (color-scheme ou um gtk-"
 "theme com \"dark\"), senão macos-light.\n"
 "status --json: uma linha JSON com installed, version, applied, gtk_theme, "
@@ -439,11 +439,11 @@ msgstr ""
 "uninstall --force: com o manifesto corrompido, restaura o que o manifest."
 "orig.json e a pasta de backup permitirem.\n"
 
-#: bin/glass-theme
+#: bin/gnoglass
 msgid "installed"
 msgstr "instalada"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "installed: {v}"
 msgstr "instalado: {v}"
@@ -464,84 +464,84 @@ msgstr "macOS Claro (Azul)"
 msgid "macOS Light (Graphite)"
 msgstr "macOS Claro (Grafite)"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "manifest: {v}"
 msgstr "manifesto: {v}"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "missing dependency: {tools}. Install: sudo apt install {pkgs}"
 msgstr "dependência faltando: {tools}. Instale: sudo apt install {pkgs}"
 
-#: bin/glass-theme
+#: bin/gnoglass
 msgid "no"
 msgstr "não"
 
-#: bin/glass-theme
+#: bin/gnoglass
 msgid "none"
 msgstr "nenhuma"
 
-#: bin/glass-theme
+#: bin/gnoglass
 msgid "not a JSON object"
 msgstr "não é um objeto JSON"
 
-#: bin/glass-theme
+#: bin/gnoglass
 msgid "not installed"
 msgstr "não instalado"
 
-#: bin/glass-theme
+#: bin/gnoglass
 msgid "nothing to uninstall"
 msgstr "nada a desinstalar"
 
-#: bin/glass-theme
+#: bin/gnoglass
 msgid "palettes.json not found"
 msgstr "palettes.json não encontrado"
 
-#: bin/glass-theme
-msgid "theme not installed: run \"glass-theme install\" first"
-msgstr "tema não instalado: rode \"glass-theme install\" primeiro"
+#: bin/gnoglass
+msgid "theme not installed: run \"gnoglass install\" first"
+msgstr "tema não instalado: rode \"gnoglass install\" primeiro"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "timed out: {cmd} did not respond"
 msgstr "tempo esgotado: {cmd} não respondeu"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
-msgid "unexpected error: {kind}: {e} (GLASS_THEME_DEBUG=1 shows the traceback)"
-msgstr "erro inesperado: {kind}: {e} (GLASS_THEME_DEBUG=1 mostra o traceback)"
+msgid "unexpected error: {kind}: {e} (GNOGLASS_DEBUG=1 shows the traceback)"
+msgstr "erro inesperado: {kind}: {e} (GNOGLASS_DEBUG=1 mostra o traceback)"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "unknown variant: {vid}. Options: {opts}"
 msgstr "variante desconhecida: {vid}. Opções: {opts}"
 
-#: bin/glass-theme
-msgid "usage: glass-theme uninstall [--force]"
-msgstr "uso: glass-theme uninstall [--force]"
+#: bin/gnoglass
+msgid "usage: gnoglass uninstall [--force]"
+msgstr "uso: gnoglass uninstall [--force]"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "variant {vid} applied ({dir})"
 msgstr "variante {vid} aplicada ({dir})"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
-msgid "variant {vid} not installed in {dir}: run \"glass-theme install\""
-msgstr "variante {vid} não instalada em {dir}: rode \"glass-theme install\""
+msgid "variant {vid} not installed in {dir}: run \"gnoglass install\""
+msgstr "variante {vid} não instalada em {dir}: rode \"gnoglass install\""
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "warning: backups not found, not restored: {lost}"
 msgstr "aviso: backups não encontrados, não restaurados: {lost}"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "warning: glib-compile-schemas failed: {err}"
 msgstr "aviso: glib-compile-schemas falhou: {err}"
 
-#: bin/glass-theme
+#: bin/gnoglass
 msgid ""
 "warning: no manifest.orig.json; the dconf and Flatpak settings will not be "
 "restored"
@@ -549,21 +549,21 @@ msgstr ""
 "aviso: sem manifest.orig.json; as configurações do dconf e do Flatpak não "
 "serão restauradas"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "warning: {dst} already existed; the previous copy was kept in {side}"
 msgstr "aviso: {dst} já existia; a cópia anterior foi guardada em {side}"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "warning: {e}"
 msgstr "aviso: {e}"
 
-#: bin/glass-theme
+#: bin/gnoglass
 msgid "yes"
 msgstr "sim"
 
-#: bin/glass-theme
+#: bin/gnoglass
 #, python-brace-format
 msgid "{dist} has no compiled themes; run ./build.sh first"
 msgstr "{dist} não tem temas compilados; rode ./build.sh primeiro"

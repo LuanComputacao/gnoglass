@@ -2,7 +2,7 @@
 import System from 'system';
 import {decide} from '../../app/state.js';
 
-const status = {installed: true, version: '0.2.0', applied: 'macos-dark', gtk_theme: 'Glass-macOS-Dark', ext_installed: true, ext_enabled: true};
+const status = {installed: true, version: '0.2.0', applied: 'macos-dark', gtk_theme: 'GnoGlass-macOS-Dark', ext_installed: true, ext_enabled: true};
 const base = {status, extInfo: {state: 1, version: 2}, diskExtVersion: 2, session: 'x11', appVersion: '0.2.0', userThemes: false};
 const cases = [
     // nome, mudanças, página, avisos, canRestart

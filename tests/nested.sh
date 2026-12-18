@@ -1,9 +1,9 @@
 #!/bin/bash
-# Roda a extensão glass-theme num GNOME Shell aninhado 100% isolado e captura a tela a cada
+# Roda a extensão gnoglass num GNOME Shell aninhado 100% isolado e captura a tela a cada
 # "GGC-SHOT <nome>" que o harness logar. Nada toca o dconf, ~/.themes ou as extensões reais.
 #
 # uso: bash tests/nested.sh tests/harness/shell.js
-# env: GGC_THEMES=id1,id2 limita as variantes; GGC_WITHOUT_POP=1 habilita só a glass-theme; SASSC=... para gerar dist/ se faltar.
+# env: GGC_THEMES=id1,id2 limita as variantes; GGC_WITHOUT_POP=1 habilita só a gnoglass; SASSC=... para gerar dist/ se faltar.
 # saída: $ROOT/shots/*.png (ROOT impresso no fim) e as linhas GGC-* do log.
 # Padrão: Shell headless num monitor virtual (GPU quando há). Nenhuma janela aparece, nada toma o mouse ou o
 # teclado do usuário, e o próprio Shell grava as capturas (Shell.Screenshot).
@@ -11,19 +11,19 @@
 set -u
 cd "$(dirname "$0")/.."
 HARNESS=${1:?uso: bash tests/nested.sh tests/harness/<nome>.js}
-UUID=glass-theme@luancomputacao
+UUID=gnoglass@luancomputacao
 SIZE=1344x756
 for bin in gnome-shell dbus-run-session convert glib-compile-schemas dconf ${GGC_ON_SCREEN:+xwininfo import}; do
     command -v "$bin" >/dev/null || { echo "falta o programa: $bin" >&2; exit 1; }
 done
 [ -z "${GGC_ON_SCREEN:-}" ] || [ -n "${DISPLAY:-}" ] || { echo "GGC_ON_SCREEN precisa de uma sessão X11" >&2; exit 1; }
-[ -d dist/Glass-macOS-Dark/gnome-shell/42 ] || ./build.sh || exit 1
+[ -d dist/GnoGlass-macOS-Dark/gnome-shell/42 ] || ./build.sh || exit 1
 
 # 1. Raiz descartável: dconf, extensões e estado novos. Exportar ANTES do dbus-run-session.
 ROOT=$(mktemp -d "${TMPDIR:-/tmp}/glass-nested.XXXXXX")
 export XDG_CONFIG_HOME=$ROOT/config XDG_DATA_HOME=$ROOT/share XDG_STATE_HOME=$ROOT/state
 export XDG_CACHE_HOME=$ROOT/cache GGC_WORK=$ROOT
-export GLASS_THEME_THEMES_DIR=$PWD/dist GLASS_THEME_NO_APPLY=1 GLASS_THEME_ISOLATED=$ROOT
+export GNOGLASS_THEMES_DIR=$PWD/dist GNOGLASS_NO_APPLY=1 GNOGLASS_ISOLATED=$ROOT
 export REAL_BUS=${DBUS_SESSION_BUS_ADDRESS:-}
 export GIO_USE_VFS=local GVFS_DISABLE_FUSE=1  # sem gvfsd no barramento de teste (sobrevivia ao fim do teste)
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_CACHE_HOME" "$ROOT/shots"
@@ -58,13 +58,13 @@ set -m  # grupo de processos próprio: o trap encerra também o que o barramento
 dbus-run-session -- bash -c '
     set -e
     [ "$DBUS_SESSION_BUS_ADDRESS" != "$REAL_BUS" ] || { echo "ABORTADO: barramento D-Bus real" >&2; exit 1; }
-    case "$XDG_CONFIG_HOME" in "$GLASS_THEME_ISOLATED"/*) ;; *) echo "ABORTADO: XDG_CONFIG_HOME fora da raiz de teste" >&2; exit 1;; esac
+    case "$XDG_CONFIG_HOME" in "$GNOGLASS_ISOLATED"/*) ;; *) echo "ABORTADO: XDG_CONFIG_HOME fora da raiz de teste" >&2; exit 1;; esac
     [ -z "$(dconf read /org/gnome/shell/enabled-extensions)" ] || { echo "ABORTADO: dconf não está vazio" >&2; exit 1; }
     if [ -n "${GGC_WITHOUT_POP:-}" ]; then  # só a nossa extensão: testa o relógio movido por ela
         export GNOME_SHELL_SESSION_MODE=user  # o modo "pop" liga as extensões do Pop por conta própria
-        gsettings set org.gnome.shell enabled-extensions "[\"glass-theme@luancomputacao\"]"
+        gsettings set org.gnome.shell enabled-extensions "[\"gnoglass@luancomputacao\"]"
     else  # o CLI grava clock-alignment=RIGHT quando há pop-cosmic (R21); aqui, no dconf isolado
-        gsettings set org.gnome.shell enabled-extensions "[\"pop-cosmic@system76.com\",\"cosmic-dock@system76.com\",\"pop-shell@system76.com\",\"glass-theme@luancomputacao\"]"
+        gsettings set org.gnome.shell enabled-extensions "[\"pop-cosmic@system76.com\",\"cosmic-dock@system76.com\",\"pop-shell@system76.com\",\"gnoglass@luancomputacao\"]"
         dconf write /org/gnome/shell/extensions/pop-cosmic/clock-alignment "\"RIGHT\""
     fi
     gsettings set org.gnome.shell disable-user-extensions false
@@ -94,5 +94,5 @@ grep -q 'GGC-DONE' "$LOG" || echo "AVISO: o harness não terminou (sem GGC-DONE)
 grep -E 'ABORTADO|GGC-|JS ERROR|JS WARNING' "$LOG" | cut -c1-220
 echo "capturas: $ROOT/shots ($(ls "$ROOT"/shots | wc -l) arquivos)"
 # JS ERROR da nossa extensão reprova; erros de outras extensões só aparecem acima.
-if grep -E 'JS ERROR' "$LOG" | grep -q 'glass-theme'; then echo "GGC-CHECK FALHOU: JS ERROR da glass-theme"; exit 1; fi
+if grep -E 'JS ERROR' "$LOG" | grep -q 'gnoglass'; then echo "GGC-CHECK FALHOU: JS ERROR da gnoglass"; exit 1; fi
 grep -q 'GGC-CHECK ok' "$LOG" && grep -q 'GGC-DONE' "$LOG"

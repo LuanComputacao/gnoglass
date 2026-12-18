@@ -1,4 +1,4 @@
-# Roadmap 2 — O Glass nas extensões do Pop!_OS
+# Roadmap 2 — O GnoGlass nas extensões do Pop!_OS
 
 **Status:** proposto (2026-12-18). Nenhum item aprovado ainda.
 **Para:** depois da 0.3.0.
@@ -6,9 +6,9 @@
 
 ## 1. Objetivo
 
-O Pop!_OS 22.04 liga cinco extensões próprias por padrão. Algumas desenham com cores fixas ou estilo em linha, e por isso o vidro e as cores da variante do Glass não chegam a elas.
+O Pop!_OS 22.04 liga cinco extensões próprias por padrão. Algumas desenham com cores fixas ou estilo em linha, e por isso o vidro e as cores da variante do GnoGlass não chegam a elas.
 
-A meta é fazer o Glass cobrir o que elas desenham, sem mudar o comportamento delas e sem gravar nas configurações delas, salvo com um opt-in explícito (P4).
+A meta é fazer o GnoGlass cobrir o que elas desenham, sem mudar o comportamento delas e sem gravar nas configurações delas, salvo com um opt-in explícito (P4).
 
 ## 2. O que cada extensão muda no GNOME
 
@@ -123,21 +123,21 @@ Os atalhos padrão alterados (Super+Q fecha, Super+D abre a visão geral, Ctrl+S
 - O Pop Cosmic fecha a grade de apps chamando a dock.
 - Os gestos do Touchégg chamam o D-Bus do Pop Cosmic e o do Pop Shell.
 
-## 3. O que o Glass já faz (0.2.0)
+## 3. O que o GnoGlass já faz (0.2.0)
 
 - **Dock:** vidro atrás do `.dash-background` do Dash to Dock e da COSMIC Dock (`extension/effects.js`, `_attachDock`).
 - **Miniaturas** do COSMIC Workspaces e indicador da área ativa na cor da variante, em estilo em linha (`extension/extension.js`, `_syncPop`).
-- **Relógio:** quando o Pop Cosmic está ativo, quem posiciona é ele; o Glass só acompanha (`extension/extension.js`, relógio).
+- **Relógio:** quando o Pop Cosmic está ativo, quem posiciona é ele; o GnoGlass só acompanha (`extension/extension.js`, relógio).
 - **Diálogos:** o estilo de `.modal-dialog` do tema já vale para o launcher do Pop Shell e para a grade do Pop Cosmic, mas as cores fixas das folhas deles ganham dele (P2 e P3).
 
 ## 4. Itens
 
-Regra comum: as folhas dessas extensões entram **depois** da folha do tema e vencem em empate de especificidade. Onde a especificidade não resolver, a cor vai em estilo em linha, aplicado só com a extensão ativa e com o vidro do Glass ligado, e removido no `disable()`. É o mesmo padrão do `_syncPop`.
+Regra comum: as folhas dessas extensões entram **depois** da folha do tema e vencem em empate de especificidade. Onde a especificidade não resolver, a cor vai em estilo em linha, aplicado só com a extensão ativa e com o vidro do GnoGlass ligado, e removido no `disable()`. É o mesmo padrão do `_syncPop`.
 
 **P1 — Dock translúcida de verdade** *(prioridade alta; primeiro, confirmar)*
 
-- Com `transparency-mode FIXED` e `background-opacity 1.0`, o fundo em linha opaco da COSMIC Dock deve esconder o vidro que o Glass põe atrás. Antes de qualquer código, confirmar com uma captura.
-- Correção proposta: com o vidro ligado, o Glass reaplica no `.dash-background` a cor da variante com o alfa do vidro, em linha.
+- Com `transparency-mode FIXED` e `background-opacity 1.0`, o fundo em linha opaco da COSMIC Dock deve esconder o vidro que o GnoGlass põe atrás. Antes de qualquer código, confirmar com uma captura.
+- Correção proposta: com o vidro ligado, o GnoGlass reaplica no `.dash-background` a cor da variante com o alfa do vidro, em linha.
   - Refaz isso quando a dock repinta (sinais da dock, ou `notify::style` do ator).
   - Devolve o estilo original ao desligar.
 - Nunca grava as chaves `dash-to-dock`.
@@ -154,9 +154,9 @@ Regra comum: as folhas dessas extensões entram **depois** da folha do tema e ve
 - Linha selecionada do launcher (`.pop-shell-search-element:select`) no `selected_bg` da variante.
 - A borda da janela ativa fica com a cor que a pessoa escolheu no Pop Shell (ver P4).
 
-**P4 — Borda ativa do Pop Shell na cor do Glass** *(baixa; opt-in)*
+**P4 — Borda ativa do Pop Shell na cor do GnoGlass** *(baixa; opt-in)*
 
-- Interruptor novo no app e nas preferências, **desligado por padrão**: "Borda do Pop Shell na cor do Glass".
+- Interruptor novo no app e nas preferências, **desligado por padrão**: "Borda do Pop Shell na cor do GnoGlass".
 - Ligado:
   - guarda o valor atual de `org.gnome.shell.extensions.pop-shell hint-color-rgba`;
   - grava o accent da variante nessa chave;
@@ -167,7 +167,7 @@ Regra comum: as folhas dessas extensões entram **depois** da folha do tema e ve
 **P5 — Painel na visão geral com o COSMIC Workspaces** *(baixa; verificar)*
 
 - Com `panel-in-overview` ligado, o painel fica com o estilo normal na visão geral.
-- Conferir por captura se o vidro e o blur do painel do Glass ficam certos nesse caso. Só corrigir se houver defeito visível.
+- Conferir por captura se o vidro e o blur do painel do GnoGlass ficam certos nesse caso. Só corrigir se houver defeito visível.
 
 ## 5. Testes
 
@@ -178,14 +178,14 @@ Regra comum: as folhas dessas extensões entram **depois** da folha do tema e ve
   - P2: a grade de apps aberta;
   - P3: abas de empilhamento e launcher;
   - P5: a visão geral.
-- Cada captura com o Glass ligado e desligado, numa variante clara e numa escura.
+- Cada captura com o GnoGlass ligado e desligado, numa variante clara e numa escura.
 
 **VMs:** as imagens (`u42`, `deb43`, `f44`) não têm as extensões do Pop. Para elas:
 - copiar as pastas das extensões para `~/.local/share/gnome-shell/extensions/` do overlay;
 - compilar os schemas;
 - só no `u42`, que é X11 e GNOME 42 como o Pop 22.04.
 
-**Regressão:** desligar o Glass devolve exatamente o visual de antes (o estilo em linha removido), e o `JS ERROR` do Shell fica em zero.
+**Regressão:** desligar o GnoGlass devolve exatamente o visual de antes (o estilo em linha removido), e o `JS ERROR` do Shell fica em zero.
 
 **P4:** ligar grava o accent; trocar a variante atualiza; desligar devolve o valor guardado. Testado no CLI ou na extensão com GSettings em memória.
 

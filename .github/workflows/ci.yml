@@ -18,7 +18,7 @@ jobs:
           sudo apt-get install -y sassc dconf-cli dconf-service dconf-gsettings-backend dbus gsettings-desktop-schemas libglib2.0-bin python3 gjs gir1.2-gtk-4.0 gir1.2-adw-1 xvfb gettext
       - name: Build e contraste das 10 variantes
         run: SASSC=sassc bash tests/build.sh
-      - name: Testes do comando glass-theme
+      - name: Testes do comando gnoglass
         run: bash tests/run-cli-tests.sh
       - name: Testes do instalador
         run: bash tests/test_install.sh
@@ -52,5 +52,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes=$(awk -v v="## $(cat VERSION)" 'index($0, v) == 1 {on=1; next} /^## / {on=0} on' CHANGELOG.md)
-          gh release create "$GITHUB_REF_NAME" build/release/install.sh build/release/glass.tar.gz build/release/glass.tar.gz.sha256 \
-            --title "Glass $(cat VERSION)" --notes "$notes"
+          gh release create "$GITHUB_REF_NAME" build/release/install.sh build/release/gnoglass.tar.gz build/release/gnoglass.tar.gz.sha256 \
+            --title "GnoGlass $(cat VERSION)" --notes "$notes"

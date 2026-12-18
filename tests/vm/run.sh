@@ -1,5 +1,5 @@
 #!/bin/bash
-# Roda TODOS os testes do glass-theme numa VM descartável (overlay novo, apagado no fim).
+# Roda TODOS os testes do gnoglass numa VM descartável (overlay novo, apagado no fim).
 # uso: tests/vm/run.sh <f44|deb43|u42> [pasta-do-repo=este repo]
 # A sessão esperada: Wayland no f44 e no deb43, X11 (Xorg) no u42; sessão de outro tipo reprova (etapa g-session).
 # env: GGC_THEMES=id1,id2 limita o harness; SESSIONS=glass roda só um harness (shell glass corners); SKIP_TESTS=1 pula as etapas a-f; SESSION_TIMEOUT=segundos (padrão 300) do teste de sessão real;
@@ -34,14 +34,14 @@ vm_shot "$RUN/shots/00-boot-session.png" || true
 # 2. Copia o repo (sem .git, dist, build, __pycache__) e registra o commit.
 { git -C "$REPO" rev-parse HEAD; git -C "$REPO" status --short | head -20; } > "$RUN/commit.txt" 2>&1
 echo "repo: $REPO @ $(head -1 "$RUN/commit.txt")" | tee "$RUN/summary.txt"
-vm_rsync --delete --exclude=.git --exclude=dist --exclude=build --exclude=__pycache__ "$REPO/" vm:glass-theme/ \
+vm_rsync --delete --exclude=.git --exclude=dist --exclude=build --exclude=__pycache__ "$REPO/" vm:gnoglass/ \
     || die "rsync falhou"
 
 # 3. Etapas (a) a (d), como glass, com a saída guardada.
 step() { # nome comando...
     local n=$1; shift
     echo "== $n"
-    vm_ssh "cd ~/glass-theme && $*" > "$RUN/logs/$n.log" 2>&1
+    vm_ssh "cd ~/gnoglass && $*" > "$RUN/logs/$n.log" 2>&1
     RES[$n]=$?
 }
 if [ -z "${SKIP_TESTS:-}" ]; then  # SKIP_TESTS=1: só as sessões reais (depuração)
@@ -59,18 +59,18 @@ for f in "$RUN"/gtk-shots/*.png; do [ "$(identify -format '%[fx:mean>0.01?1:0]' 
 [ -f "$REPO/tests/prefs.sh" ] && { step f-prefs 'bash tests/prefs.sh ~/glass-prefs/prefs'; vm_rsync vm:glass-prefs/ "$RUN/prefs/" 2>/dev/null; STEPS="$STEPS f-prefs"; }
 else
     STEPS=''
-    vm_ssh 'cd ~/glass-theme && ./build.sh' > "$RUN/logs/a-build.log" 2>&1
+    vm_ssh 'cd ~/gnoglass && ./build.sh' > "$RUN/logs/a-build.log" 2>&1
 fi
 
 # 4. Sessão real, uma vez por harness (shell.js, glass.js e corners.js): instala, aplica, anexa o harness, habilita, reinicia
 # a sessão (gdm) e captura a cada GGC-SHOT. Capturas em shots/<harness>/, logs em logs/<harness>-*.log.
-# Erros do glass-theme: tests/vm/glass-errors.py (roda na VM) conta, no journal do gnome-shell em execução (PID atual),
-# os JS ERROR cuja entrada inteira (mensagem + pilha) cita glass-theme. Resultado em logs/<harness>-glass-errors.log.
+# Erros do gnoglass: tests/vm/glass-errors.py (roda na VM) conta, no journal do gnome-shell em execução (PID atual),
+# os JS ERROR cuja entrada inteira (mensagem + pilha) cita gnoglass. Resultado em logs/<harness>-glass-errors.log.
 session() { # harness (shell|glass|corners)
     local h=$1 old new i k t0 t1 live n=0 names
     live=$RUN/logs/$h-live.log
     mkdir -p "$RUN/shots/$h"
-    vm_ssh "cd ~/glass-theme && GGC_THEMES='${GGC_THEMES:-}' bash -s $h" < "$HERE/session-prep.sh" > "$RUN/logs/$h-prep.log" 2>&1
+    vm_ssh "cd ~/gnoglass && GGC_THEMES='${GGC_THEMES:-}' bash -s $h" < "$HERE/session-prep.sh" > "$RUN/logs/$h-prep.log" 2>&1
     RES[e-$h]=$?
     vm_rsync vm:ggc-work/harness.diff "$RUN/logs/$h-harness.diff" 2>/dev/null
     [ "${RES[e-$h]}" -eq 0 ] || return
@@ -101,8 +101,8 @@ session() { # harness (shell|glass|corners)
     pkill -P $FOLLOW 2>/dev/null; kill $FOLLOW 2>/dev/null; FOLLOW=  # o ssh é filho do subshell: mata os dois
     vm_shot "$RUN/shots/$h/99-final.png" || true
     vm_ssh 'sudo journalctl -b -o short-precise --no-pager _COMM=gnome-shell' > "$RUN/logs/$h-shell-full.log" 2>&1
-    vm_ssh 'export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; gnome-extensions info glass-theme@luancomputacao; gsettings get org.gnome.desktop.interface gtk-theme' > "$RUN/logs/$h-ext-info.log" 2>&1
-    vm_ssh 'python3 ~/glass-theme/tests/vm/glass-errors.py' > "$RUN/logs/$h-glass-errors.log" 2>&1; local gerr=$?
+    vm_ssh 'export XDG_RUNTIME_DIR=/run/user/$(id -u) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus; gnome-extensions info gnoglass@luancomputacao; gsettings get org.gnome.desktop.interface gtk-theme' > "$RUN/logs/$h-ext-info.log" 2>&1
+    vm_ssh 'python3 ~/gnoglass/tests/vm/glass-errors.py' > "$RUN/logs/$h-glass-errors.log" 2>&1; local gerr=$?
     grep -q "GGC-INFO sessao: .*is_wayland_compositor=$WANT_WAYLAND\$" "$live" || { echo "FALHOU: sessão não é a esperada (Meta.is_wayland_compositor() deveria ser $WANT_WAYLAND)" | tee -a "$live"; gerr=1; }
     grep -q 'GGC-CHECK ok' "$live" && grep -q 'GGC-DONE' "$live" && [ $gerr = 0 ] && RES[e-$h]=0
     return 0

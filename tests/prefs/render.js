@@ -17,7 +17,7 @@ const walk = (w, fn) => {
 
 const app = new Adw.Application({application_id: 'dev.glass.PrefsRender', flags: Gio.ApplicationFlags.NON_UNIQUE});
 app.connect('activate', () => {
-    const win = new Adw.PreferencesWindow({application: app, title: 'Glass Theme', search_enabled: false, default_width: 640, default_height: 360});
+    const win = new Adw.PreferencesWindow({application: app, title: 'GnoGlass', search_enabled: false, default_width: 640, default_height: 360});
     const widget = Prefs.buildPrefsWidget();
     const page = new Adw.PreferencesPage();
     const group = new Adw.PreferencesGroup();
@@ -29,10 +29,10 @@ app.connect('activate', () => {
     GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => {
         let button = false, link = false;
         walk(widget, w => {
-            if (w instanceof Gtk.Button && w.get_name() === 'open-glass') button = true;
+            if (w instanceof Gtk.Button && w.get_name() === 'open-gnoglass') button = true;
             if (w instanceof Gtk.LinkButton && w.get_name() === 'repo-link') link = true;
         });
-        print(`botão Open Glass: ${button ? 'sim' : 'não'}`);
+        print(`botão Open GnoGlass: ${button ? 'sim' : 'não'}`);
         print(`link do repo: ${link ? 'sim' : 'não'}`);
         const snap = new Gtk.Snapshot();
         new Gtk.WidgetPaintable({widget: win}).snapshot(snap, win.get_width(), win.get_height());

@@ -9,17 +9,17 @@ const {VARIANTS} = Me.imports.variants;
 const {Effects} = Me.imports.effects;
 const {RoundedCorners} = Me.imports.roundedCorners;
 const {RestartService} = Me.imports.restart;
-const _ = imports.gettext.domain('glass-theme').gettext;
+const _ = imports.gettext.domain('gnoglass').gettext;
 
 // Os testes apontam para dist/ e desligam o CLI; no uso normal vale ~/.themes.
-const THEMES_DIR = GLib.getenv('GLASS_THEME_THEMES_DIR') || GLib.build_filenamev([GLib.get_home_dir(), '.themes']);
+const THEMES_DIR = GLib.getenv('GNOGLASS_THEMES_DIR') || GLib.build_filenamev([GLib.get_home_dir(), '.themes']);
 // let: o harness de tests/nested.sh reatribui os dois para exercitar o apply real.
-let NO_APPLY = GLib.getenv('GLASS_THEME_NO_APPLY') === '1';
-let WATCHDOG_SECONDS = parseInt(GLib.getenv('GLASS_THEME_WATCHDOG_SECONDS') || '120', 10); // teste: prazo curto
-let CLI = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'glass-theme']);
+let NO_APPLY = GLib.getenv('GNOGLASS_NO_APPLY') === '1';
+let WATCHDOG_SECONDS = parseInt(GLib.getenv('GNOGLASS_WATCHDOG_SECONDS') || '120', 10); // teste: prazo curto
+let CLI = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'gnoglass']);
 const MANIFEST = GLib.build_filenamev([
     GLib.getenv('XDG_STATE_HOME') || GLib.build_filenamev([GLib.get_home_dir(), '.local', 'state']),
-    'glass-theme', 'manifest.json']);
+    'gnoglass', 'manifest.json']);
 const POP_COSMIC = 'pop-cosmic@system76.com';
 const COSMIC_WORKSPACES = 'cosmic-workspaces@system76.com';
 
@@ -27,7 +27,7 @@ const COSMIC_WORKSPACES = 'cosmic-workspaces@system76.com';
 let _warnedMissing = false;
 let _warnedError = false;
 
-class GlassThemeExtension {
+class GnoGlassExtension {
     constructor() {
         this._settings = null;
         this._restart = null;
@@ -68,7 +68,7 @@ class GlassThemeExtension {
             this._restart = new RestartService();
             this._restart.export();
         } catch (e) {
-            logError(e, 'glass-theme: Restart() no D-Bus'); // sem o D-Bus o tema continua
+            logError(e, 'gnoglass: Restart() no D-Bus'); // sem o D-Bus o tema continua
             this._restart = null;
         }
         // Sinais antes de qualquer retorno antecipado: instalar o tema depois e trocar a variante
@@ -93,7 +93,7 @@ class GlassThemeExtension {
                     this._decorate();
             });
         } catch (e) {
-            logError(e, 'glass-theme: monitor do manifesto'); // sem monitor, o apply do terminal só vale no próximo enable()
+            logError(e, 'gnoglass: monitor do manifesto'); // sem monitor, o apply do terminal só vale no próximo enable()
         }
         // O estado do pop-cosmic e do cosmic-workspaces muda ao vivo (o usuário os liga e desliga).
         this._extSignal = Main.extensionManager.connect('extension-state-changed', (_m, ext) => {
@@ -211,7 +211,7 @@ class GlassThemeExtension {
             this._corners = new RoundedCorners();
             this._corners.enable(this._settings);
         } catch (e) {
-            logError(e, 'glass-theme: cantos arredondados');
+            logError(e, 'gnoglass: cantos arredondados');
             this._removeCorners();
         }
     }
@@ -220,7 +220,7 @@ class GlassThemeExtension {
         try {
             this._corners?.disable();
         } catch (e) {
-            logError(e, 'glass-theme: cantos arredondados');
+            logError(e, 'gnoglass: cantos arredondados');
         }
         this._corners = null;
     }
@@ -262,7 +262,7 @@ class GlassThemeExtension {
         const path = this._cssPath(this._variant());
         if (!path || !GLib.file_test(path, GLib.FileTest.EXISTS)) {
             if (!_warnedMissing)
-                Main.notify('Glass', _('Glass is not installed. Open the GnoGlass app or run the install command again.'));
+                Main.notify('GnoGlass', _('GnoGlass is not installed. Open the GnoGlass app or run the install command again.'));
             _warnedMissing = true;
             return false;
         }
@@ -300,7 +300,7 @@ class GlassThemeExtension {
             this._decorate(); // idempotente; cobre o tema instalado depois do enable()
     }
 
-    // glass-theme apply <id>, sem bloquear o Shell. Falso se não houve subprocesso (NO_APPLY).
+    // gnoglass apply <id>, sem bloquear o Shell. Falso se não houve subprocesso (NO_APPLY).
     // Um apply por vez: pedidos que chegam enquanto um roda viram um só (o último), e só o último
     // recarrega o CSS ou avisa; o resultado do que ficou velho é descartado.
     _apply(id, reloadAfter) {
@@ -343,7 +343,7 @@ class GlassThemeExtension {
             expired = true;
             this._watchdogs.delete(clear);
             this._gen++; // o resultado tardio deste apply é descartado
-            this._warnError(_('glass-theme apply took more than %s s; moving on without waiting').replace('%s', () => WATCHDOG_SECONDS));
+            this._warnError(_('gnoglass apply took more than %s s; moving on without waiting').replace('%s', () => WATCHDOG_SECONDS));
             this._running = false;
             if (this._pending)
                 this._runPending();
@@ -363,7 +363,7 @@ class GlassThemeExtension {
                         if (reloadAfter)
                             this._loadTheme() && this._decorate();
                     } else {
-                        this._warnError(stderr.trim() || _('glass-theme apply failed'));
+                        this._warnError(stderr.trim() || _('gnoglass apply failed'));
                     }
                 } catch (e) {
                     if (done())
@@ -373,7 +373,7 @@ class GlassThemeExtension {
         } catch (e) {
             // Sem o CLI o Shell ainda troca de CSS: carrega direto do tema instalado.
             if (done()) {
-                this._warnError(_('Could not run glass-theme: %s').replace('%s', () => e.message));
+                this._warnError(_('Could not run gnoglass: %s').replace('%s', () => e.message));
                 if (reloadAfter && this._loadTheme())
                     this._decorate();
             }
@@ -382,7 +382,7 @@ class GlassThemeExtension {
 
     _warnError(msg) {
         if (!_warnedError)
-            Main.notify('Glass', msg);
+            Main.notify('GnoGlass', msg);
         _warnedError = true;
     }
 
@@ -489,8 +489,8 @@ class GlassThemeExtension {
 let _extension = null;
 
 function init() {
-    ExtensionUtils.initTranslations('glass-theme');
-    _extension = new GlassThemeExtension();
+    ExtensionUtils.initTranslations('gnoglass');
+    _extension = new GnoGlassExtension();
 }
 
 function enable() {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<schemalist gettext-domain="glass-theme">
-  <schema id="org.gnome.shell.extensions.glass-theme" path="/org/gnome/shell/extensions/glass-theme/">
+<schemalist gettext-domain="gnoglass">
+  <schema id="org.gnome.shell.extensions.gnoglass" path="/org/gnome/shell/extensions/gnoglass/">
     <key name="variant" type="s">
       <choices>
         <choice value="latte"/>
@@ -16,7 +16,7 @@
       </choices>
       <default>"macos-dark"</default>
       <summary>Variante do tema</summary>
-      <description>Id da variante do Glass aplicada ao Shell e ao GTK.</description>
+      <description>Id da variante do GnoGlass aplicada ao Shell e ao GTK.</description>
     </key>
     <key name="round-windows" type="b">
       <default>true</default>

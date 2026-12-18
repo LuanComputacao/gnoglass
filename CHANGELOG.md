@@ -2,9 +2,10 @@
 
 ## Não lançado
 
-- App: botão **Atualizar o Glass** (Sistema) baixa e instala o release mais recente (`install.sh --update`).
+- **O Glass passa a se chamar GnoGlass.** Repositório `LuanComputacao/gnoglass`, comando `gnoglass`, extensão `gnoglass@luancomputacao`, schema `org.gnome.shell.extensions.gnoglass`, app `io.github.luancomputacao.GnoGlass`, temas `GnoGlass-*`, pastas `~/.local/share/gnoglass` (app) e `~/.local/share/gnoglass-cli` (dados do comando), variáveis `GNOGLASS_*`.
+- Migração: o instalador do GnoGlass encontra o Glass 0.2.0, roda o `glass-theme uninstall` dele (o tema de antes volta), remove o app velho e reaplica a mesma variante no GnoGlass. Se o uninstall velho falhar, nada do GnoGlass é instalado.
+- App: botão **Atualizar o GnoGlass** (Sistema) baixa e instala o release mais recente (`install.sh --update`); nunca volta de versão.
 - Ícone novo do app: um gnomo nas cores do Catppuccin Macchiato.
-- O app passa a se chamar **GnoGlass** (o tema continua Glass; ids, comando e extensão não mudam).
 - Seleção líquida dos menus mais curta (360 ms) e com teto de esticada (1,35 linha): passar o mouse rápido por uma lista não deixa mais rastro.
 
 ## 0.2.0 — 2026-12-18

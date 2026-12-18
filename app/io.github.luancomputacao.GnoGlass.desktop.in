@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=GnoGlass
+Comment=Install and configure the GnoGlass theme
+Comment[pt_BR]=Instale e configure o tema GnoGlass
+Exec=gjs -m "@APP_ROOT@/app/main.js"
+Icon=io.github.luancomputacao.GnoGlass
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;GNOME;
+Keywords=gnoglass;theme;glass;macos;catppuccin;
+Keywords[pt_BR]=gnoglass;tema;glass;macos;catppuccin;
+StartupNotify=true

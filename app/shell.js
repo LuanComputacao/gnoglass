@@ -2,8 +2,8 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 const USER_THEME_UUID = 'user-theme@gnome-shell-extensions.gcampax.github.com';
-const EXT_PATH = '/io/github/luancomputacao/Glass';
-const EXT_IFACE = 'io.github.luancomputacao.Glass';
+const EXT_PATH = '/io/github/luancomputacao/GnoGlass';
+const EXT_IFACE = 'io.github.luancomputacao.GnoGlass';
 
 const call = (dest, path, iface, method, params, timeout = -1) => new Promise((resolve, reject) => {
     Gio.DBus.session.call(dest, path, iface, method, params, null, Gio.DBusCallFlags.NONE, timeout, null, (c, res) => {
@@ -69,9 +69,9 @@ export function userThemesActive() {
     return new Gio.Settings({schema_id: 'org.gnome.shell'}).get_strv('enabled-extensions').includes(USER_THEME_UUID);
 }
 
-// Como o CLI (pop_cosmic_present): a pasta da extensão no sistema ou na do usuário. GLASS_THEME_SYSTEM_EXT_DIR é a do teste.
+// Como o CLI (pop_cosmic_present): a pasta da extensão no sistema ou na do usuário. GNOGLASS_SYSTEM_EXT_DIR é a do teste.
 export function popCosmicPresent() {
-    const dirs = [GLib.getenv('GLASS_THEME_SYSTEM_EXT_DIR') || '/usr/share/gnome-shell/extensions',
+    const dirs = [GLib.getenv('GNOGLASS_SYSTEM_EXT_DIR') || '/usr/share/gnome-shell/extensions',
         GLib.build_filenamev([GLib.get_user_data_dir(), 'gnome-shell', 'extensions'])];
     return dirs.some(d => GLib.file_test(GLib.build_filenamev([d, 'pop-cosmic@system76.com']), GLib.FileTest.IS_DIR));
 }

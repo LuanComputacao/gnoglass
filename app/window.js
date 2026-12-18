@@ -9,21 +9,21 @@ import {messageFor, runCli} from './cli.js';
 import {createCard} from './preview.js';
 import * as shell from './shell.js';
 
-const _ = Gettext.domain('glass-theme').gettext;
-const UUID = 'glass-theme@luancomputacao';
-const SCHEMA = 'org.gnome.shell.extensions.glass-theme';
-const REPO = 'https://github.com/LuanComputacao/glass-theme';
+const _ = Gettext.domain('gnoglass').gettext;
+const UUID = 'gnoglass@luancomputacao';
+const SCHEMA = 'org.gnome.shell.extensions.gnoglass';
+const REPO = 'https://github.com/LuanComputacao/gnoglass';
 
 export function makePaths(appRoot) {
     const state = GLib.getenv('XDG_STATE_HOME') || GLib.build_filenamev([GLib.get_home_dir(), '.local', 'state']);
     return {
         appRoot,
-        cli: GLib.getenv('GLASS_CLI') || `${appRoot}/bin/glass-theme`,
-        installSh: GLib.getenv('GLASS_INSTALL_SH') || `${appRoot}/install.sh`,
+        cli: GLib.getenv('GNOGLASS_CLI') || `${appRoot}/bin/gnoglass`,
+        installSh: GLib.getenv('GNOGLASS_INSTALL_SH') || `${appRoot}/install.sh`,
         palettes: `${appRoot}/palettes.json`,
         version: `${appRoot}/VERSION`,
-        locale: GLib.getenv('GLASS_LOCALE_DIR') || `${appRoot}/locale`,
-        manifest: `${state}/glass-theme/manifest.json`,
+        locale: GLib.getenv('GNOGLASS_LOCALE_DIR') || `${appRoot}/locale`,
+        manifest: `${state}/gnoglass/manifest.json`,
         extDir: GLib.build_filenamev([GLib.get_user_data_dir(), 'gnome-shell', 'extensions', UUID]),
     };
 }
@@ -36,7 +36,7 @@ const readText = path => {
     }
 };
 
-export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.ApplicationWindow {
+export const GnoGlassWindow = GObject.registerClass(class GnoGlassWindow extends Adw.ApplicationWindow {
     constructor({paths, ...props}) {
         super({title: 'GnoGlass', default_width: 640, default_height: 600, ...props});
         this.paths = paths;
@@ -78,7 +78,7 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         this._spinner = new Gtk.Spinner({visible: false});
         header.pack_end(this._spinner);
         const menu = new Gio.Menu();
-        menu.append(_('About Glass'), 'win.about');
+        menu.append(_('About GnoGlass'), 'win.about');
         header.pack_end(new Gtk.MenuButton({icon_name: 'open-menu-symbolic', menu_model: menu}));
         const about = new Gio.SimpleAction({name: 'about'});
         about.connect('activate', () => this._showAbout());
@@ -162,12 +162,12 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         system.add(this._restartRow);
         const updateBtn = new Gtk.Button({name: 'button-update', label: _('Update'), valign: Gtk.Align.CENTER});
         updateBtn.connect('clicked', () => this.update().catch(logError));
-        this._updateRow = this._row(_('Update Glass'), null, updateBtn);
+        this._updateRow = this._row(_('Update GnoGlass'), null, updateBtn);
         system.add(this._updateRow);
         const uninstallBtn = new Gtk.Button({name: 'button-uninstall', label: _('Uninstall'), valign: Gtk.Align.CENTER});
         uninstallBtn.add_css_class('destructive-action');
         uninstallBtn.connect('clicked', () => this._askUninstall());
-        system.add(this._row(_('Uninstall Glass'), null, uninstallBtn));
+        system.add(this._row(_('Uninstall GnoGlass'), null, uninstallBtn));
         page.add(system);
     }
 
@@ -186,15 +186,15 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         const install = new Gtk.Button({name: 'button-install', label: _('Install')});
         install.add_css_class('suggested-action');
         install.connect('clicked', () => this._install(true));
-        this._statusPage('page-install', _('Glass is not installed'), 'applications-system-symbolic', install);
+        this._statusPage('page-install', _('GnoGlass is not installed'), 'applications-system-symbolic', install);
 
         const retry = new Gtk.Button({name: 'button-retry', label: _('Try Again')});
         retry.connect('clicked', () => this.refresh().catch(logError));
-        this._errorPage = this._statusPage('page-error', _('Could not read the Glass status'), 'dialog-error-symbolic', retry);
+        this._errorPage = this._statusPage('page-error', _('Could not read the GnoGlass status'), 'dialog-error-symbolic', retry);
 
         const close = new Gtk.Button({name: 'button-close', label: _('Close')});
         close.connect('clicked', () => this.application.quit());
-        this._removedPage = this._statusPage('page-removed', _('Glass was removed. Your previous theme is back.'), 'emblem-ok-symbolic', close);
+        this._removedPage = this._statusPage('page-removed', _('GnoGlass was removed. Your previous theme is back.'), 'emblem-ok-symbolic', close);
     }
 
     _bindSettings() {
@@ -303,12 +303,12 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
             return [_('Could not talk to GNOME Shell. Variants still apply; the extension status is unknown.')];
         case 'activate':
             return n.session === 'x11'
-                ? [_('One more step: press Alt+F2, type r and press Enter to turn on the Glass extension.')]
-                : [_('One more step: log out and back in to turn on the Glass extension.'), logout];
+                ? [_('One more step: press Alt+F2, type r and press Enter to turn on the GnoGlass extension.')]
+                : [_('One more step: log out and back in to turn on the GnoGlass extension.'), logout];
         case 'ext-error':
-            return [_('The Glass extension failed: %s').replace('%s', () => n.message)];
+            return [_('The GnoGlass extension failed: %s').replace('%s', () => n.message)];
         case 'ext-disabled':
-            return [_('The Glass extension is turned off.'), [_('Turn On'), async () => {
+            return [_('The GnoGlass extension is turned off.'), [_('Turn On'), async () => {
                 if (!await shell.enableExtension(UUID))
                     this._toasts.add_toast(new Adw.Toast({title: _('Could not turn on the extension')}));
                 this.refresh().catch(logError);
@@ -318,7 +318,7 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
                 ? [_('A new version of the extension is installed. Restart GNOME Shell to load it.'), [_('Restart'), () => this._restartShell()]]
                 : [_('A new version of the extension is installed. Log out and back in to load it.'), logout];
         case 'update':
-            return [_('Glass %s is ready to install.').replace('%s', () => n.version), [_('Update'), () => this._install(false)]];
+            return [_('GnoGlass %s is ready to install.').replace('%s', () => n.version), [_('Update'), () => this._install(false)]];
         default:
             return [_('The User Themes extension also changes the Shell theme; turn one of them off.')];
         }
@@ -393,8 +393,8 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
 
     _askUninstall() {
         const d = new Gtk.MessageDialog({name: 'dialog-uninstall', transient_for: this, modal: true, message_type: Gtk.MessageType.WARNING,
-            text: _('Uninstall Glass?'),
-            secondary_text: _('Your previous GTK theme, color scheme, window buttons and Flatpak settings come back. The Glass themes, the extension, the command and this app are removed.')});
+            text: _('Uninstall GnoGlass?'),
+            secondary_text: _('Your previous GTK theme, color scheme, window buttons and Flatpak settings come back. The GnoGlass themes, the extension, the command and this app are removed.')});
         d.add_button(_('Cancel'), Gtk.ResponseType.CANCEL);
         d.add_button(_('Uninstall'), Gtk.ResponseType.ACCEPT);
         d.get_widget_for_response(Gtk.ResponseType.ACCEPT).add_css_class('destructive-action');
@@ -416,13 +416,13 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
             this._busy(false);
         }
         if (r.code !== 0) {
-            this._toastText(_('Could not update Glass'), r.stderr);
+            this._toastText(_('Could not update GnoGlass'), r.stderr);
             return;
         }
         this._appVersion = (readText(this.paths.version) ?? '').trim(); // o VERSION do payload mudou em disco
         const v = GLib.markup_escape_text(this._appVersion, -1);
-        this._toasts.add_toast(new Adw.Toast({title: this._appVersion === before ? _('Glass %s is the latest version.').replace('%s', () => v)
-            : _('Glass updated to %s. Reopen this window to see what is new.').replace('%s', () => v)}));
+        this._toasts.add_toast(new Adw.Toast({title: this._appVersion === before ? _('GnoGlass %s is the latest version.').replace('%s', () => v)
+            : _('GnoGlass updated to %s. Reopen this window to see what is new.').replace('%s', () => v)}));
         await this.refresh();
     }
 
@@ -440,7 +440,7 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
         }
         if (rm.code !== 0) {
             this._removed = false;
-            this._toastText(_('Could not remove Glass'), rm.stderr);
+            this._toastText(_('Could not remove GnoGlass'), rm.stderr);
             await this.refresh();
             return;
         }
@@ -450,8 +450,8 @@ export const GlassWindow = GObject.registerClass(class GlassWindow extends Adw.A
 
     _showAbout() {
         const d = new Gtk.AboutDialog({transient_for: this, modal: true, program_name: 'GnoGlass', version: this._appVersion,
-            license_type: Gtk.License.MIT_X11, website: REPO, logo_icon_name: 'io.github.luancomputacao.Glass',
-            comments: _('Install and configure the Glass theme')});
+            license_type: Gtk.License.MIT_X11, website: REPO, logo_icon_name: 'io.github.luancomputacao.GnoGlass',
+            comments: _('Install and configure the GnoGlass theme')});
         d.add_credit_section(_('Based on'), ['WhiteSur', 'Catppuccin']);
         d.show();
     }

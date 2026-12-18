@@ -1,7 +1,7 @@
 import Gtk from 'gi://Gtk?version=4.0';
 import Gettext from 'gettext';
 
-const _ = Gettext.domain('glass-theme').gettext;
+const _ = Gettext.domain('gnoglass').gettext;
 
 export const TRAFFIC = {close: '#ff5f57', min: '#febc2e', max: '#28c840'};
 

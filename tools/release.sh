@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Monta build/release/{install.sh,glass.tar.gz,glass.tar.gz.sha256}. Uso: release.sh [--no-build]
+# Monta build/release/{install.sh,gnoglass.tar.gz,gnoglass.tar.gz.sha256}. Uso: release.sh [--no-build]
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
@@ -16,15 +16,15 @@ for d in $dirs; do
 done
 
 R=build/release
-rm -rf "$R" && mkdir -p "$R/stage/glass/dist"
-S=$R/stage/glass
+rm -rf "$R" && mkdir -p "$R/stage/gnoglass/dist"
+S=$R/stage/gnoglass
 cp -r VERSION install.sh COPYING bin app extension palettes.json "$S/"
 for d in $dirs; do cp -r "dist/$d" "$S/dist/"; done
 find "$S" \( -name __pycache__ -o -name '*.pyc' \) -prune -exec rm -rf {} +
 bash tools/i18n.sh compile "$S/locale"
 cp -r "$S/locale" "$S/extension/"
-tar -C "$R/stage" -czf "$R/glass.tar.gz" glass
-(cd "$R" && sha256sum glass.tar.gz > glass.tar.gz.sha256)
+tar -C "$R/stage" -czf "$R/gnoglass.tar.gz" gnoglass
+(cd "$R" && sha256sum gnoglass.tar.gz > gnoglass.tar.gz.sha256)
 cp install.sh "$R/"
 rm -rf "$R/stage"
 ls -1 "$ROOT/$R"/*

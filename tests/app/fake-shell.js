@@ -20,7 +20,7 @@ const XML = `<node>
     <method name="GetExtensionInfo"><arg type="s" direction="in"/><arg type="a{sv}" direction="out"/></method>
     <method name="EnableExtension"><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
   </interface>
-  <interface name="io.github.luancomputacao.Glass"><method name="Restart"/></interface>
+  <interface name="io.github.luancomputacao.GnoGlass"><method name="Restart"/></interface>
   <interface name="org.gnome.SessionManager"><method name="Logout"><arg type="u" direction="in"/></method></interface>
 </node>`;
 const nodeInfo = Gio.DBusNodeInfo.new_for_xml(XML);
@@ -39,7 +39,7 @@ const handler = (_c, _s, _p, _i, method, params, inv) => {
 const conn = Gio.DBus.session;
 const reg = (path, name) => conn.register_object(path, iface(name), handler, null, null);
 reg('/org/gnome/Shell', 'org.gnome.Shell.Extensions');
-reg('/io/github/luancomputacao/Glass', 'io.github.luancomputacao.Glass');
+reg('/io/github/luancomputacao/GnoGlass', 'io.github.luancomputacao.GnoGlass');
 reg('/org/gnome/SessionManager', 'org.gnome.SessionManager');
 let owned = 0;
 const onOwned = () => { if (++owned === 2) Gio.File.new_for_path(`${dir}/ready`).create(Gio.FileCreateFlags.NONE, null).close(null); };

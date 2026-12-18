@@ -1,11 +1,11 @@
 #!/bin/bash
 # Captura cada variante em GTK3 e GTK4 (Xvfb). Usa gtk{3,4}-widget-factory quando instalados;
 # senão, a galeria tests/gtk-gallery.js (gjs).
-# uso: tests/gtk-shots.sh [saída=/tmp/glass-shots]
+# uso: tests/gtk-shots.sh [saída=/tmp/gnoglass-shots]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export GIO_USE_VFS=local GVFS_DISABLE_FUSE=1  # nenhum gvfsd ativado (sobrevivia ao fim do teste)
-OUT=${1:-/tmp/glass-shots}; mkdir -p "$OUT"
+OUT=${1:-/tmp/gnoglass-shots}; mkdir -p "$OUT"
 for b in xvfb-run import xdotool; do command -v $b >/dev/null || { echo "falta: $b (xvfb, imagemagick, xdotool)"; exit 2; }; done
 if command -v gtk3-widget-factory >/dev/null && command -v gtk4-widget-factory >/dev/null; then
   cmd3=gtk3-widget-factory; cmd4=gtk4-widget-factory; kind=widget-factory
@@ -16,7 +16,7 @@ fi
 [ -d dist ] || { echo "rode ./build.sh antes"; exit 2; }
 # Tema isolado: XDG_DATA_HOME temporário; nada do usuário é tocado.
 TMPDATA=$(mktemp -d); trap 'rm -rf "$TMPDATA"' EXIT
-# HOME e XDG_CONFIG_HOME isolados: o ~/.config/gtk-4.0/gtk.css do host (Glass aplicado) vence o GTK_THEME.
+# HOME e XDG_CONFIG_HOME isolados: o ~/.config/gtk-4.0/gtk.css do host (GnoGlass aplicado) vence o GTK_THEME.
 mkdir -p "$TMPDATA/home" "$TMPDATA/config"
 mkdir -p "$TMPDATA/themes"; ln -s "$PWD"/dist/* "$TMPDATA/themes/"
 for id in $(python3 tools/palette.py ids); do

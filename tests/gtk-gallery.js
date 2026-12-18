@@ -15,10 +15,10 @@ const vbox = () => {
 };
 const hbox = () => new Gtk.Box({ orientation: Gtk.Orientation.HORIZONTAL, spacing: 8 });
 
-const win = new Gtk.Window({ title: 'Glass', default_width: 900, default_height: 620 });
+const win = new Gtk.Window({ title: 'GnoGlass', default_width: 900, default_height: 620 });
 const header = new Gtk.HeaderBar();
-if (G4) header.set_title_widget(new Gtk.Label({ label: 'Glass' }));
-else { header.set_title('Glass'); header.set_show_close_button(true); }
+if (G4) header.set_title_widget(new Gtk.Label({ label: 'GnoGlass' }));
+else { header.set_title('GnoGlass'); header.set_show_close_button(true); }
 header.set_decoration_layout('close,minimize,maximize:');
 if (ARGV[1] === 'square') win.set_decorated(false);
 else win.set_titlebar(header);

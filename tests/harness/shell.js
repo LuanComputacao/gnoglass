@@ -4,7 +4,7 @@
 // pelo mesmo caminho do changed::variant, sem o subprocesso do CLI.
 // Anexado ao fim do extension.js da cópia de teste: enxerga _extension, GLib, St, Main, VARIANTS.
 function _testHarness() {
-    if (!GLib.getenv('GLASS_THEME_ISOLATED')) {
+    if (!GLib.getenv('GNOGLASS_ISOLATED')) {
         log('GGC-CHECK FALHOU: fora do ambiente isolado de tests/nested.sh');
         return;
     }
@@ -164,7 +164,7 @@ function _testHarness() {
         });
         at(200, () => { sys().menu.close(); Main.panel.statusArea.dateMenu.menu.open(); });
         shot(`${id}-3-calendar`);
-        at(200, () => { Main.panel.statusArea.dateMenu.menu.close(); Main.notify('Glass', 'Teste'); });
+        at(200, () => { Main.panel.statusArea.dateMenu.menu.close(); Main.notify('GnoGlass', 'Teste'); });
         shot(`${id}-4-notification`);
         at(2500, () => Main.overview.show());
         shot(`${id}-5-overview`);
@@ -177,7 +177,7 @@ function _testHarness() {
     // --- ciclo do bloqueio de tela e ciclo de vida da extensão (a extensão sempre sai desabilitada) ---
     const container = () => Main.panel.statusArea.dateMenu.container;
     const sheetPath = () => Main.getThemeStylesheet()?.get_path() ?? null;
-    const stateDir = GLib.build_filenamev([GLib.getenv('XDG_STATE_HOME'), 'glass-theme']);
+    const stateDir = GLib.build_filenamev([GLib.getenv('XDG_STATE_HOME'), 'gnoglass']);
     const manifestPath = GLib.build_filenamev([stateDir, 'manifest.json']);
     const writeManifest = applied => GLib.file_set_contents(manifestPath, `{"version": 1, "applied": "${applied}"}`);
     let prevSheet = null, orig = null, popActive = false;
@@ -234,7 +234,7 @@ function _testHarness() {
     // M6: sem o CLI (spawn falha), trocar a variante ainda troca o CSS do Shell.
     at(300, () => {
         NO_APPLY = false;
-        CLI = '/nonexistent/glass-theme';
+        CLI = '/nonexistent/gnoglass';
         e._settings.set_string('variant', 'frappe');
         check(sheetPath() === e._cssPath('frappe'), 'M6: sem o CLI o CSS do Shell não trocou');
     });
@@ -330,7 +330,7 @@ function _testHarness() {
     // em estilo linha (a folha do tema perde para a da extensão em toda propriedade em comum).
     const cw = () => Main.extensionManager.lookup('cosmic-workspaces@system76.com')?.state === ExtensionUtils.ExtensionState.ENABLED;
     const colorsOf = id => JSON.parse(new TextDecoder().decode(GLib.file_get_contents(
-        GLib.build_filenamev([GLib.getenv('GLASS_THEME_THEMES_DIR'), VARIANTS.find(v => v.id === id).dir, 'colors.json']))[1]));
+        GLib.build_filenamev([GLib.getenv('GNOGLASS_THEMES_DIR'), VARIANTS.find(v => v.id === id).dir, 'colors.json']))[1]));
     const checkThumbs = what => {
         const box = Main.overview._overview?._controls?._thumbnailsBox;
         if (!cw() || !box?._indicator) {

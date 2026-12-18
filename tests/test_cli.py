@@ -2,16 +2,16 @@ import fcntl, hashlib, json, os, shutil, subprocess, tempfile, time, unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-CLI = REPO / 'bin' / 'glass-theme'
-ROOT = os.environ.get('GLASS_TEST_ROOT', '')
+CLI = REPO / 'bin' / 'gnoglass'
+ROOT = os.environ.get('GNOGLASS_TEST_ROOT', '')
 KEYS = ['/org/gnome/desktop/interface/gtk-theme', '/org/gnome/desktop/interface/color-scheme',
         '/org/gnome/desktop/wm/preferences/button-layout',
         '/org/gnome/shell/extensions/dash-to-dock/custom-background-color',
         '/org/gnome/shell/extensions/pop-shell/hint-color-rgba',
         '/org/gnome/shell/extensions/pop-cosmic/clock-alignment']
-UUID = 'glass-theme@luancomputacao'
+UUID = 'gnoglass@luancomputacao'
 EXT_KEYS = ['/org/gnome/shell/enabled-extensions', '/org/gnome/shell/disabled-extensions']
-EXT_SETTINGS = '/org/gnome/shell/extensions/glass-theme/'
+EXT_SETTINGS = '/org/gnome/shell/extensions/gnoglass/'
 
 
 def setUpModule():
@@ -24,7 +24,7 @@ ENV = {}  # HOME e XDG_* do teste corrente (preenchido no setUp)
 
 
 def run(*args, check=True, **extra_env):
-    env = dict(os.environ, **ENV, GLASS_THEME_SYSTEM_EXT_DIR=str(SYS_EXT), GLASS_THEME_DIST=str(FAKE_DIST), GLASS_THEME_PALETTES=str(REPO / 'palettes.json'), **extra_env)
+    env = dict(os.environ, **ENV, GNOGLASS_SYSTEM_EXT_DIR=str(SYS_EXT), GNOGLASS_DIST=str(FAKE_DIST), GNOGLASS_PALETTES=str(REPO / 'palettes.json'), **extra_env)
     return subprocess.run([str(CLI), *args], capture_output=True, text=True, env=env, check=check, timeout=60)
 
 
@@ -75,7 +75,7 @@ class CliTest(unittest.TestCase):
         shutil.rmtree(FAKE_DIST, ignore_errors=True)
         shutil.rmtree(SYS_EXT, ignore_errors=True)
         SYS_EXT.mkdir()
-        for d in ('Glass-Latte', 'Glass-macOS-Dark', 'Glass-macOS-Light'):
+        for d in ('GnoGlass-Latte', 'GnoGlass-macOS-Dark', 'GnoGlass-macOS-Light'):
             for gtk in ('gtk-3.0', 'gtk-4.0'):
                 (FAKE_DIST / d / gtk).mkdir(parents=True)
                 (FAKE_DIST / d / gtk / 'gtk.css').write_text(f'/* {d} {gtk} */\n')
@@ -109,12 +109,12 @@ class CliTest(unittest.TestCase):
     def test_apply_sets_every_target(self):
         run('install')
         run('apply', 'latte')
-        self.assertEqual(dconf('read', KEYS[0]), "'Glass-Latte'")
+        self.assertEqual(dconf('read', KEYS[0]), "'GnoGlass-Latte'")
         self.assertEqual(dconf('read', KEYS[1]), "'default'")
         self.assertEqual(dconf('read', KEYS[2]), "'close,minimize,maximize:appmenu'")
         self.assertEqual(dconf('read', KEYS[3]), 'false')
         css = (self.gtk4 / 'gtk.css').read_text()
-        self.assertIn('/.themes/Glass-Latte/gtk-4.0/gtk.css', css)
+        self.assertIn('/.themes/GnoGlass-Latte/gtk-4.0/gtk.css', css)
         self.assertIn('applied variant: latte', run('status').stdout)
 
     def test_pop_shell_hint_color_roundtrip(self):
@@ -160,7 +160,7 @@ class CliTest(unittest.TestCase):
         # manifesto sem as chaves novas (instalação anterior): o apply guarda o valor atual
         import json
         run('install')
-        mf = Path(ENV['XDG_STATE_HOME']) / 'glass-theme' / 'manifest.json'
+        mf = Path(ENV['XDG_STATE_HOME']) / 'gnoglass' / 'manifest.json'
         m = json.loads(mf.read_text()); del m['dconf'][KEYS[4]]; mf.write_text(json.dumps(m))
         dconf('write', KEYS[4], "'rgb(1,2,3)'")
         run('apply', 'latte'); run('uninstall')
@@ -173,12 +173,12 @@ class CliTest(unittest.TestCase):
         self.assertEqual(snapshot(), before)
 
     def test_install_skips_leftover_dirs_in_dist(self):
-        # um build antigo deixa pastas fora do palettes.json (ex.: Glass-Mocha de antes do R35)
-        (FAKE_DIST / 'Glass-Mocha' / 'gtk-3.0').mkdir(parents=True)
+        # um build antigo deixa pastas fora do palettes.json (ex.: GnoGlass-Mocha de antes do R35)
+        (FAKE_DIST / 'GnoGlass-Mocha' / 'gtk-3.0').mkdir(parents=True)
         run('install')
         themes = Path(ENV['HOME']) / '.themes'
-        self.assertFalse((themes / 'Glass-Mocha').exists())
-        self.assertTrue((themes / 'Glass-Latte').exists())
+        self.assertFalse((themes / 'GnoGlass-Mocha').exists())
+        self.assertTrue((themes / 'GnoGlass-Latte').exists())
 
     def test_uninstall_is_repeatable(self):
         run('install'); run('uninstall')
@@ -200,7 +200,7 @@ class CliTest(unittest.TestCase):
         global_file = self.flatpak_global
         existed = global_file.exists()
         run('install'); run('apply', 'latte')
-        self.assertIn('GTK_THEME=Glass-Latte', global_file.read_text())
+        self.assertIn('GTK_THEME=GnoGlass-Latte', global_file.read_text())
         run('uninstall')
         self.assertEqual(global_file.exists(), existed)
 
@@ -212,7 +212,7 @@ class CliTest(unittest.TestCase):
         self.flatpak_global.write_bytes(raw)
         before = snapshot()
         run('install'); run('apply', 'latte')
-        self.assertIn('GTK_THEME=Glass-Latte', self.flatpak_global.read_text())
+        self.assertIn('GTK_THEME=GnoGlass-Latte', self.flatpak_global.read_text())
         run('uninstall')
         self.assertEqual(self.flatpak_global.read_bytes(), raw)
         self.assertEqual(snapshot(), before)
@@ -233,8 +233,8 @@ class CliTest(unittest.TestCase):
         run('apply', 'latte')
         r = run('uninstall')
         self.assertEqual(css.read_text(), 'GRADIENCE')
-        self.assertEqual((self.gtk4 / 'gtk.css.glass-backup').read_text(), 'ORIGINAL')
-        self.assertIn('gtk.css.glass-backup', r.stderr)
+        self.assertEqual((self.gtk4 / 'gtk.css.gnoglass-backup').read_text(), 'ORIGINAL')
+        self.assertIn('gtk.css.gnoglass-backup', r.stderr)
 
     def test_uninstall_survives_deleted_gtk4_dir(self):
         before = snapshot()
@@ -242,7 +242,7 @@ class CliTest(unittest.TestCase):
         shutil.rmtree(self.gtk4)
         run('uninstall')
         self.assertEqual((self.gtk4 / 'gtk.css').read_text(), '/* css do usuário */\n')
-        self.assertFalse(Path(ENV['XDG_STATE_HOME'], 'glass-theme').exists())
+        self.assertFalse(Path(ENV['XDG_STATE_HOME'], 'gnoglass').exists())
 
     # --- lote final: frente X ---
 
@@ -275,7 +275,7 @@ class CliTest(unittest.TestCase):
 
     def test_uninstall_reports_missing_backup_instead_of_restored(self):  # B-I1: "restaurado" só quando restaurou
         run('install'); run('apply', 'latte')
-        shutil.rmtree(Path(ENV['XDG_STATE_HOME']) / 'glass-theme' / 'backup' / 'gtk-4.0')
+        shutil.rmtree(Path(ENV['XDG_STATE_HOME']) / 'gnoglass' / 'backup' / 'gtk-4.0')
         r = run('uninstall', check=False)
         self.assertEqual(r.returncode, 5)
         self.assertNotIn('previous state restored', r.stdout)
@@ -291,7 +291,7 @@ class CliTest(unittest.TestCase):
         left = g.read_text()
         self.assertIn('MANGOHUD=1', left)
         self.assertIn('~/Games', left)
-        self.assertNotIn('Glass-', left)
+        self.assertNotIn('GnoGlass-', left)
         self.assertNotIn('~/.themes:ro', left)
         self.assertNotIn('xdg-config/gtk-4.0:ro', left)
 
@@ -338,10 +338,10 @@ class CliTest(unittest.TestCase):
     def test_install_over_install_with_symlinked_dist_upgrades(self):  # adiado -> Important
         before = snapshot()
         run('install'); run('apply', 'latte')
-        (FAKE_DIST / 'Glass-Latte' / 'gtk-4.0' / 'gtk.css').write_text('/* v2 */\n')
-        (FAKE_DIST / 'Glass-Latte' / 'assets' / 'novo.svg').write_text('<svg v2/>')
+        (FAKE_DIST / 'GnoGlass-Latte' / 'gtk-4.0' / 'gtk.css').write_text('/* v2 */\n')
+        (FAKE_DIST / 'GnoGlass-Latte' / 'assets' / 'novo.svg').write_text('<svg v2/>')
         run('install')
-        theme = Path(ENV['HOME']) / '.themes' / 'Glass-Latte'
+        theme = Path(ENV['HOME']) / '.themes' / 'GnoGlass-Latte'
         self.assertEqual((theme / 'gtk-4.0' / 'gtk.css').read_text(), '/* v2 */\n')
         self.assertTrue((theme / 'assets' / 'novo.svg').exists())
         self.assertTrue((theme / 'assets' / 'b.svg').is_symlink())
@@ -353,7 +353,7 @@ class CliTest(unittest.TestCase):
         self.assertEqual(snapshot(), before)
 
     def test_preexisting_glass_theme_is_backed_up_and_restored(self):  # adiado -> Important
-        mine = self.home / '.themes' / 'Glass-Latte'
+        mine = self.home / '.themes' / 'GnoGlass-Latte'
         mine.mkdir(parents=True)
         (mine / 'meu.css').write_text('MEU')
         before = snapshot()
@@ -372,7 +372,7 @@ class CliTest(unittest.TestCase):
     def test_corrupt_manifest_gives_message_and_force_exit(self):  # B-M1
         before = snapshot()
         run('install'); run('apply', 'latte')
-        Path(ENV['XDG_STATE_HOME'], 'glass-theme', 'manifest.json').write_text('{')
+        Path(ENV['XDG_STATE_HOME'], 'gnoglass', 'manifest.json').write_text('{')
         st = run('status', check=False)
         self.assertEqual(st.returncode, 0)
         self.assertIn('--force', st.stderr)
@@ -387,14 +387,14 @@ class CliTest(unittest.TestCase):
         # pode sobrar pasta vazia (não sabemos quais criamos), mas nenhum arquivo nosso
         left = [k for k, v in snapshot()['files'].items() if v != 'dir' and k not in before['files']]
         self.assertEqual(left, [])
-        self.assertFalse(list((Path(ENV['HOME']) / '.themes').glob('Glass-*')))
+        self.assertFalse(list((Path(ENV['HOME']) / '.themes').glob('GnoGlass-*')))
 
     def test_apply_waits_for_state_lock(self):  # B-M2, A-M1
         run('install')
-        fd = os.open(Path(ENV['XDG_STATE_HOME']) / 'glass-theme', os.O_RDONLY)
+        fd = os.open(Path(ENV['XDG_STATE_HOME']) / 'gnoglass', os.O_RDONLY)
         fcntl.flock(fd, fcntl.LOCK_EX)
         try:
-            env = dict(os.environ, **ENV, GLASS_THEME_PALETTES=str(REPO / 'palettes.json'))
+            env = dict(os.environ, **ENV, GNOGLASS_PALETTES=str(REPO / 'palettes.json'))
             proc = subprocess.Popen([str(CLI), 'apply', 'latte'], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             time.sleep(1.0)
             self.assertIsNone(proc.poll(), 'o apply devia esperar a trava')
@@ -406,12 +406,12 @@ class CliTest(unittest.TestCase):
 
     def test_unexpected_exception_is_one_line_unless_debug(self):
         run('install')
-        Path(ENV['XDG_STATE_HOME'], 'glass-theme', 'manifest.json').write_text('{}')  # JSON válido, sem as chaves
+        Path(ENV['XDG_STATE_HOME'], 'gnoglass', 'manifest.json').write_text('{}')  # JSON válido, sem as chaves
         r = run('apply', 'latte', check=False)
         self.assertEqual(r.returncode, 1)
         self.assertNotIn('Traceback', r.stderr)
         self.assertEqual(len(r.stderr.strip().splitlines()), 1)
-        r = run('apply', 'latte', check=False, GLASS_THEME_DEBUG='1')
+        r = run('apply', 'latte', check=False, GNOGLASS_DEBUG='1')
         self.assertIn('Traceback', r.stderr)
 
     # --- lote final, rodada 2: frente C ---
@@ -425,7 +425,7 @@ class CliTest(unittest.TestCase):
         run('uninstall')
         left = g.read_text()
         self.assertIn('MANGOHUD=1', left)
-        self.assertNotIn('Glass-', left)
+        self.assertNotIn('GnoGlass-', left)
         self.assertNotIn('~/.themes:ro', left)
 
     @unittest.skipUnless(shutil.which('flatpak'), 'flatpak ausente')
@@ -441,7 +441,7 @@ class CliTest(unittest.TestCase):
         self.flatpak_global.parent.mkdir(parents=True)
         self.flatpak_global.write_text('[Environment]\nFOO=bar\n')
         run('install'); run('apply', 'latte')
-        mf = Path(ENV['XDG_STATE_HOME']) / 'glass-theme' / 'manifest.json'
+        mf = Path(ENV['XDG_STATE_HOME']) / 'gnoglass' / 'manifest.json'
         m = json.loads(mf.read_text())
         for k in ('sha256', 'added_fs', 'prev_theme', 'edited'):
             m['flatpak_global'].pop(k, None)  # manifesto de um CLI antigo
@@ -466,11 +466,11 @@ class CliTest(unittest.TestCase):
 
     def test_busy_lock_times_out_with_exit_6(self):  # A-N3
         run('install')
-        fd = os.open(Path(ENV['XDG_STATE_HOME']) / 'glass-theme', os.O_RDONLY)
+        fd = os.open(Path(ENV['XDG_STATE_HOME']) / 'gnoglass', os.O_RDONLY)
         fcntl.flock(fd, fcntl.LOCK_EX)
         try:
             t = time.monotonic()
-            r = run('apply', 'latte', check=False, GLASS_THEME_LOCK_TIMEOUT='1')
+            r = run('apply', 'latte', check=False, GNOGLASS_LOCK_TIMEOUT='1')
             self.assertEqual(r.returncode, 6, r.stderr)
             self.assertIn('busy', r.stderr)
             self.assertLess(time.monotonic() - t, 15)
@@ -485,7 +485,7 @@ class CliTest(unittest.TestCase):
         (stub / 'dconf').write_text('#!/bin/sh\nsleep 30\n')
         (stub / 'dconf').chmod(0o755)
         t = time.monotonic()
-        r = run('status', check=False, PATH=f'{stub}:{os.environ["PATH"]}', GLASS_THEME_CMD_TIMEOUT='1')
+        r = run('status', check=False, PATH=f'{stub}:{os.environ["PATH"]}', GNOGLASS_CMD_TIMEOUT='1')
         self.assertEqual(r.returncode, 1)
         self.assertIn('timed out', r.stderr)
         self.assertLess(time.monotonic() - t, 15)
@@ -494,12 +494,12 @@ class CliTest(unittest.TestCase):
         before = snapshot()
         run('install')
         themes = Path(ENV['HOME']) / '.themes'
-        (themes / '.Glass-Latte.glass-old').mkdir()
-        (themes / '.Glass-Latte.glass-old' / 'x').write_text('x')
-        run('install')  # a troca de sempre limpa o .glass-old
-        self.assertFalse((themes / '.Glass-Latte.glass-old').exists())
-        (themes / '.Glass-Latte.glass-old').mkdir()
-        (themes / '.Glass-macOS-Dark.glass-new').mkdir()
+        (themes / '.GnoGlass-Latte.gnoglass-old').mkdir()
+        (themes / '.GnoGlass-Latte.gnoglass-old' / 'x').write_text('x')
+        run('install')  # a troca de sempre limpa o .gnoglass-old
+        self.assertFalse((themes / '.GnoGlass-Latte.gnoglass-old').exists())
+        (themes / '.GnoGlass-Latte.gnoglass-old').mkdir()
+        (themes / '.GnoGlass-macOS-Dark.gnoglass-new').mkdir()
         run('uninstall')
         self.assertEqual(snapshot(), before)
 
@@ -522,11 +522,11 @@ class CliTest(unittest.TestCase):
         run('apply', 'macos-dark')
         s = self.status_json()
         self.assertEqual(s, {'installed': True, 'version': (REPO / 'VERSION').read_text().strip(), 'applied': 'macos-dark',
-                             'gtk_theme': 'Glass-macOS-Dark', 'ext_installed': True, 'ext_enabled': True})
+                             'gtk_theme': 'GnoGlass-macOS-Dark', 'ext_installed': True, 'ext_enabled': True})
 
     def test_status_json_corrupt_manifest(self):
         run('install')
-        (Path(ENV['XDG_STATE_HOME']) / 'glass-theme' / 'manifest.json').write_text('{nope')
+        (Path(ENV['XDG_STATE_HOME']) / 'gnoglass' / 'manifest.json').write_text('{nope')
         r = run('status', '--json')
         self.assertEqual(r.returncode, 0)
         self.assertFalse(json.loads(r.stdout)['installed'])
@@ -534,7 +534,7 @@ class CliTest(unittest.TestCase):
 
     def test_install_records_version_also_on_reinstall(self):
         run('install')
-        manifest = Path(ENV['XDG_STATE_HOME']) / 'glass-theme' / 'manifest.json'
+        manifest = Path(ENV['XDG_STATE_HOME']) / 'gnoglass' / 'manifest.json'
         m = json.loads(manifest.read_text())
         m['installed_version'] = '0.0.1'
         manifest.write_text(json.dumps(m))
@@ -584,12 +584,12 @@ class CliTest(unittest.TestCase):
     def test_force_uninstall_removes_locale(self):
         src = Path(ROOT) / 'locale-src'
         (src / 'xx' / 'LC_MESSAGES').mkdir(parents=True, exist_ok=True)
-        (src / 'xx' / 'LC_MESSAGES' / 'glass-theme.mo').write_bytes(b'fake')
-        run('install', GLASS_THEME_LOCALE=str(src))
-        loc = Path(ENV['XDG_DATA_HOME']) / 'glass-theme' / 'locale'
+        (src / 'xx' / 'LC_MESSAGES' / 'gnoglass.mo').write_bytes(b'fake')
+        run('install', GNOGLASS_LOCALE=str(src))
+        loc = Path(ENV['XDG_DATA_HOME']) / 'gnoglass-cli' / 'locale'
         self.assertTrue(loc.is_dir())
-        Path(ENV['XDG_STATE_HOME'], 'glass-theme', 'manifest.json').write_text('{')
-        run('uninstall', '--force', GLASS_THEME_LOCALE=str(src))
+        Path(ENV['XDG_STATE_HOME'], 'gnoglass', 'manifest.json').write_text('{')
+        run('uninstall', '--force', GNOGLASS_LOCALE=str(src))
         self.assertFalse(loc.exists())
 
     def test_apply_auto_not_installed(self):
@@ -598,18 +598,18 @@ class CliTest(unittest.TestCase):
     def test_install_copies_locale(self):
         src = Path(ROOT) / 'locale-src'
         (src / 'xx' / 'LC_MESSAGES').mkdir(parents=True, exist_ok=True)
-        (src / 'xx' / 'LC_MESSAGES' / 'glass-theme.mo').write_bytes(b'fake')
-        run('install', GLASS_THEME_LOCALE=str(src))
-        self.assertTrue((Path(ENV['XDG_DATA_HOME']) / 'glass-theme' / 'locale' / 'xx' / 'LC_MESSAGES' / 'glass-theme.mo').is_file())
-        run('uninstall', GLASS_THEME_LOCALE=str(src))
-        self.assertFalse((Path(ENV['XDG_DATA_HOME']) / 'glass-theme' / 'locale').exists())
+        (src / 'xx' / 'LC_MESSAGES' / 'gnoglass.mo').write_bytes(b'fake')
+        run('install', GNOGLASS_LOCALE=str(src))
+        self.assertTrue((Path(ENV['XDG_DATA_HOME']) / 'gnoglass-cli' / 'locale' / 'xx' / 'LC_MESSAGES' / 'gnoglass.mo').is_file())
+        run('uninstall', GNOGLASS_LOCALE=str(src))
+        self.assertFalse((Path(ENV['XDG_DATA_HOME']) / 'gnoglass-cli' / 'locale').exists())
 
     def test_messages_are_english_source(self):
         r = run('apply', 'nope', check=False)
         self.assertEqual(r.returncode, 3)
         self.assertIn('unknown variant', r.stderr)
 
-    @unittest.skipUnless(os.environ.get('GLASS_THEME_LOCALE'), 'msgfmt ausente: locale pt_BR não compilado')
+    @unittest.skipUnless(os.environ.get('GNOGLASS_LOCALE'), 'msgfmt ausente: locale pt_BR não compilado')
     def test_messages_pt_br(self):
         r = run('apply', 'nope', check=False, LANGUAGE='pt_BR')
         self.assertEqual(r.returncode, 3)

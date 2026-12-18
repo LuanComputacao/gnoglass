@@ -1,24 +1,24 @@
 #!/bin/bash
-# Roda DENTRO da VM, como glass, na pasta glass-theme/ copiada: instala e aplica o tema com o CLI, anexa o harness
+# Roda DENTRO da VM, como glass, na pasta gnoglass/ copiada: instala e aplica o tema com o CLI, anexa o harness
 # na extensão instalada (como tests/nested.sh) e a habilita. O harness é ajustado só nesta cópia, para a sessão real:
 # sem o ambiente isolado do nested.sh, sem os schemas do dock do Pop, com pausa extra após cada GGC-SHOT.
 # uso: session-prep.sh [shell|glass|corners]  (harness em tests/harness/<nome>.js; padrão shell)
 # env: GGC_THEMES=id1,id2 limita as variantes.
 set -eu
-cd ~/glass-theme
+cd ~/gnoglass
 export XDG_RUNTIME_DIR=/run/user/$(id -u)
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
-UUID=glass-theme@luancomputacao
+UUID=gnoglass@luancomputacao
 EXT=~/.local/share/gnome-shell/extensions/$UUID
 H=tests/harness/${1:-shell}.js
 [ -f "$H" ] || { echo "sem $H: nada a rodar"; exit 3; }
 # Estado limpo a cada harness (`install` sobre uma instalação anterior falha: symlinks dos assets já existem).
 # Só na VM descartável: o apagão abaixo nunca pode rodar no host.
 case $(hostname) in glass-*) ;; *) echo "ABORTADO: fora da VM"; exit 9 ;; esac
-rm -rf ~/.themes ~/.local/share/glass-theme ~/.local/state/glass-theme "$EXT" ~/.config/gtk-4.0/gtk.css
-bin/glass-theme install
-bin/glass-theme apply macos-dark
-bin/glass-theme status || true
+rm -rf ~/.themes ~/.local/share/gnoglass ~/.local/share/gnoglass-cli ~/.local/state/gnoglass "$EXT" ~/.config/gtk-4.0/gtk.css
+bin/gnoglass install
+bin/gnoglass apply macos-dark
+bin/gnoglass status || true
 
 # O harness dos cantos usa um xterm (janela X11 sem CSD): instala na VM descartável se faltar.
 if [ "${1:-}" = corners ] && ! command -v xterm >/dev/null; then
@@ -46,7 +46,7 @@ sed -i 's/^        _extension.enable();/        _extension.enable(); { const ggc
 grep -q '_testHarness()' "$EXT/extension.js" || { echo "não achei '_extension.enable();' em extension.js"; exit 1; }
 # A 1ª linha do harness registra o tipo de sessão que o Shell vê; run.sh a confere (u42 = X11, as outras = Wayland).
 sed -e 's|^function _testHarness() {|& log("GGC-INFO sessao: XDG_SESSION_TYPE=" + GLib.getenv("XDG_SESSION_TYPE") + " is_wayland_compositor=" + imports.gi.Meta.is_wayland_compositor());|' \
-    -e "s|GLib.getenv('GLASS_THEME_ISOLATED')|'vm'|" \
+    -e "s|GLib.getenv('GNOGLASS_ISOLATED')|'vm'|" \
     -e "s|GLib.getenv('GGC_WORK')|'$HOME/ggc-work'|" \
     -e "s|GLib.getenv('XDG_STATE_HOME')|(GLib.getenv('XDG_STATE_HOME') \|\| '$HOME/.local/state')|" \
     -e "s|^\( *const dock = \)new Gio.Settings({schema_id: 'org.gnome.shell.extensions.dash-to-dock'});|\1Gio.SettingsSchemaSource.get_default().lookup('org.gnome.shell.extensions.dash-to-dock', true) ? new Gio.Settings({schema_id: 'org.gnome.shell.extensions.dash-to-dock'}) : {set_boolean() {}, set_string() {}};|" \

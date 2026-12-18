@@ -1,14 +1,14 @@
 import Gio from 'gi://Gio';
 import Gettext from 'gettext';
 
-const _ = Gettext.domain('glass-theme').gettext;
+const _ = Gettext.domain('gnoglass').gettext;
 const N_ = s => s;
 const MESSAGES = {
     2: N_('A required tool is missing'),
     3: N_('This variant is not installed'),
-    4: N_('Glass is not installed'),
+    4: N_('GnoGlass is not installed'),
     5: N_('Removed, but some settings could not be restored'),
-    6: N_('Another glass-theme is running; try again in a moment'),
+    6: N_('Another gnoglass is running; try again in a moment'),
 };
 
 export function messageFor(code) {

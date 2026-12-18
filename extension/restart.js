@@ -1,12 +1,12 @@
 /* exported RestartService */
 const {Gio, GLib, Meta} = imports.gi;
 const Config = imports.misc.config;
-const _ = imports.gettext.domain('glass-theme').gettext;
+const _ = imports.gettext.domain('gnoglass').gettext;
 
-const OBJECT_PATH = '/io/github/luancomputacao/Glass';
-const IFACE_XML = '<node><interface name="io.github.luancomputacao.Glass"><method name="Restart"/></interface></node>';
+const OBJECT_PATH = '/io/github/luancomputacao/GnoGlass';
+const IFACE_XML = '<node><interface name="io.github.luancomputacao.GnoGlass"><method name="Restart"/></interface></node>';
 
-// Restart() para o app Glass: o Alt+F2 r sem teclado. Só no X11; no Wayland o Shell não reinicia.
+// Restart() para o app GnoGlass: o Alt+F2 r sem teclado. Só no X11; no Wayland o Shell não reinicia.
 var RestartService = class {
     export() {
         this._impl = Gio.DBusExportedObject.wrapJSObject(IFACE_XML, this);
@@ -34,7 +34,7 @@ var RestartService = class {
                 else
                     Meta.restart(msg);
             } catch (e) {
-                logError(e, 'glass-theme: Meta.restart');
+                logError(e, 'gnoglass: Meta.restart');
             }
             return GLib.SOURCE_REMOVE;
         });

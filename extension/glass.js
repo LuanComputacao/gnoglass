@@ -9,7 +9,7 @@ const {Clutter, GLib, GObject, Meta, Shell, St} = imports.gi;
 const Main = imports.ui.main;
 
 // GTypeName próprio: a paleta registra uma classe com o mesmo nome no mesmo processo do Shell.
-const RoundedMaskEffect = GObject.registerClass({GTypeName: 'GlassThemeRoundedMask'},
+const RoundedMaskEffect = GObject.registerClass({GTypeName: 'GnoGlassRoundedMask'},
 class RoundedMaskEffect extends Shell.GLSLEffect {
     vfunc_build_pipeline() {
         this.add_glsl_snippet(Shell.SnippetHook.FRAGMENT,
@@ -34,7 +34,7 @@ let _glassPaints = 0;
 var stats = {own: 0, foreign: 0};
 
 // Efeito mais interno da camada do clone: marca o intervalo em que o conteúdo dela é pintado.
-const MarkGlassPaint = GObject.registerClass({GTypeName: 'GlassThemeMarkPaint'},
+const MarkGlassPaint = GObject.registerClass({GTypeName: 'GnoGlassMarkPaint'},
 class MarkGlassPaint extends Clutter.Effect {
     vfunc_paint_node(node, paintContext) {
         _glassPaints++;
@@ -46,7 +46,7 @@ class MarkGlassPaint extends Clutter.Effect {
     }
 });
 
-const SkipInClone = GObject.registerClass({GTypeName: 'GlassThemeSkipInClone'},
+const SkipInClone = GObject.registerClass({GTypeName: 'GnoGlassSkipInClone'},
 class SkipInClone extends Clutter.Effect {
     vfunc_paint_node(node, paintContext) {
         const actor = this.get_actor();

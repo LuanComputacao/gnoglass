@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Roda na VM: conta os JS ERROR do gnome-shell em execução (PID atual) cuja mensagem inteira (a pilha vem
-na mesma entrada do journal) cita glass-theme. Imprime "total=N glass=M", as entradas de glass-theme e sai
+na mesma entrada do journal) cita gnoglass. Imprime "total=N glass=M", as entradas de gnoglass e sai
 com 1 se M > 0. Sem janela de linhas: não há falso positivo (erro alheio) nem falso negativo (pilha longa).
-`--selftest` confere a contagem com entradas sintéticas (um erro de glass-theme e um alheio), sem VM nem journal."""
+`--selftest` confere a contagem com entradas sintéticas (um erro de gnoglass e um alheio), sem VM nem journal."""
 import json, subprocess, sys
 
 
 def scan(lines):
-    """Entradas do journal em JSON (uma por linha) -> (total de JS ERROR, mensagens que citam glass-theme)."""
+    """Entradas do journal em JSON (uma por linha) -> (total de JS ERROR, mensagens que citam gnoglass)."""
     total, glass = 0, []
     for line in lines:
         msg = json.loads(line).get('MESSAGE', '')
@@ -16,7 +16,7 @@ def scan(lines):
         if 'JS ERROR' not in msg:
             continue
         total += 1
-        if 'glass-theme' in msg:
+        if 'gnoglass' in msg:
             glass.append(msg)
     return total, glass
 
@@ -24,10 +24,10 @@ def scan(lines):
 def selftest():
     entry = lambda m: json.dumps({'MESSAGE': m})
     lines = [
-        entry('JS ERROR: TypeError: x is undefined\n_enable@file:///home/u/.local/share/gnome-shell/extensions/glass-theme@luancomputacao/extension.js:90:9'),
+        entry('JS ERROR: TypeError: x is undefined\n_enable@file:///home/u/.local/share/gnome-shell/extensions/gnoglass@luancomputacao/extension.js:90:9'),
         entry('JS ERROR: TypeError: this._app.appInfo is null\n_init@resource:///org/gnome/shell/ui/dash.js:1:1'),
-        entry('JS WARNING: glass-theme só avisa'),
-        json.dumps({'MESSAGE': list('JS ERROR: bytes de glass-theme'.encode())}),
+        entry('JS WARNING: gnoglass só avisa'),
+        json.dumps({'MESSAGE': list('JS ERROR: bytes de gnoglass'.encode())}),
         entry('mensagem qualquer'),
     ]
     total, glass = scan(lines)

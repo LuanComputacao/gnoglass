@@ -8,7 +8,7 @@ import {cardColors, drawCard, hexToRgb} from '../../app/preview.js';
 
 const root = GLib.path_get_dirname(GLib.path_get_dirname(GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0])));
 const variants = JSON.parse(new TextDecoder().decode(Gio.File.new_for_path(`${root}/palettes.json`).load_contents(null)[1])).variants;
-const outDir = GLib.getenv('GLASS_TEST_OUT') || GLib.dir_make_tmp('glass-preview-XXXXXX');
+const outDir = GLib.getenv('GNOGLASS_TEST_OUT') || GLib.dir_make_tmp('gnoglass-preview-XXXXXX');
 GLib.mkdir_with_parents(outDir, 0o755);
 
 let failed = 0;

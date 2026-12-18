@@ -32,7 +32,7 @@ function _optional(fn) {
     try {
         return fn();
     } catch (e) {
-        logError(e, 'glass-theme'); // 43/44 podem ter outra estrutura: não derruba o menu, mas deixa rastro
+        logError(e, 'gnoglass'); // 43/44 podem ter outra estrutura: não derruba o menu, mas deixa rastro
         return null;
     }
 }

@@ -2,9 +2,9 @@
 import ast, configparser, contextlib, fcntl, gettext, hashlib, json, os, re, shutil, subprocess, sys, time, traceback
 from pathlib import Path
 
-UUID = 'glass-theme@luancomputacao'
+UUID = 'gnoglass@luancomputacao'
 BUTTON_LAYOUT = "'close,minimize,maximize:appmenu'"
-MARKER = '/* Gerenciado por glass-theme. Restaurado por "glass-theme uninstall". */'
+MARKER = '/* Gerenciado por gnoglass. Restaurado por "gnoglass uninstall". */'
 KEYS = {'gtk': '/org/gnome/desktop/interface/gtk-theme',
         'scheme': '/org/gnome/desktop/interface/color-scheme',
         'buttons': '/org/gnome/desktop/wm/preferences/button-layout',
@@ -14,8 +14,8 @@ KEYS = {'gtk': '/org/gnome/desktop/interface/gtk-theme',
         'hint': '/org/gnome/shell/extensions/pop-shell/hint-color-rgba',
         # Com o pop-cosmic ativo, é ele quem posiciona o relógio (e o banner); a extensão não mexe (R21).
         'clock': '/org/gnome/shell/extensions/pop-cosmic/clock-alignment'}
-CLOCK_RIGHT = '/org/gnome/shell/extensions/glass-theme/clock-right'
-EXT_SETTINGS = '/org/gnome/shell/extensions/glass-theme/'
+CLOCK_RIGHT = '/org/gnome/shell/extensions/gnoglass/clock-right'
+EXT_SETTINGS = '/org/gnome/shell/extensions/gnoglass/'
 EXT_LISTS = ('/org/gnome/shell/enabled-extensions', '/org/gnome/shell/disabled-extensions')
 SCHEMA_KEYS = {'gtk': ('org.gnome.desktop.interface', 'gtk-theme'),
                'scheme': ('org.gnome.desktop.interface', 'color-scheme'),
@@ -32,39 +32,39 @@ def paths():
     home = Path(os.environ.get('HOME') or Path.home())
     xdg = lambda var, default: Path(os.environ.get(var) or home / default)
     cfg, data, state = xdg('XDG_CONFIG_HOME', '.config'), xdg('XDG_DATA_HOME', '.local/share'), xdg('XDG_STATE_HOME', '.local/state')
-    return {'home': home, 'themes': home / '.themes', 'bin': home / '.local' / 'bin' / 'glass-theme',
-            'gtk4': cfg / 'gtk-4.0', 'data': data / 'glass-theme', 'state': state / 'glass-theme',
-            'manifest': state / 'glass-theme' / 'manifest.json', 'backup': state / 'glass-theme' / 'backup',
+    return {'home': home, 'themes': home / '.themes', 'bin': home / '.local' / 'bin' / 'gnoglass',
+            'gtk4': cfg / 'gtk-4.0', 'data': data / 'gnoglass-cli', 'state': state / 'gnoglass',
+            'manifest': state / 'gnoglass' / 'manifest.json', 'backup': state / 'gnoglass' / 'backup',
             'ext': data / 'gnome-shell' / 'extensions' / UUID,
             'flatpak_global': data / 'flatpak' / 'overrides' / 'global'}
 
 
 SCRIPT = Path(__file__).resolve()
 REPO = SCRIPT.parent.parent
-LOCALE_SRC = Path(os.environ.get('GLASS_THEME_LOCALE') or REPO / 'locale')
+LOCALE_SRC = Path(os.environ.get('GNOGLASS_LOCALE') or REPO / 'locale')
 
 
 def _localedir():
     if LOCALE_SRC.is_dir():
         return str(LOCALE_SRC)
     data = Path(os.environ.get('XDG_DATA_HOME') or Path(os.environ.get('HOME') or Path.home()) / '.local' / 'share')
-    return str(data / 'glass-theme' / 'locale')
+    return str(data / 'gnoglass-cli' / 'locale')
 
 
-_ = gettext.translation('glass-theme', _localedir(), fallback=True).gettext
+_ = gettext.translation('gnoglass', _localedir(), fallback=True).gettext
 
 
 def N_(s):
     return s
 
 
-HELP = N_("""glass-theme: installs, applies, shows the status of and uninstalls the theme, with exact backup and restore.
+HELP = N_("""gnoglass: installs, applies, shows the status of and uninstalls the theme, with exact backup and restore.
 
-Usage: glass-theme install | apply <id|auto> | status [--json] | uninstall [--force]
-Exit: 0 ok, 1 usage or unexpected error (GLASS_THEME_DEBUG=1 shows the traceback), 2 missing dependency,
+Usage: gnoglass install | apply <id|auto> | status [--json] | uninstall [--force]
+Exit: 0 ok, 1 usage or unexpected error (GNOGLASS_DEBUG=1 shows the traceback), 2 missing dependency,
 3 variant not installed or unknown, 4 theme not installed, 5 uninstalled, but some backup could not be restored,
-6 busy: another glass-theme held the lock for more than 120 s (GLASS_THEME_LOCK_TIMEOUT=<s> changes the limit; tests only).
-Each external command (dconf, gsettings) has a 60 s limit (GLASS_THEME_CMD_TIMEOUT=<s>; tests only).
+6 busy: another gnoglass held the lock for more than 120 s (GNOGLASS_LOCK_TIMEOUT=<s> changes the limit; tests only).
+Each external command (dconf, gsettings) has a 60 s limit (GNOGLASS_CMD_TIMEOUT=<s>; tests only).
 apply auto: picks macos-dark if the system is dark (color-scheme or a gtk-theme with "dark"), else macos-light.
 status --json: one JSON line with installed, version, applied, gtk_theme, ext_installed and ext_enabled.
 uninstall --force: with a corrupt manifest, restores what manifest.orig.json and the backup folder allow.
@@ -72,7 +72,7 @@ uninstall --force: with a corrupt manifest, restores what manifest.orig.json and
 
 
 def find_palettes(p):
-    cands = [os.environ.get('GLASS_THEME_PALETTES'), REPO / 'palettes.json', p['data'] / 'palettes.json']
+    cands = [os.environ.get('GNOGLASS_PALETTES'), REPO / 'palettes.json', p['data'] / 'palettes.json']
     for c in cands:
         if c and Path(c).is_file():
             return Path(c)
@@ -85,7 +85,7 @@ def load_variants(p):
 
 def sh(*cmd, check=True):
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=float(os.environ.get('GLASS_THEME_CMD_TIMEOUT') or 60))
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=float(os.environ.get('GNOGLASS_CMD_TIMEOUT') or 60))
     except subprocess.TimeoutExpired:
         raise Fail(_('timed out: {cmd} did not respond').format(cmd=' '.join(cmd)))
     if check and r.returncode:
@@ -109,7 +109,7 @@ def read_manifest(p):
     except FileNotFoundError:
         return None
     except ValueError as e:
-        raise Fail(_('corrupt manifest: {path} ({e}). To restore what the backups allow, run: glass-theme uninstall --force')
+        raise Fail(_('corrupt manifest: {path} ({e}). To restore what the backups allow, run: gnoglass uninstall --force')
                    .format(path=p['manifest'], e=e))
 
 
@@ -122,14 +122,14 @@ def locked(p):
         yield
         return
     try:
-        deadline = time.monotonic() + float(os.environ.get('GLASS_THEME_LOCK_TIMEOUT') or 120)
+        deadline = time.monotonic() + float(os.environ.get('GNOGLASS_LOCK_TIMEOUT') or 120)
         while True:
             try:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 break
             except BlockingIOError:
                 if time.monotonic() >= deadline:
-                    raise Fail(_('busy: another glass-theme is running; try again later'), 6)
+                    raise Fail(_('busy: another gnoglass is running; try again later'), 6)
                 time.sleep(0.2)
         yield
     finally:
@@ -181,7 +181,7 @@ def copy_tree(p, m, src, dst, kind):
     mkdirs(p, m, dst.parent)
     claim(p, m, dst, kind)
     track(p, m, dst)
-    new, old = (dst.with_name(f'.{dst.name}.glass-{x}') for x in ('new', 'old'))
+    new, old = (dst.with_name(f'.{dst.name}.gnoglass-{x}') for x in ('new', 'old'))
     shutil.rmtree(new, ignore_errors=True)
     shutil.copytree(src, new, symlinks=True)
     shutil.rmtree(old, ignore_errors=True)  # sobra de uma troca interrompida
@@ -197,7 +197,7 @@ def put_file(p, m, src, dst, kind):
     mkdirs(p, m, dst.parent)
     claim(p, m, dst, kind)
     track(p, m, dst)
-    tmp = dst.with_name(f'.{dst.name}.glass-new')
+    tmp = dst.with_name(f'.{dst.name}.gnoglass-new')
     shutil.copy2(src, tmp)
     os.replace(tmp, dst)
 
@@ -226,7 +226,7 @@ def enable_extension():
 def cmd_install():
     need_tools()
     p = paths()
-    dist = Path(os.environ.get('GLASS_THEME_DIST') or REPO / 'dist')
+    dist = Path(os.environ.get('GNOGLASS_DIST') or REPO / 'dist')
     palettes = find_palettes(p)
     # só as pastas do palettes.json: sobras de builds antigos em dist/ (ex.: nomes de antes do R35) não entram
     wanted = {v['dir'] for v in json.loads(palettes.read_text())['variants']}
@@ -265,7 +265,7 @@ def cmd_install():
         copy_tree(p, m, LOCALE_SRC, p['data'] / 'locale', 'data')
     write_manifest(p, m)  # manifesto antes de escrever no dconf
     enable_extension()
-    print(_('glass-theme installed in {dir}. Apply with: glass-theme apply <variant>').format(dir=p['themes']))
+    print(_('gnoglass installed in {dir}. Apply with: gnoglass apply <variant>').format(dir=p['themes']))
 
 
 def read_keyfile(path, text=None):
@@ -329,7 +329,7 @@ def flatpak_unapply(f, g):
             kf['Context']['filesystems'] = ';'.join(fs) + ';'
         else:
             kf.remove_option('Context', 'filesystems')
-    if kf.has_section('Environment') and kf.has_option('Environment', 'GTK_THEME') and kf['Environment']['GTK_THEME'].startswith('Glass-'):
+    if kf.has_section('Environment') and kf.has_option('Environment', 'GTK_THEME') and kf['Environment']['GTK_THEME'].startswith('GnoGlass-'):
         if g.get('prev_theme'):
             kf['Environment']['GTK_THEME'] = g['prev_theme']
         else:
@@ -349,7 +349,7 @@ def backup_key(m, key):
 
 
 def pop_cosmic_present(p):
-    sysdir = Path(os.environ.get('GLASS_THEME_SYSTEM_EXT_DIR') or '/usr/share/gnome-shell/extensions')
+    sysdir = Path(os.environ.get('GNOGLASS_SYSTEM_EXT_DIR') or '/usr/share/gnome-shell/extensions')
     return any((d / 'pop-cosmic@system76.com').is_dir() for d in (sysdir, p['data'].parent / 'gnome-shell' / 'extensions'))
 
 
@@ -374,10 +374,10 @@ def cmd_apply(vid):
         raise Fail(_('unknown variant: {vid}. Options: {opts}').format(vid=vid, opts=', '.join(variants)), 3)
     m = read_manifest(p)
     if m is None:
-        raise Fail(_('theme not installed: run "glass-theme install" first'), 4)
+        raise Fail(_('theme not installed: run "gnoglass install" first'), 4)
     v = variants[vid]
     if not (p['themes'] / v['dir']).is_dir():
-        raise Fail(_('variant {vid} not installed in {dir}: run "glass-theme install"').format(vid=vid, dir=p['themes']), 3)
+        raise Fail(_('variant {vid} not installed in {dir}: run "gnoglass install"').format(vid=vid, dir=p['themes']), 3)
     css = p['gtk4'] / 'gtk.css'
     # css do usuário (ou de outra ferramenta); link (stow) também: vai para o backup como link, nunca escrevemos através dele
     if css.is_symlink() or (css.is_file() and MARKER not in css.read_text(errors='replace')):
@@ -506,12 +506,12 @@ def rebuild_manifest(p):
 def prune(created):
     for c in map(Path, reversed(created)):  # filhos antes dos pais
         for x in ('old', 'new'):  # sobras de uma troca interrompida (copy_tree, put_file)
-            leftover = c.with_name(f'.{c.name}.glass-{x}')
+            leftover = c.with_name(f'.{c.name}.gnoglass-{x}')
             shutil.rmtree(leftover, ignore_errors=True) if leftover.is_dir() and not leftover.is_symlink() else leftover.unlink(missing_ok=True)
         if c.is_symlink() or c.is_file():
             c.unlink()
         elif c.is_dir():
-            if c.name.startswith('Glass-') or c.name == UUID or (c.name == 'locale' and c.parent.name == 'glass-theme'):  # árvores que nós copiamos
+            if c.name.startswith('GnoGlass-') or c.name == UUID or (c.name == 'locale' and c.parent.name == 'gnoglass-cli'):  # árvores que nós copiamos
                 shutil.rmtree(c)
             else:
                 try:
@@ -526,7 +526,7 @@ def is_ours_file(f):
 
 def cmd_uninstall(flag=None):
     if flag not in (None, '--force'):
-        raise Fail(_('usage: glass-theme uninstall [--force]'))
+        raise Fail(_('usage: gnoglass uninstall [--force]'))
     p = paths()
     try:
         m = read_manifest(p)
@@ -555,10 +555,10 @@ def cmd_uninstall(flag=None):
             prune([str(dst)])
             created.remove(str(dst))
         if os.path.lexists(dst) and not is_ours_file(dst):
-            side, n = dst.with_name(dst.name + '.glass-backup'), 0
+            side, n = dst.with_name(dst.name + '.gnoglass-backup'), 0
             while os.path.lexists(side):
                 n += 1
-                side = dst.with_name(f'{dst.name}.glass-backup.{n}')
+                side = dst.with_name(f'{dst.name}.gnoglass-backup.{n}')
             print(_('warning: {dst} already existed; the previous copy was kept in {side}').format(dst=dst, side=side), file=sys.stderr)
             dst = side
         shutil.move(src, dst)
@@ -580,9 +580,9 @@ def cmd_uninstall(flag=None):
     prune(created)  # agora a pasta do estado está vazia
     if lost:
         print(_('warning: backups not found, not restored: {lost}').format(lost=', '.join(lost)), file=sys.stderr)
-        print(_('glass-theme uninstalled, but part of the previous state could not be restored'))
+        print(_('gnoglass uninstalled, but part of the previous state could not be restored'))
         raise Fail('', 5)
-    print(_('glass-theme uninstalled; previous state restored'))
+    print(_('gnoglass uninstalled; previous state restored'))
 
 
 def main(argv):
@@ -604,9 +604,9 @@ def main(argv):
             print(_('error: {e}').format(e=e), file=sys.stderr)
         return e.code
     except Exception as e:  # bug nosso ou ambiente estranho: uma linha, sem traceback, a menos que se peça
-        if os.environ.get('GLASS_THEME_DEBUG') == '1':
+        if os.environ.get('GNOGLASS_DEBUG') == '1':
             traceback.print_exc()
-        print(_('unexpected error: {kind}: {e} (GLASS_THEME_DEBUG=1 shows the traceback)').format(kind=type(e).__name__, e=e), file=sys.stderr)
+        print(_('unexpected error: {kind}: {e} (GNOGLASS_DEBUG=1 shows the traceback)').format(kind=type(e).__name__, e=e), file=sys.stderr)
         return 1
     return 0
 

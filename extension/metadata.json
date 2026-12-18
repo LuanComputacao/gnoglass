@@ -1,14 +1,14 @@
 {
-  "uuid": "glass-theme@luancomputacao",
-  "name": "Glass Theme",
-  "description": "Applies the Glass theme (macOS/Catppuccin) to GNOME Shell: stylesheet, top bar blur and the clock on the right.",
+  "uuid": "gnoglass@luancomputacao",
+  "name": "GnoGlass",
+  "description": "Applies the GnoGlass theme (macOS/Catppuccin) to GNOME Shell: stylesheet, top bar blur and the clock on the right.",
   "shell-version": [
     "42",
     "43",
     "44"
   ],
-  "settings-schema": "org.gnome.shell.extensions.glass-theme",
+  "settings-schema": "org.gnome.shell.extensions.gnoglass",
   "version": 2,
   "version-name": "0.2.0",
-  "gettext-domain": "glass-theme"
+  "gettext-domain": "gnoglass"
 }
