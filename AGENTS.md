@@ -13,7 +13,7 @@ Os textos de fonte ficam em inglês, com gettext no domínio `gnoglass` e tradu�
 
 As próximas funcionalidades estão em **[docs/ROADMAP.md](docs/ROADMAP.md)**, cada uma com a sua especificação em `docs/roadmap/`:
 
-1. [Atualizar o GnoGlass por dentro dele mesmo](docs/roadmap/atualizacao-pelo-gnoglass.md): checagem diária, notificação e atualização com um clique no app (0.3.0).
+1. [Atualizar o GnoGlass por dentro dele mesmo](docs/roadmap/atualizacao-pelo-gnoglass.md): checagem diária e notificação que leva ao app (0.3.0); o botão de atualizar do app já saiu na 0.2.0.
 2. [O GnoGlass nas extensões do Pop!_OS](docs/roadmap/extensoes-do-pop.md): COSMIC Dock, Pop Cosmic, Pop Shell e COSMIC Workspaces. O arquivo também explica o que cada uma dessas extensões muda no GNOME.
 
 Para mexer num item do roadmap:
